@@ -1,0 +1,98 @@
+@import '@fontsource/instrument-sans/latin-400.css';
+@import '@fontsource/instrument-sans/latin-500.css';
+@import '@fontsource/instrument-sans/latin-600.css';
+@import '@fontsource/instrument-sans/latin-700.css';
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Brand colors */
+  --color-sea-green: #06d6a0;
+  --color-sea-green-ink: #047a5c;
+  --color-sea-green-tint: #dbf6ee;
+  --color-marigold: #ffc145;
+  --color-marigold-ink: #8f5f00;
+  --color-marigold-tint: #fff4d9;
+  --color-coral: #f78c6b;
+  --color-coral-ink: #b5482a;
+  --color-coral-tint: #fde9e2;
+  --color-cerulean: #118ab2;
+  --color-cerulean-ink: #0e7699;
+  --color-cerulean-tint: #e0f0f6;
+  --color-raspberry: #ef476f;
+  --color-raspberry-ink: #b8183f;
+  --color-raspberry-tint: #fde4ea;
+  --color-midnight: #073b4c;
+  --color-slate: #5a7680;
+  --color-sea-mist: #cdd8db;
+  --color-sea-mist-tint: #e7edef;
+  --color-lost-tint: #eaeeef;
+
+  /* Surfaces */
+  --color-page: #f0f4f5;
+  --color-well: #f0f4f5;
+  --color-ghost: #e6edef;
+  --color-divider: #e3eaec;
+  --color-faint: #edf2f3;
+  --color-icon-bg: #eef3f4;
+  --color-input-line: #d6e0e3;
+  --color-checkbox-line: #9fb3ba;
+
+  /* Shape */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --shadow-panel: 0 1px 2px rgba(7, 59, 76, 0.06), 0 4px 16px rgba(7, 59, 76, 0.06);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.07), 0 2px 8px rgba(7, 59, 76, 0.05);
+  --shadow-lifted: 0 8px 24px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.1);
+
+  /* Type scale */
+  --text-page-title: 28px;
+  --text-panel-title: 18px;
+  --text-body: 14px;
+  --text-label: 12px;
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+  }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-midnight);
+    background: var(--color-page);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cerulean);
+    outline-offset: 2px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@utility panel {
+  background: #fff;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}

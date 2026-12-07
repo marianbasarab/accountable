@@ -1,0 +1,162 @@
+"""The fixed lists the sample data draws from. Every name is made up."""
+
+# (name, industry, website)
+ORGANIZATIONS = [
+    ("Tidewater Supply", "Logistics", "tidewatersupply.example"),
+    ("Summit Ridge Clinics", "Healthcare", "summitridgeclinics.example"),
+    ("Fairhaven Freight", "Logistics", "fairhavenfreight.example"),
+    ("Juniper Schools", "Education", "juniperschools.example"),
+    ("Willow Street Goods", "Retail", "willowstreetgoods.example"),
+    ("Halcyon Labs", "Software", "halcyonlabs.example"),
+    ("Redwood Precision", "Manufacturing", "redwoodprecision.example"),
+    ("Silverline Insurance", "Finance", "silverlineinsurance.example"),
+    ("Brightwell Health", "Healthcare", "brightwellhealth.example"),
+    ("Harbor Lane Logistics", "Logistics", "harborlane.example"),
+    ("Copperleaf Foods", "Retail", "copperleaffoods.example"),
+    ("Larkspur Learning", "Education", "larkspurlearning.example"),
+    ("Granite Peak Builders", "Manufacturing", "granitepeak.example"),
+    ("Oakmont Tools", "Manufacturing", "oakmonttools.example"),
+    ("Meridian Capital Partners", "Finance", "meridiancapital.example"),
+    ("Kestrel Software", "Software", "kestrelsoftware.example"),
+    ("Ironbridge Manufacturing", "Manufacturing", "ironbridgemfg.example"),
+    ("Nimbus Cloud Systems", "Software", "nimbuscloud.example"),
+    ("Cedar & Pine Retail", "Retail", "cedarandpine.example"),
+    ("Bluefin Analytics", "Software", "bluefinanalytics.example"),
+]
+
+ORGANIZATION_NOTES = [
+    "Prefers email over calls. Budget decisions are made at the start of each quarter.",
+    "Long-standing relationship. Their finance team signs off on anything over $25,000.",
+    "Growing quickly and opening two new sites this year.",
+    "Procurement runs a formal tender for larger purchases.",
+    "Introduced through a referral from a current customer.",
+    "Main office is closed on Fridays.",
+    "",
+]
+
+FIRST_NAMES = [
+    "Grace", "Daniel", "Priya", "Tom", "Mei", "Luis", "Hannah", "Omar", "Marcus", "Sara",
+    "Julia", "Ben", "James", "Alice", "Nina", "Ethan", "Rachel", "Leo", "Chris", "Kevin",
+    "Amara", "Sofia", "Noah", "Elena", "Ravi", "Chloe", "Samuel", "Fatima", "Oliver", "Yuki",
+    "Isaac", "Laura", "Mateo", "Zoe", "Arjun", "Ingrid", "Felix", "Hana", "Victor", "Maya",
+]
+
+LAST_NAMES = [
+    "Okafor", "Reyes", "Nair", "Becker", "Lin", "Ortega", "Cole", "Haddad", "Hill", "Lindqvist",
+    "Moreno", "Carter", "Porter", "Wong", "Patel", "Brooks", "Kim", "Martins", "Doyle", "Walsh",
+    "Mensah", "Rossi", "Fischer", "Novak", "Iyer", "Dubois", "Adeyemi", "Khan", "Sato", "Larsen",
+]
+
+JOB_TITLES = [
+    "Operations Manager",
+    "Head of Procurement",
+    "IT Director",
+    "Chief Financial Officer",
+    "Office Manager",
+    "Purchasing Lead",
+    "VP of Sales",
+    "Facilities Manager",
+    "Chief Operating Officer",
+    "Product Manager",
+    "Finance Manager",
+    "Head of Customer Service",
+    "Warehouse Manager",
+    "Clinic Administrator",
+    "Principal",
+]
+
+DEAL_NAMES = [
+    "Warehouse scanners pilot",
+    "Clinic scheduling suite",
+    "Fleet telematics",
+    "Learning portal licenses",
+    "Point-of-sale refresh",
+    "Data platform trial",
+    "Shop floor sensors",
+    "Claims portal upgrade",
+    "Patient intake kiosks",
+    "Route planning add-on",
+    "Inventory analytics",
+    "Campus Wi-Fi survey",
+    "CAD seat expansion",
+    "Tool tracking tags",
+    "Portfolio reporting",
+    "Annual support renewal",
+    "Cold chain monitoring",
+    "Telehealth bundle",
+    "Forecasting module",
+    "Dock door sensors",
+    "Enterprise license",
+    "Plant maintenance contract",
+    "Store analytics rollout",
+    "Lab data integration",
+    "Freight audit service",
+    "Security audit",
+    "Fleet tracking rollout",
+    "ERP connector",
+    "Analytics seats",
+    "Records migration",
+    "Kiosk hardware",
+    "Payroll add-on",
+    "Data warehouse",
+    "Tutoring platform",
+    "Customer portal",
+    "Backup and recovery",
+    "Training workshop",
+    "Mobile app pilot",
+    "Quality inspection cameras",
+    "Supplier onboarding",
+    "Help desk migration",
+    "Energy monitoring",
+    "Loyalty program",
+    "Compliance reporting",
+    "Network upgrade",
+    "Label printers",
+    "Billing automation",
+    "Shift planning tool",
+    "Video conferencing rooms",
+    "Document scanning",
+    "E-commerce storefront",
+    "Field service app",
+]
+
+NOTE_DESCRIPTIONS = [
+    "Budget approved for next quarter",
+    "They want to start with one site before rolling out",
+    "Legal is reviewing the contract terms",
+    "Competitor quote came in lower, value is our angle",
+    "Decision moved to the next board meeting",
+    "Asked for references from similar customers",
+    "Their IT team needs a security questionnaire",
+    "Champion is moving to a new role next month",
+    "Pricing agreed in principle",
+    "Prefers a three-year term with annual billing",
+]
+
+CALL_DESCRIPTIONS = [
+    "Discovery call about current tools",
+    "Walked through the pricing options",
+    "Call back about the budget",
+    "Pricing call with procurement",
+    "Intro call",
+    "Checked in on the trial",
+    "Reviewed the proposal together",
+    "Discussed rollout timeline",
+    "Answered questions about support hours",
+    "Call with finance about payment terms",
+]
+
+EMAIL_DESCRIPTIONS = [
+    "Sent the revised quote",
+    "Sent the onboarding pack",
+    "Shared the case study",
+    "Sent the contract draft",
+    "Followed up on the demo",
+    "Sent meeting notes and next steps",
+    "Shared the product roadmap",
+    "Sent the security questionnaire answers",
+    "Confirmed the kickoff date",
+    "Sent the renewal reminder",
+]
+
+DESCRIPTIONS = {"note": NOTE_DESCRIPTIONS, "call": CALL_DESCRIPTIONS, "email": EMAIL_DESCRIPTIONS}

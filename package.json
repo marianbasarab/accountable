@@ -1,0 +1,23 @@
+{
+  "name": "accountable",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "predev": "npm install --no-audit --no-fund --loglevel=error",
+    "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors cyan,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
+    "dev:web": "npm run dev --workspace frontend",
+    "test": "npm run test:api && npm run test:web && npm run test:e2e",
+    "test:api": "uv run pytest",
+    "test:web": "npm run test --workspace frontend",
+    "test:e2e": "playwright test",
+    "seed": "uv run python -m backend.crm.seed",
+    "api:types": "uv run python -m backend.openapi && npm run api:types --workspace frontend"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^10.1.0"
+  }
+}

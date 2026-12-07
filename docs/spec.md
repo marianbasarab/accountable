@@ -238,20 +238,23 @@ The backend decides what "today" is (decision 5) and sends it in the dashboard r
 ### Backend (`backend/`)
 
 - FastAPI app, run by Uvicorn on port 8000 in development.
-- `db.py`: the SQLAlchemy Core tables, the engine and a connection per request. The database file is `data/accountable.db` by default, git-ignored, and the `ACCOUNTABLE_DB` environment variable points it elsewhere (the tests use their own file).
-- One router per resource, and the business rules in plain functions apart from the routes, so pytest can test them directly.
+- Code is grouped by business area, so a later area (such as ERP) sits beside the CRM without touching it: a small shared `core/` (settings, today's date, the database connection) and one package per area, `crm/` for the MVP.
+- `core/db.py`: the one shared SQLAlchemy metadata every area's tables join, the engine and a connection per request. The database file is `data/accountable.db` by default, git-ignored, and the `ACCOUNTABLE_DB` environment variable points it elsewhere (the tests use their own file).
+- In `crm/`, one module per kind of record holds its routes, its queries and its delete rules; the business rules shared across records are plain functions in `crm/rules.py`, so pytest can test them directly. No service, repository or base classes.
 - On start, if the database file is new or empty, the backend creates the tables and loads the sample data.
-- `seed.py`: builds the sample data, deterministic from a fixed random seed with dates relative to today. `npm run seed` drops every table, creates them again and loads it.
+- `crm/seed.py`: builds the sample data, deterministic from a fixed random seed with dates relative to today. `npm run seed` drops every table, creates them again and loads it.
 
 ### Frontend (`frontend/`)
 
 - React, TypeScript and Vite. In development, Vite serves on port 5173 and passes `/api` to the backend.
+- Shared UI in `src/components/` and `src/lib/`, and one folder per feature in `src/features/`, mirroring the backend's areas. Each feature folder holds its pages, its form and its data hooks.
+- The API's TypeScript types are generated from FastAPI's OpenAPI document (`npm run api:types`), never written by hand.
 - Libraries, chosen as popular and well supported:
   - **React Router** for the pages.
   - **TanStack Query** for loading and saving data. After a change it refreshes the queries that depend on it, so timelines, counts and the dashboard stay current.
   - **TanStack Table** for search, sorting, pages and the table columns. Every row is loaded once, and search, sort and pages are worked out in the browser.
   - **dnd-kit** (`@dnd-kit/core` and `@dnd-kit/sortable`) for the pipeline.
-  - **Recharts** for the line, bar and funnel charts.
+  - **Recharts** for the line and bar charts. The funnel and the open pipeline bar are plain styled elements, as in the mockup.
   - **Radix UI** primitives for dialogs, confirmation dialogs, menus, selects and tooltips, which handle focus and the keyboard.
   - **React Hook Form** with **Zod** for forms and their checks.
   - **date-fns** for dates, **lucide-react** for icons, **Sonner** for short confirmations ("Deal saved").
@@ -272,8 +275,7 @@ An unknown route shows a short "Page not found" with a link to the dashboard, an
 
 | Command | Does |
 |---|---|
-| `npm install` and `uv sync` | install everything, once |
-| `npm run dev` | starts the backend and the frontend together, using `concurrently`, and prints the address to open |
+| `npm run dev` | installs whatever is missing, then starts the backend and the frontend together, using `concurrently`, and prints the address to open |
 | `npm test` | runs pytest, Vitest and Playwright Test in turn, and fails if any test fails |
 | `npm run seed` | resets the database to the sample data |
 
@@ -281,7 +283,7 @@ An unknown route shows a short "Page not found" with a link to the dashboard, an
 
 ## Sample data
 
-Created by `seed.py`, the same every time for a given day.
+Created by `crm/seed.py`, the same every time for a given day.
 
 - **20 organizations** across at least six industries (software, manufacturing, healthcare, retail, logistics, finance, education), with plausible made-up names and websites on `.example` domains.
 - **60 contacts**: about 25 leads, 15 qualified and 20 customers. About 6 have no organization.

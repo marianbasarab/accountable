@@ -1,0 +1,24 @@
+import * as Tooltip from '@radix-ui/react-tooltip'
+import { formatMoney, formatMoneyShort } from '../lib/format'
+
+/** A shortened dashboard total, such as `$1.2M`, with the full figure in a tooltip (G4). */
+export function ShortMoney({ value, className = '' }: { value: number; className?: string }) {
+  const short = formatMoneyShort(value)
+  const full = formatMoney(value)
+  if (short === full) return <span className={`num ${className}`}>{full}</span>
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <span tabIndex={0} className={`num cursor-default ${className}`} aria-label={full}>
+          {short}
+        </span>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content sideOffset={6} className="panel z-50 px-2.5 py-1.5 text-[12px] font-semibold num">
+          {full}
+          <Tooltip.Arrow className="fill-white" />
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  )
+}

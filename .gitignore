@@ -44,6 +44,8 @@ coverage.xml
 coverage/
 
 # Local databases
+data/
+e2e/.data/
 *.db
 *.sqlite
 *.sqlite3
