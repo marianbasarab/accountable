@@ -12,7 +12,8 @@ export default defineConfig({
   outputDir: 'test-results',
   workers: 1,
   fullyParallel: false,
-  forbidOnly: !!process.env.CI,
+  // A stray test.only would quietly skip every other test, so it fails the run instead.
+  forbidOnly: true,
   retries: 0,
   reporter: [['list']],
   timeout: 30_000,

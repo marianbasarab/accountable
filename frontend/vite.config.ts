@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => ({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // A stray test.only would quietly skip every other test, so it fails the run instead.
+    allowOnly: false,
     css: false,
   },
 }))

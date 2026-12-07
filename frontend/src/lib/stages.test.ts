@@ -25,7 +25,7 @@ test('usual probabilities', () => {
 })
 
 test('stage colors match the brand', () => {
-  expect(stageInfo('new').color).toBe('#CDD8DB')
+  expect(stageInfo('new').color).toBe('#A9BCC2')
   expect(stageInfo('qualified').color).toBe('#118AB2')
   expect(stageInfo('proposal').color).toBe('#FFC145')
   expect(stageInfo('negotiation').color).toBe('#F78C6B')

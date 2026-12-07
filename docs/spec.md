@@ -353,7 +353,7 @@ Chips (status, stage, Late) use a light tint of their color as the background wi
 
 | Stage | Color |
 |---|---|
-| New | Sea Mist `#CDD8DB` |
+| New | Sea Mist, darkened to `#A9BCC2` as in the mockup, as plain Sea Mist `#CDD8DB` is too faint on white and on its tint |
 | Qualified | Cerulean |
 | Proposal | Marigold |
 | Negotiation | Coral |

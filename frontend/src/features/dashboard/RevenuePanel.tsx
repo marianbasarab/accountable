@@ -1,7 +1,7 @@
-import { Area, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Dashboard } from '../../api/client'
 import { formatMoney, formatMoneyShort, formatPercent, plural } from '../../lib/format'
-import { AXIS_TICK, ChartTooltip, GRID_STROKE, monthLabel } from './chartParts'
+import { AXIS_TICK, ChartTooltip, GRID_STROKE, monthLabel, niceTicks } from './chartParts'
 
 function Mini({ label, value, note, testId }: { label: string; value: string; note?: string; testId: string }) {
   return (
@@ -28,6 +28,12 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
     done: i < last ? m.won_value : null,
     progress: i >= last - 1 ? m.won_value : null,
   }))
+  // The best month carries its exact figure above its point, as in the mockup.
+  const peak = points.reduce<(typeof points)[number] | undefined>(
+    (best, p) => (p.won_value > (best?.won_value ?? 0) ? p : best),
+    undefined,
+  )
+  const ticks = niceTicks(peak?.won_value ?? 0)
 
   return (
     <section className="panel col-span-12 grid grid-cols-[300px_1fr] gap-7 px-7 py-[26px]" aria-label="Revenue won">
@@ -70,6 +76,8 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
             axisLine={false}
             tickLine={false}
             width={56}
+            ticks={ticks}
+            domain={ticks ? [0, ticks[ticks.length - 1]] : undefined}
             tickFormatter={(value: number) => formatMoneyShort(value)}
           />
           <Tooltip
@@ -114,6 +122,22 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
             isAnimationActive={false}
             legendType="none"
           />
+          {peak && (
+            <ReferenceDot
+              x={peak.label}
+              y={peak.won_value}
+              r={0}
+              label={{
+                value: formatMoney(peak.won_value),
+                position: 'top',
+                offset: 10,
+                fill: '#073B4C',
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            />
+          )}
         </ComposedChart>
       </div>
     </section>

@@ -29,3 +29,16 @@ export function ChartTooltip({ active, payload, render }: TooltipProps) {
     </div>
   )
 }
+
+/**
+ * Round axis ticks from 0 to just above `max`, about `count` steps of 1, 2, 2.5 or 5 times a power of ten,
+ * such as $0, $50K, ..., $200K. Undefined when there is nothing to show, so the chart picks its own.
+ */
+export function niceTicks(max: number, count = 4): number[] | undefined {
+  if (!(max > 0)) return undefined
+  const raw = max / count
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= raw) ?? 10 * magnitude
+  const steps = Math.ceil(max / step)
+  return Array.from({ length: steps + 1 }, (_, i) => i * step)
+}

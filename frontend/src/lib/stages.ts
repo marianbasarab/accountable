@@ -14,7 +14,7 @@ export type StageInfo = {
 }
 
 export const STAGES: StageInfo[] = [
-  { id: 'new', label: 'New', probability: 10, open: true, color: '#CDD8DB', tint: '#E7EDEF', ink: '#3F5A63' },
+  { id: 'new', label: 'New', probability: 10, open: true, color: '#A9BCC2', tint: '#E7EDEF', ink: '#3F5A63' },
   { id: 'qualified', label: 'Qualified', probability: 25, open: true, color: '#118AB2', tint: '#E0F0F6', ink: '#0E7699' },
   { id: 'proposal', label: 'Proposal', probability: 50, open: true, color: '#FFC145', tint: '#FFF4D9', ink: '#8F5F00' },
   { id: 'negotiation', label: 'Negotiation', probability: 75, open: true, color: '#F78C6B', tint: '#FDE9E2', ink: '#B5482A' },
