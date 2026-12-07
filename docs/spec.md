@@ -28,7 +28,8 @@ Each requirement has an ID so the plan and the tests can refer to it.
 
 ### General
 
-- **G1** The app opens on the Dashboard. A sidebar links to the five sections and shows which one is open.
+- **G1** The app opens on the Dashboard. A top bar links to the five sections and shows which one is open.
+- **G8** The top bar has an "Add deal" button on every page, which opens the deal form.
 - **G2** Every change is saved to the database at once. It's still there after a browser refresh and after the app restarts.
 - **G3** The app works with no internet connection: fonts and every library are bundled, with nothing loaded from a CDN.
 - **G4** Money is shown in US dollars with the currency, such as `$48,500`. Large totals on the dashboard can be shortened, such as `$1.2M`, with the full figure in a tooltip.
@@ -99,14 +100,14 @@ Each requirement has an ID so the plan and the tests can refer to it.
 
 ### Dashboard
 
-- **DB1** Figure tiles across the top:
+- **DB1** Four figures, in the large panel at the top with the revenue chart (see "Layout of each screen"):
   - **Open pipeline**: the total value of open deals, with the number of deals.
   - **Expected revenue**: the sum of each open deal's value times its probability.
   - **Won in the last 12 months**: the total value of deals won, with the number of deals.
   - **Win rate**: deals won divided by deals won or lost in the last 12 months, as a percentage.
 - **DB2** **Revenue won, line chart**: the value of deals won in each of the last 12 months, the current month last. A deal counts in the month of its close date.
-- **DB3** **Deals won, bar chart**: the number of deals won in each of the same 12 months. It can share its months with the line chart, as bars behind the line with a second axis, or sit beside it. The mockups decide.
-- **DB4** **Pipeline by stage**: a horizontal bar for each open stage showing its total value and expected revenue, in the stage colors.
+- **DB3** **Deals won, bar chart**: the number of deals won in each of the same 12 months. It's a chart of its own, never combined with the line chart on a second axis.
+- **DB4** **Open pipeline**: one horizontal bar split by open stage, each part as wide as that stage's share of the open value, in the stage colors, with 2px gaps between parts. Beneath it, a box for each open stage with its name, its value and its number of deals. The panel's subtitle gives the total, such as "$746,800 across 25 deals".
 - **DB5** **Sales funnel**: for each stage from New to Won, the total value of the deals that have reached that stage or a later one, counting open deals and deals won in the last 12 months. Lost deals are left out (decision 1). Each step shows its value and the share of New's value that reached it.
 - **DB6** **Follow-ups**: every follow-up not yet done whose date is before today or within the next 7 days. Overdue ones come first, oldest first, then the rest by date. Each row shows a checkbox, the type's icon, the description, the contact or deal it's logged on, and its due state: "3 days overdue", "Due today", "Due tomorrow" or "Due Thu, Mar 12". Ticking the checkbox marks it done and removes it from the list. When there are none, the panel says "No follow-ups due in the next 7 days".
 - **DB7** **Recent activity**: the 10 newest timeline entries across every record, system entries included, each linked to its record.
@@ -290,7 +291,24 @@ Created by `seed.py`, the same every time for a given day.
 
 ## Visual design
 
-The brand skill takes priority over anything here. The three mockups at the next step will choose between layouts and styles within these rules, and the chosen one will be recorded in this spec.
+The brand skill takes priority over anything here.
+
+### Chosen mockup
+
+Mockup B, "Top bar and stage tints": `docs/mockups/mockup-b.html`, with its screenshot in `docs/mockups/mockup-b.png`. The build follows its layout and styles, and the Test stage compares the app with it. Mockups A (Midnight sidebar) and C (light sidebar and compact board) were also made and were not chosen.
+
+What it brings:
+
+- A floating white top bar instead of a sidebar, which gives the dashboard and the six pipeline columns the full width of the screen.
+- A large revenue panel at the top of the dashboard: revenue won in the last 12 months as a large figure with the line chart beside it, and open pipeline, expected revenue and win rate beside the figure.
+- Pipeline columns tinted in their stage's color, so the stages read at a glance, and a probability bar on each open card.
+
+Where the mockup and this spec differ, this spec wins:
+
+- The mockup's top bar has a "Search records" box. Searching across every record isn't in the MVP; each table has its own search (T1). The top bar keeps the "Add deal" button (G8).
+- The mockup shows 5 entries in recent activity; the app shows 10 (DB7).
+- The mockup loads its fonts from Google Fonts; the app bundles them (G3).
+- The mockup's charts show their hover text with the browser's plain tooltip; the app uses styled tooltips (DB9).
 
 ### Surfaces and shape
 
@@ -298,7 +316,7 @@ The brand skill takes priority over anything here. The three mockups at the next
 - Panels and cards are rounded (16px for panels, 12px for cards, 8px for inputs and buttons) with no outline. A soft shadow (`0 1px 2px rgba(7,59,76,0.06), 0 4px 16px rgba(7,59,76,0.06)`) lifts them off the page.
 - No border on one edge of a panel and no line across the top of the page. Rows in a table are separated by spacing and a light row tint on hover rather than heavy lines; a faint divider (`#E3EAEC`) is allowed between rows.
 - Gradients are used sparingly, at most a faint fill under the revenue line.
-- Content is laid out on a 12-column grid with 24px gaps, in a sidebar layout, for screens from 1280px to 1920px wide.
+- Content is laid out on a 12-column grid with 24px gaps, below the top bar, for screens from 1280px to 1920px wide.
 
 ### Typography
 
@@ -344,15 +362,15 @@ Raspberry is kept for late deals, overdue follow-ups and deleting, so it always 
 
 **Contact status colors**: Lead Marigold, Qualified Cerulean, Customer Sea Green.
 
-**Charts**: revenue won is a Sea Green line; deals won are Midnight bars at low opacity, or Cerulean bars when they sit on their own chart; the pipeline and funnel use the stage colors. Gridlines are faint, axes carry plain labels, and every series is named.
+**Charts**: revenue won is a Sea Green line; the last part of the line, the month in progress, is dashed; deals won are Cerulean bars with rounded tops; the pipeline and funnel use the stage colors. Gridlines are faint, axes carry plain labels, and every series is named.
 
 ### Layout of each screen
 
-- **Sidebar**: the Accountable name at the top, then the five sections with an icon and a label. The open section has a filled, rounded highlight.
-- **Page header**: the page title on the left and the page's main action on the right ("Add contact"), with the search box and filters on a row beneath it.
-- **Dashboard**: the four tiles in a row; then the revenue and deals-won charts, wide, beside the follow-ups panel; then the pipeline by stage and the funnel; then recent activity. The follow-ups panel sits high on the page, as it's what the salesperson acts on.
+- **Top bar**: a white panel floating 16px from the edges of the window, 64px high. The Accountable logo and name on the left, then the five sections as pill-shaped links with an icon and a label. The open section is a Midnight pill with white text and a Sea Green icon. "Add deal" sits on the right.
+- **Page header**: the page title, with a short accent in Instrument Serif italic beside it (the date on the dashboard, "25 open deals" on the pipeline). The page's main action on the right ("Add contact"), with the search box and filters on a row beneath it.
+- **Dashboard**: first, a full-width revenue panel: on the left, "Revenue won, last 12 months" as a large figure with its number of deals, and the open pipeline, expected revenue and win rate in small grey boxes beneath it; on the right, the line chart. Then follow-ups on the left (5 of 12 columns, as tall as the two panels beside it), with deals won and the open pipeline bar stacked on the right. Then the sales funnel and recent activity side by side. The follow-ups panel sits high on the page, as it's what the salesperson acts on.
 - **Record pages**: a header panel with the name, its chips and Edit and Delete; a left column with details and linked records; a right column, wider, with "Log activity" and the timeline.
-- **Pipeline**: the board's totals in the header, then six columns of equal width. Each column has its colored stage marker, name, count, total and expected revenue at the top and an "Add deal" button. A dragged card lifts with a stronger shadow, and the place it will land is shown as a gap.
+- **Pipeline**: the board's figures (open value, expected revenue, open deals and late deals, the last in a Raspberry tint) as small white boxes on the right of the header, then six columns of equal width. Each column is a rounded panel with a light tint of its stage color, with its stage marker, name, count, total and expected revenue at the top and an "Add deal" button. Open cards show a thin probability bar in the stage color. A dragged card lifts with a stronger shadow, and the place it will land is shown as a gap.
 
 ### States
 
