@@ -12,7 +12,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STATUS.md`: what's done so far
 - `docs/IMPROVE.md`: follow it at Deploy, after the review fixes and before the merge
 
-When a change is done, update `docs/spec.md` so it describes the product with the change in.
+When a change is done, update `docs/spec.md` so it describes the product with the change in. Write it from the code as built, not from the plan. If the code and the spec disagree, settle it before saying the work is done: fix the code, or fix the spec if the code is right, and ask if unsure. A problem you find and don't fix goes in your reply to the person, not only in `docs/STATUS.md`.
 
 - Use `uv` as Python package manager. Always `uv run xxx` never `python3 xxx`, always use `uv add xxx` never `pip install xxx`
 - Never use emojis in code or in print statements or logging

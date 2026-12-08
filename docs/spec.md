@@ -432,7 +432,7 @@ Raspberry is kept for late deals, overdue follow-ups and deleting, so it always 
 - Loading: grey placeholder shapes in the layout of the content, not a spinner in the middle of the page.
 - Empty: a short plain sentence and, where it makes sense, the button to add the first record.
 - Errors: a message in the panel that failed ("Couldn't load deals. Try again.") with a retry button. Form errors show under their field.
-- Loading placeholders and the grey boxes use the well color: `#F0F4F5` in light mode, `#0B222A` in dark mode.
+- The grey boxes use the well color: `#F0F4F5` in light mode, `#0B222A` in dark mode. Loading placeholders use the ghost color: `#E6EDEF` in light mode, `#12313B` in dark mode.
 - Focus is visible on every control, and every action can be done with the keyboard except dragging on the board, where editing the deal's stage in its form does the same job.
 
 ### Tone
