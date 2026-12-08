@@ -37,6 +37,13 @@ No rule was weakened. To pass: the whole frontend was formatted; FastAPI depende
 
 Small things found while testing, not fixed: a record page opened with a non-numeric id (such as `/deals/abc`) asks the API for `/deals/NaN` before showing "Page not found"; the two sample-record builder files in `frontend/src/test/` (`records-people.ts`, `records-deals.ts`) overlap and could be merged.
 
+## Hooks
+
+Done. All three were tested in a throwaway copy of the repo, and the `.env` guard live in Claude Code.
+- lefthook pre-commit (`lefthook.yml`, installed by `npm install` through the `prepare` script): formats the staged files with Prettier and ruff format and stages the result, then runs ESLint and ruff check on the staged files, tsc and ty when frontend or backend files are staged, and `gitleaks git --pre-commit --staged`. No tests. Tested with real commits: badly formatted TypeScript and Python were committed formatted (2.8s); an ESLint error, a tsc error, a ruff error, a ty error and a fake GitHub token were each blocked.
+- Claude Code Stop hook (`.claude/hooks/check-on-stop.mjs`): runs `npm run check:quick` when Claude finishes a turn and, if it fails, blocks the stop once with each failed check's output (its last 60 lines) and the summary. When Claude is already continuing because of the hook (`stop_hook_active`), it lets it stop, so it can't loop. A working tree that already passed isn't checked again. Tested by feeding it the hook input: a failing tree blocked with the ESLint error, the same tree with `stop_hook_active` let it stop at once, a clean tree passed in 13s and then took 0s, and an edit made it check again. Its first run caught a real ESLint error in the hook itself, fixed by turning colour off instead of stripping it with a regex.
+- Claude Code PreToolUse hook (`.claude/hooks/protect-env.mjs`): refuses Edit, Write, MultiEdit and NotebookEdit on `.env` and `.env.*` (not `.env.example`), and Bash commands that write, move or delete one (a best-effort match on each simple command). Tested with 20 sample inputs, then live: a Write to `.env.local` and an append to it from Bash were both refused by the hook, and no file was created. Its first version blocked a harmless command that only mentioned `.env` in text, so the Bash check now needs the write to target the `.env` path. A Write to `.env` itself is already refused by the existing `Read(./.env)` deny rule before the hook runs.
+
 ## Running it
 
 Needs Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome (for the end-to-end tests).

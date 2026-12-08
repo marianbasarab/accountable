@@ -6,6 +6,9 @@
 !/eslint.config.mjs
 !/playwright.config.ts
 !/.prettierrc.json
+!/.claude/
+/.claude/*
+!/.claude/hooks/
 
 frontend/dist/
 frontend/coverage/

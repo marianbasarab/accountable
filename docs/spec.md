@@ -306,6 +306,8 @@ An unknown route shows a short "Page not found" with a link to the dashboard, an
 | `npm test` | runs pytest, Vitest and Playwright Test in turn, stops at the first suite that fails and exits non-zero; pytest and Vitest each fail below 80% unit test coverage; `npm run test:api`, `test:web` and `test:e2e` run one part |
 | `npm run check` | runs every check in turn and exits non-zero if any fails, listing which passed and which failed: Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) on the frontend and its end-to-end tests, ruff format and ruff check on the backend, a cyclomatic complexity of at most 15 per function (ESLint's `complexity`, ruff's C901), tsc and ty, gitleaks over the working tree and the git history (the git-ignored `.env`, installed packages and build output are allowed), then `npm test`. `npm run check:quick` does the same without the end-to-end tests |
 | `npm run format` | fixes the formatting with Prettier and ruff format |
+
+`npm install` also installs a lefthook pre-commit hook (`lefthook.yml`): it formats the staged files and stages the result, then runs ESLint and ruff check on them, tsc or ty when frontend or backend files are staged, and gitleaks on the staged changes. It leaves the tests to `npm run check`, so a commit takes a few seconds.
 | `npm run seed` | resets the database to the sample data |
 | `npm run api:types` | after an API change, regenerates `frontend/src/api/openapi.json` and its TypeScript types; a pytest fails if they're out of date |
 

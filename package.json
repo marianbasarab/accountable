@@ -5,6 +5,7 @@
     "frontend"
   ],
   "scripts": {
+    "prepare": "lefthook install",
     "predev": "npm install --no-audit --no-fund --loglevel=error",
     "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors cyan,green \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
@@ -28,6 +29,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.3.2",
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.75.0"
   }

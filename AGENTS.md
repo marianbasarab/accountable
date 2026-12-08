@@ -21,6 +21,7 @@ When a change is done, update `docs/spec.md` so it describes the product with th
 
 - `npm run check` runs every check and fails if any fails: Prettier, ESLint, ruff format, ruff check, a complexity limit of 15 per function, tsc, ty, gitleaks and `npm test` with at least 80% unit test coverage. Run it before you say a piece of work is done, and fix what it finds without weakening a rule; if a rule doesn't suit the project, ask first. `npm run check:quick` skips the end-to-end tests.
 - `npm run format` fixes the formatting.
+- Hooks: a lefthook pre-commit hook (`lefthook.yml`, installed by `npm install`) formats the staged files, then runs ESLint, ruff check, tsc, ty and gitleaks, without the tests. In Claude Code, a Stop hook runs `npm run check:quick` at the end of each turn and sends any failure back once, and a PreToolUse hook blocks edits to `.env` files (`.claude/settings.json`, scripts in `.claude/hooks/`).
 - gitleaks isn't an npm package: install it once with `brew install gitleaks` (or from its GitHub releases).
 
 ## Testing
