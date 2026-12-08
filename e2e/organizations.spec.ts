@@ -44,12 +44,14 @@ test('add, find, sort, edit and delete an organization, surviving refreshes', as
   await expect(edit.getByLabel('Name')).toHaveValue('Zephyr Robotics')
   await edit.getByLabel(/Industry/).fill('Robotics')
   await edit.getByRole('button', { name: 'Save organization' }).click()
-  await expect(row(page, 'Zephyr Robotics')).toContainText('Robotics')
+  await expect(firstCells(page)).toHaveText(['Zephyr Robotics'])
+  await expect(row(page, 'Zephyr Robotics').getByRole('cell').nth(1)).toHaveText('Robotics')
 
   // G2: still there after a refresh.
   await page.reload()
   await search(page, 'Zephyr')
-  await expect(row(page, 'Zephyr Robotics')).toContainText('Robotics')
+  await expect(firstCells(page)).toHaveText(['Zephyr Robotics'])
+  await expect(row(page, 'Zephyr Robotics').getByRole('cell').nth(1)).toHaveText('Robotics')
 
   // T5: delete after the confirmation.
   await page.getByRole('button', { name: 'Delete Zephyr Robotics' }).click()

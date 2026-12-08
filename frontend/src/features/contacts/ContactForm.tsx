@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import type { Contact, ContactCreate, Organization } from '../../api/client'
@@ -57,7 +57,8 @@ export function ContactForm({
     },
   })
   // The first field to fill takes focus when the form opens, also once its dialog has loaded.
-  useEffect(() => setFocus('name'), [setFocus])
+  // A layout effect, so focus lands before the first paint and never moves after typing starts.
+  useLayoutEffect(() => setFocus('name'), [setFocus])
   const { errors, isSubmitting } = formState
 
   const submit = handleSubmit(async (values) => {

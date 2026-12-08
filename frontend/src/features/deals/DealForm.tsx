@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { addDays } from 'date-fns'
-import { useEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import type { Contact, Deal, DealCreate, Organization, Stage } from '../../api/client'
@@ -83,7 +83,8 @@ export function DealForm({
         },
   })
   // The first field to fill takes focus when the form opens, also once its dialog has loaded.
-  useEffect(() => setFocus('name'), [setFocus])
+  // A layout effect, so focus lands before the first paint and never moves after typing starts.
+  useLayoutEffect(() => setFocus('name'), [setFocus])
   const { errors, isSubmitting } = formState
   const chosenOrganization = useWatch({ control, name: 'organization_id' })
 
