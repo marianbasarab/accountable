@@ -31,7 +31,8 @@ export function Funnel({ data }: { data: Dashboard }) {
               />
             </div>
             <span className="num text-right text-[12.5px]">
-              <ShortMoney value={step.value} /> <span className="text-slate">{step.share}%</span>
+              <ShortMoney value={step.value} />{' '}
+              <span className="text-ink-muted">{step.share}%</span>
             </span>
           </div>
         ))}

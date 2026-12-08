@@ -32,7 +32,7 @@ export function Column({ stage, deals, onAdd }: ColumnProps) {
           <StageDot stage={stage} />
           <h2>{info.label}</h2>
           <span
-            className="num ml-auto text-[12px] font-medium text-slate"
+            className="num ml-auto text-[12px] font-medium text-ink-muted"
             data-testid="column-count"
           >
             {totals.count}
@@ -43,18 +43,18 @@ export function Column({ stage, deals, onAdd }: ColumnProps) {
             {formatMoney(totals.value)}
           </span>
           {info.open ? (
-            <span className="num text-slate" data-testid="column-expected">
+            <span className="num text-ink-muted" data-testid="column-expected">
               {formatMoney(totals.expected)} exp.
             </span>
           ) : (
-            <span className="text-slate">Not in totals</span>
+            <span className="text-ink-muted">Not in totals</span>
           )}
         </div>
       </header>
       <button
         type="button"
         onClick={() => onAdd(stage)}
-        className="flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-control bg-white/60 text-[13px] font-semibold text-slate hover:bg-white hover:text-midnight"
+        className="flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-control bg-panel/60 text-[13px] font-semibold text-ink-muted hover:bg-panel hover:text-ink"
         aria-label={`Add deal to ${info.label}`}
       >
         <Plus size={14} aria-hidden="true" />
@@ -69,14 +69,16 @@ export function Column({ stage, deals, onAdd }: ColumnProps) {
           ref={setNodeRef}
           data-testid={`cards-${stage}`}
           className={`-mx-1 flex min-h-[80px] flex-1 flex-col gap-2 overflow-y-auto rounded-card px-1 pt-0.5 pb-2 transition-colors ${
-            isOver ? 'bg-white/30' : ''
+            isOver ? 'bg-panel/30' : ''
           }`}
         >
           {deals.map((deal) => (
             <DealCard key={deal.id} deal={deal} />
           ))}
           {deals.length === 0 && (
-            <p className="px-2 py-4 text-center text-[12px] text-slate">No deals at {info.label}</p>
+            <p className="px-2 py-4 text-center text-[12px] text-ink-muted">
+              No deals at {info.label}
+            </p>
           )}
         </div>
       </SortableContext>

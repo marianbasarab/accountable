@@ -25,11 +25,13 @@ function Mini({
 }) {
   return (
     <div className="rounded-card bg-well px-3.5 py-3">
-      <p className="text-[12px] font-medium text-slate">{label}</p>
+      <p className="text-[12px] font-medium text-ink-muted">{label}</p>
       <p className="num text-[20px] font-semibold tracking-[-0.02em]" data-testid={testId}>
         {value}
         {note && (
-          <span className="ml-2 text-[12px] font-medium tracking-normal text-slate">{note}</span>
+          <span className="ml-2 text-[12px] font-medium tracking-normal text-ink-muted">
+            {note}
+          </span>
         )}
       </p>
     </div>
@@ -62,7 +64,7 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
       aria-label="Revenue won"
     >
       <div>
-        <p className="text-[13px] font-semibold text-slate">Revenue won, last 12 months</p>
+        <p className="text-[13px] font-semibold text-ink-muted">Revenue won, last 12 months</p>
         <p
           className="num mt-1.5 mb-1 text-[48px] leading-[1.1] font-semibold tracking-[-0.04em]"
           data-testid="won-value"
@@ -101,8 +103,8 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
         >
           <defs>
             <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#06D6A0" stopOpacity={0.22} />
-              <stop offset="100%" stopColor="#06D6A0" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--color-sea-green)" stopOpacity={0.22} />
+              <stop offset="100%" stopColor="var(--color-sea-green)" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke={GRID_STROKE} />
@@ -124,7 +126,7 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
             tickFormatter={(value: number) => formatMoneyShort(value)}
           />
           <Tooltip
-            cursor={{ stroke: '#CDD8DB', strokeWidth: 1 }}
+            cursor={{ stroke: 'var(--color-chart-cursor)', strokeWidth: 1 }}
             content={(props) => (
               <ChartTooltip
                 {...props}
@@ -138,11 +140,21 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
             type="linear"
             dataKey="done"
             name="Revenue won"
-            stroke="#06D6A0"
+            stroke="var(--color-sea-green)"
             strokeWidth={2.5}
             fill="url(#revenue-fill)"
-            dot={{ r: 3.5, fill: '#fff', stroke: '#06D6A0', strokeWidth: 2 }}
-            activeDot={{ r: 5, fill: '#06D6A0', stroke: '#fff', strokeWidth: 2 }}
+            dot={{
+              r: 3.5,
+              fill: 'var(--color-panel)',
+              stroke: 'var(--color-sea-green)',
+              strokeWidth: 2,
+            }}
+            activeDot={{
+              r: 5,
+              fill: 'var(--color-sea-green)',
+              stroke: 'var(--color-panel)',
+              strokeWidth: 2,
+            }}
             connectNulls={false}
             isAnimationActive={false}
           />
@@ -150,17 +162,28 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
             type="linear"
             dataKey="progress"
             name="Revenue won, month in progress"
-            stroke="#06D6A0"
+            stroke="var(--color-sea-green)"
             strokeWidth={2.5}
             strokeDasharray="5 5"
             dot={(props: { cx?: number; cy?: number; index?: number }) =>
               props.index === last ? (
-                <circle key="current" cx={props.cx} cy={props.cy} r={3.5} fill="#06D6A0" />
+                <circle
+                  key="current"
+                  cx={props.cx}
+                  cy={props.cy}
+                  r={3.5}
+                  fill="var(--color-sea-green)"
+                />
               ) : (
                 <g key={`skip-${props.index}`} />
               )
             }
-            activeDot={{ r: 5, fill: '#06D6A0', stroke: '#fff', strokeWidth: 2 }}
+            activeDot={{
+              r: 5,
+              fill: 'var(--color-sea-green)',
+              stroke: 'var(--color-panel)',
+              strokeWidth: 2,
+            }}
             connectNulls={false}
             isAnimationActive={false}
             legendType="none"
@@ -174,7 +197,7 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
                 value: formatMoney(peak.won_value),
                 position: 'top',
                 offset: 10,
-                fill: '#073B4C',
+                fill: 'var(--color-ink)',
                 fontFamily: 'JetBrains Mono, monospace',
                 fontSize: 12,
                 fontWeight: 600,

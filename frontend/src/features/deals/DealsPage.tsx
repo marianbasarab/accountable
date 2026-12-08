@@ -47,7 +47,7 @@ const columns = [
           {row.contact_name}
         </Link>
       ) : (
-        <span className="text-slate">No main contact</span>
+        <span className="text-ink-muted">No main contact</span>
       )
     },
   }),

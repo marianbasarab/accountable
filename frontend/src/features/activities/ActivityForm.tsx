@@ -58,7 +58,7 @@ export function ActivityForm({ activity, onSubmit, onCancel }: ActivityFormProps
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <FormError message={serverError} />
       <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-slate">Type</span>
+        <span className="text-[12px] font-medium text-ink-muted">Type</span>
         <Controller
           control={control}
           name="type"

@@ -15,7 +15,7 @@ export function PageHeader({ title, accent, actions, children }: PageHeaderProps
         <div className="flex min-w-0 items-baseline gap-4">
           <h1 className="text-page-title font-semibold tracking-[-0.015em]">{title}</h1>
           {accent && (
-            <span className="truncate font-serif text-[24px] italic text-slate">{accent}</span>
+            <span className="truncate font-serif text-[24px] italic text-ink-muted">{accent}</span>
           )}
         </div>
         {actions && <div className="flex items-center gap-3">{actions}</div>}

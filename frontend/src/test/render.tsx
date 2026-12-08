@@ -1,3 +1,4 @@
+import * as Tooltip from '@radix-ui/react-tooltip'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -15,19 +16,21 @@ export function renderWithApp(ui: ReactElement, { path = '/' }: { path?: string 
   const user = userEvent.setup()
   const result = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <>
-                {ui}
-                <Location />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
+      <Tooltip.Provider delayDuration={0}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route
+              path="*"
+              element={
+                <>
+                  {ui}
+                  <Location />
+                </>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </Tooltip.Provider>
     </QueryClientProvider>,
   )
   return { ...result, user, client }

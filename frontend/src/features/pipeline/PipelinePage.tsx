@@ -42,9 +42,9 @@ function Figure({
 }) {
   return (
     <div
-      className={`rounded-card px-4 py-2.5 shadow-[0_1px_2px_rgba(7,59,76,0.06)] ${alert ? 'bg-raspberry-tint' : 'bg-white'}`}
+      className={`rounded-card px-4 py-2.5 shadow-(--shadow-tile) ${alert ? 'bg-raspberry-tint' : 'bg-panel'}`}
     >
-      <p className={`text-[12px] font-medium ${alert ? 'text-raspberry-ink' : 'text-slate'}`}>
+      <p className={`text-[12px] font-medium ${alert ? 'text-raspberry-ink' : 'text-ink-muted'}`}>
         {label}
       </p>
       <p
@@ -177,9 +177,9 @@ export function PipelinePage() {
               className="flex-1 space-y-2 rounded-panel p-3"
               style={{ backgroundColor: s.tint }}
             >
-              <Skeleton className="h-10 bg-white/60" />
-              <Skeleton className="h-28 bg-white/70" />
-              <Skeleton className="h-28 bg-white/70" />
+              <Skeleton className="h-10 bg-panel/60" />
+              <Skeleton className="h-28 bg-panel/70" />
+              <Skeleton className="h-28 bg-panel/70" />
             </div>
           ))}
         </div>

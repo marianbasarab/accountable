@@ -5,10 +5,10 @@ type Size = 'md' | 'sm'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-sea-green text-midnight hover:brightness-95',
-  ghost: 'bg-ghost text-midnight hover:bg-[#DCE5E8]',
+  ghost: 'bg-ghost text-ink hover:bg-ghost-hover',
   // White on Raspberry only at 14px semibold or larger (decision 9).
   danger: 'bg-raspberry text-white hover:brightness-95',
-  quiet: 'bg-transparent text-midnight hover:bg-ghost',
+  quiet: 'bg-transparent text-ink hover:bg-ghost',
 }
 
 const sizes: Record<Size, string> = {

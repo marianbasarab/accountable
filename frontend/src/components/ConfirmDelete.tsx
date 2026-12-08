@@ -95,8 +95,8 @@ export function ConfirmDelete({
   return (
     <AlertDialog.Root open={target !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-midnight/30" />
-        <AlertDialog.Content className="panel fixed top-[20vh] left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 px-6 py-5 focus:outline-none">
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
+        <AlertDialog.Content className="panel-raised fixed top-[20vh] left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 px-6 py-5 focus:outline-none">
           <AlertDialog.Title className="text-panel-title font-semibold">
             Delete {kind}
           </AlertDialog.Title>

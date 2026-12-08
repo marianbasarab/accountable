@@ -14,45 +14,83 @@
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* Brand colors */
+  /* Brand colors, the same in both modes: solid fills, the text on them, charts and the logo */
   --color-sea-green: #06d6a0;
-  --color-sea-green-ink: #047a5c;
-  --color-sea-green-tint: #dbf6ee;
   --color-marigold: #ffc145;
-  --color-marigold-ink: #8f5f00;
-  --color-marigold-tint: #fff4d9;
   --color-coral: #f78c6b;
-  --color-coral-ink: #b5482a;
-  --color-coral-tint: #fde9e2;
   --color-cerulean: #118ab2;
-  --color-cerulean-ink: #0e7699;
-  --color-cerulean-tint: #e0f0f6;
   --color-raspberry: #ef476f;
-  --color-raspberry-ink: #b8183f;
-  --color-raspberry-tint: #fde4ea;
   --color-midnight: #073b4c;
-  --color-slate: #5a7680;
   --color-sea-mist: #cdd8db;
-  --color-sea-mist-tint: #e7edef;
-  --color-lost-tint: #eaeeef;
+
+  /* Everything below changes with the mode; the dark values are in the dark block */
+
+  /* Text */
+  --color-ink: #073b4c;
+  --color-ink-muted: #5a7680;
+  --color-sea-green-ink: #047a5c;
+  --color-marigold-ink: #8f5f00;
+  --color-coral-ink: #b5482a;
+  --color-cerulean-ink: #0e7699;
+  --color-raspberry-ink: #b8183f;
+
+  /* Tints, for chips and alerts */
+  --color-sea-green-tint: #dbf6ee;
+  --color-marigold-tint: #fff4d9;
+  --color-coral-tint: #fde9e2;
+  --color-cerulean-tint: #e0f0f6;
+  --color-raspberry-tint: #fde4ea;
+  --color-raspberry-tint-hover: #fbd3dd;
+
+  /* Stages: the color for markers, bars and charts, its tint, and the text on the tint */
+  --color-stage-new: #a9bcc2;
+  --color-stage-new-tint: #e7edef;
+  --color-stage-new-ink: #3f5a63;
+  --color-stage-qualified: #118ab2;
+  --color-stage-qualified-tint: #e0f0f6;
+  --color-stage-qualified-ink: #0e7699;
+  --color-stage-proposal: #ffc145;
+  --color-stage-proposal-tint: #fff4d9;
+  --color-stage-proposal-ink: #8f5f00;
+  --color-stage-negotiation: #f78c6b;
+  --color-stage-negotiation-tint: #fde9e2;
+  --color-stage-negotiation-ink: #b5482a;
+  --color-stage-won: #06d6a0;
+  --color-stage-won-tint: #dbf6ee;
+  --color-stage-won-ink: #047a5c;
+  --color-stage-lost: #5a7680;
+  --color-stage-lost-tint: #eaeeef;
+  --color-stage-lost-ink: #5a7680;
 
   /* Surfaces */
   --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-picker: #ffffff;
   --color-well: #f0f4f5;
   --color-ghost: #e6edef;
+  --color-ghost-hover: #dce5e8;
+  --color-row-hover: #f5f8f9;
   --color-divider: #e3eaec;
   --color-faint: #edf2f3;
   --color-icon-bg: #eef3f4;
   --color-input-line: #d6e0e3;
   --color-checkbox-line: #9fb3ba;
+  --color-chart-cursor: #cdd8db;
+  --color-overlay: color-mix(in oklab, var(--color-midnight) 30%, transparent);
+  --color-focus: #118ab2;
 
   /* Shape */
   --radius-panel: 16px;
   --radius-card: 12px;
   --radius-control: 8px;
+  /* Tailwind writes these values into its shadow-* classes, so use shadow-(--shadow-card) and
+     the like, which read the variable and so follow the mode. */
   --shadow-panel: 0 1px 2px rgba(7, 59, 76, 0.06), 0 4px 16px rgba(7, 59, 76, 0.06);
   --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.07), 0 2px 8px rgba(7, 59, 76, 0.05);
   --shadow-lifted: 0 8px 24px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.1);
+  --shadow-tile: 0 1px 2px rgba(7, 59, 76, 0.06);
 
   /* Type scale */
   --text-page-title: 28px;
@@ -64,17 +102,85 @@
 @layer base {
   html {
     background: var(--color-page);
+    color-scheme: light;
+  }
+  /* Dark mode: the same tokens with dark values. A later layer than the theme, so it wins. */
+  html[data-theme='dark'] {
+    color-scheme: dark;
+
+    /* Text: each at least 4.5:1 on every dark surface */
+    --color-ink: #cdd8db;
+    --color-ink-muted: #8ba3ab;
+    --color-sea-green-ink: #5be6c0;
+    --color-marigold-ink: #ffd37a;
+    --color-coral-ink: #faab92;
+    --color-cerulean-ink: #5cc0e0;
+    --color-raspberry-ink: #f67c98;
+
+    /* Tints: the color at 16% over black (24% for the hover) */
+    --color-sea-green-tint: #01221a;
+    --color-marigold-tint: #291f0b;
+    --color-coral-tint: #281611;
+    --color-cerulean-tint: #03161c;
+    --color-raspberry-tint: #260b12;
+    --color-raspberry-tint-hover: #39111b;
+
+    /* Stages */
+    --color-stage-new: #cdd8db;
+    --color-stage-new-tint: #212323;
+    --color-stage-new-ink: #cdd8db;
+    --color-stage-qualified: #118ab2;
+    --color-stage-qualified-tint: #03161c;
+    --color-stage-qualified-ink: #5cc0e0;
+    --color-stage-proposal: #ffc145;
+    --color-stage-proposal-tint: #291f0b;
+    --color-stage-proposal-ink: #ffd37a;
+    --color-stage-negotiation: #f78c6b;
+    --color-stage-negotiation-tint: #281611;
+    --color-stage-negotiation-ink: #faab92;
+    --color-stage-won: #06d6a0;
+    --color-stage-won-tint: #01221a;
+    --color-stage-won-ink: #5be6c0;
+    --color-stage-lost: #6b8790;
+    --color-stage-lost-tint: #111617;
+    --color-stage-lost-ink: #9aafb6;
+
+    /* Surfaces */
+    --color-page: #04232e;
+    --color-panel: #000000;
+    --color-raised: #0b2e3a;
+    --color-field: #000000;
+    /* A step above raised: a picker's list opens over a dialog */
+    --color-picker: #12313b;
+    --color-well: #0b222a;
+    --color-ghost: #12313b;
+    --color-ghost-hover: #1a3e4a;
+    --color-row-hover: #0a1d23;
+    --color-divider: #17323c;
+    --color-faint: #0b1e24;
+    --color-icon-bg: #0f2a33;
+    --color-input-line: #2b4752;
+    --color-checkbox-line: #5f7c86;
+    --color-chart-cursor: #2b4752;
+    --color-overlay: rgb(0 0 0 / 60%);
+    --color-focus: #5cc0e0;
+
+    /* Shadows: the same shapes in black, which barely show */
+    --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.06);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.07), 0 2px 8px rgba(0, 0, 0, 0.05);
+    --shadow-lifted: 0 8px 24px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.1);
+    --shadow-tile: 0 1px 2px rgba(0, 0, 0, 0.06);
   }
   body {
     font-family: var(--font-sans);
-    color: var(--color-midnight);
+    color: var(--color-ink);
     background: var(--color-page);
     font-size: 14px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
   }
   :focus-visible {
-    outline: 2px solid var(--color-cerulean);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
   button {
@@ -92,7 +198,14 @@
 }
 
 @utility panel {
-  background: #fff;
+  background: var(--color-panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+/* For what floats above a panel: dialogs, menus, tooltips and messages. */
+@utility panel-raised {
+  background: var(--color-raised);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
 }

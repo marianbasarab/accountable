@@ -55,7 +55,7 @@ export function FollowUps({ followUps, today, onDone }: FollowUpsProps) {
       aria-label="Follow-ups"
     >
       {rows.length === 0 ? (
-        <p className="py-3 text-slate">No follow-ups due in the next 7 days</p>
+        <p className="py-3 text-ink-muted">No follow-ups due in the next 7 days</p>
       ) : (
         <ul className="flex flex-col">
           {rows.map((activity) => {
@@ -84,7 +84,7 @@ export function FollowUps({ followUps, today, onDone }: FollowUpsProps) {
                 </div>
                 <span
                   data-testid="due"
-                  className={`text-[12px] font-semibold whitespace-nowrap ${late ? 'text-raspberry-ink' : 'text-slate'}`}
+                  className={`text-[12px] font-semibold whitespace-nowrap ${late ? 'text-raspberry-ink' : 'text-ink-muted'}`}
                 >
                   {dueLabel(activity.follow_up_date!, today)}
                 </span>

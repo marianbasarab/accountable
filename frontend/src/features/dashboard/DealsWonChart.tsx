@@ -42,7 +42,7 @@ export function DealsWonChart({ data }: { data: Dashboard }) {
             width={40}
           />
           <Tooltip
-            cursor={{ fill: '#F0F4F5' }}
+            cursor={{ fill: 'var(--color-well)' }}
             content={(props) => (
               <ChartTooltip
                 {...props}
@@ -53,7 +53,7 @@ export function DealsWonChart({ data }: { data: Dashboard }) {
           <Bar
             dataKey="won_count"
             name="Deals won"
-            fill="#118AB2"
+            fill="var(--color-cerulean)"
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
             isAnimationActive={false}

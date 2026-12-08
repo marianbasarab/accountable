@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { isDefinedColor } from '../test/tokens'
 import { OPEN_STAGES, STAGES, STATUSES, isOpen, stageInfo, statusInfo } from './stages'
 
 test('stage order and labels', () => {
@@ -38,17 +39,19 @@ test('usual probabilities', () => {
   })
 })
 
-test('stage colors match the brand', () => {
-  expect(stageInfo('new').color).toBe('#A9BCC2')
-  expect(stageInfo('qualified').color).toBe('#118AB2')
-  expect(stageInfo('proposal').color).toBe('#FFC145')
-  expect(stageInfo('negotiation').color).toBe('#F78C6B')
-  expect(stageInfo('won').color).toBe('#06D6A0')
-  expect(stageInfo('lost').color).toBe('#5A7680')
+test('every stage and status color is a token from styles.css, so it follows the mode', () => {
+  const colors = [...STAGES, ...STATUSES].flatMap((s) => [s.color, s.tint, s.ink])
+  expect(colors).toHaveLength(27)
+  for (const color of colors) {
+    const name = color.match(/^var\(--color-([a-z-]+)\)$/)?.[1]
+    expect(name, color).toBeDefined()
+    expect(isDefinedColor(name!), color).toBe(true)
+  }
+  expect(stageInfo('won').color).toBe('var(--color-stage-won)')
+  expect(statusInfo('customer').tint).toBe('var(--color-sea-green-tint)')
 })
 
-test('status colors and labels', () => {
+test('status labels', () => {
   expect(STATUSES.map((s) => s.id)).toEqual(['lead', 'qualified', 'customer'])
   expect(statusInfo('lead').plural).toBe('Leads')
-  expect(statusInfo('customer').color).toBe('#06D6A0')
 })

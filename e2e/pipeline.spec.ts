@@ -1,6 +1,6 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { api, pick, type Contact, type Deal } from './helpers'
+import { api, drag, pick, type Contact, type Deal } from './helpers'
 
 const STAGES = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost']
 const money = (n: number) => `$${n.toLocaleString('en-US')}`
@@ -9,28 +9,6 @@ const column = (page: Page, stage: string) => page.getByTestId(`column-${stage}`
 const cards = (page: Page, stage: string) => column(page, stage).getByTestId('deal-card')
 const card = (page: Page, deal: Deal) =>
   page.locator(`[data-testid="deal-card"][data-deal-id="${deal.id}"]`)
-
-/** Drag with real mouse steps: dnd-kit starts a drag only after the pointer moves. */
-async function drag(
-  page: Page,
-  source: Locator,
-  target: Locator,
-  where: 'top' | 'middle' | 'bottom' = 'middle',
-) {
-  await source.scrollIntoViewIfNeeded()
-  const from = (await source.boundingBox())!
-  const to = (await target.boundingBox())!
-  const startX = from.x + from.width / 2
-  const startY = from.y + 20
-  await page.mouse.move(startX, startY)
-  await page.mouse.down()
-  await page.mouse.move(startX + 4, startY + 8, { steps: 4 })
-  const y =
-    where === 'top' ? to.y + 6 : where === 'bottom' ? to.y + to.height - 6 : to.y + to.height / 2
-  await page.mouse.move(to.x + to.width / 2, y, { steps: 18 })
-  await page.mouse.move(to.x + to.width / 2, y + 1, { steps: 2 })
-  await page.mouse.up()
-}
 
 async function cardIds(page: Page, stage: string) {
   return cards(page, stage).evaluateAll((nodes) =>

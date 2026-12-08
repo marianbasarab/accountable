@@ -45,3 +45,19 @@ test('G8: the top bar has "Add deal"', () => {
   renderWithApp(<TopBar />)
   expect(screen.getByRole('button', { name: 'Add deal' })).toBeEnabled()
 })
+
+test('G9: the mode toggle is in the top bar, just before "Add deal"', () => {
+  renderWithApp(<TopBar />)
+  const buttons = screen
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+  expect(buttons.slice(-2)).toEqual(['Switch to dark mode', 'Add deal'])
+})
+
+test('the open section stays a Midnight pill with white text, whatever the mode', () => {
+  document.documentElement.dataset.theme = 'dark'
+  renderWithApp(<TopBar />)
+  const open = sections().getByRole('link', { name: 'Dashboard' })
+  expect(open).toHaveClass('bg-midnight', 'text-white')
+  expect(open.querySelector('svg')).toHaveClass('text-sea-green')
+})

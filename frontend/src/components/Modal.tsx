@@ -23,20 +23,22 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-midnight/30" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
         <Dialog.Content
-          className={`panel fixed top-[8vh] left-1/2 z-50 max-h-[84vh] w-[calc(100vw-32px)] ${width} -translate-x-1/2 overflow-y-auto px-6 py-5 focus:outline-none`}
+          className={`panel-raised fixed top-[8vh] left-1/2 z-50 max-h-[84vh] w-[calc(100vw-32px)] ${width} -translate-x-1/2 overflow-y-auto px-6 py-5 focus:outline-none`}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-panel-title font-semibold">{title}</Dialog.Title>
               {description && (
-                <Dialog.Description className="mt-1 text-slate">{description}</Dialog.Description>
+                <Dialog.Description className="mt-1 text-ink-muted">
+                  {description}
+                </Dialog.Description>
               )}
             </div>
             <Dialog.Close
-              className="rounded-control p-1 text-slate hover:bg-ghost"
+              className="rounded-control p-1 text-ink-muted hover:bg-ghost"
               aria-label="Close"
             >
               <X size={18} />

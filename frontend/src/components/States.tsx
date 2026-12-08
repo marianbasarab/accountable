@@ -43,7 +43,7 @@ export function PanelSkeleton({
 
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 py-2 text-slate">
+    <div className="flex flex-col items-start gap-3 py-2 text-ink-muted">
       <p>{children}</p>
       {action}
     </div>
@@ -67,7 +67,7 @@ export function ErrorPanel({
     >
       <p>
         Couldn't load {what}.{' '}
-        <span className="text-slate">Check that the app is running, then try again.</span>
+        <span className="text-ink-muted">Check that the app is running, then try again.</span>
       </p>
       <Button onClick={onRetry}>Try again</Button>
     </div>
@@ -78,7 +78,7 @@ export function NotFound() {
   return (
     <div className="panel mx-auto mt-10 max-w-lg px-8 py-10 text-center">
       <h1 className="text-page-title font-semibold">Page not found</h1>
-      <p className="mt-2 text-slate">This page doesn't exist, or the record was deleted.</p>
+      <p className="mt-2 text-ink-muted">This page doesn't exist, or the record was deleted.</p>
       <Link
         to="/"
         className="mt-5 inline-block font-semibold text-cerulean-ink underline-offset-2 hover:underline"

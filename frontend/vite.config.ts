@@ -21,7 +21,8 @@ export default defineConfig(({ mode }) => ({
     include: ['src/**/*.test.{ts,tsx}'],
     // A stray test.only would quietly skip every other test, so it fails the run instead.
     allowOnly: false,
-    css: false,
+    // Other CSS is skipped; the token tests read styles.css as text.
+    css: { include: /styles\.css/ },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

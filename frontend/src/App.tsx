@@ -53,7 +53,8 @@ export default function App() {
             className: 'font-sans',
             style: {
               borderRadius: 12,
-              color: '#073B4C',
+              background: 'var(--color-raised)',
+              color: 'var(--color-ink)',
               boxShadow: 'var(--shadow-panel)',
               border: 'none',
             },

@@ -10,6 +10,7 @@ import {
 import { NavLink } from 'react-router'
 import { useDealDialog } from '../features/deals/DealDialog'
 import { Button } from './Button'
+import { ThemeToggle } from './ThemeToggle'
 
 const SECTIONS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -22,11 +23,11 @@ const SECTIONS: { to: string; label: string; icon: LucideIcon; end?: boolean }[]
 export function Logo() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <rect width="28" height="28" rx="8" fill="#06D6A0" />
+      <rect width="28" height="28" rx="8" fill="var(--color-sea-green)" />
       <path
         d="M8 14.5l4 4 8-9"
         fill="none"
-        stroke="#073B4C"
+        stroke="var(--color-midnight)"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -35,7 +36,8 @@ export function Logo() {
   )
 }
 
-/** The floating top bar: logo, the five sections with the open one in Midnight, and "Add deal" (G1, G8). */
+/** The floating top bar: logo, the five sections with the open one in Midnight, the mode toggle
+ * and "Add deal" (G1, G8, G9). */
 export function TopBar() {
   const { openDealForm } = useDealDialog()
   return (
@@ -56,7 +58,7 @@ export function TopBar() {
             end={end}
             className={({ isActive }) =>
               `group flex h-[38px] items-center gap-2 rounded-full px-3.5 font-medium transition ${
-                isActive ? 'bg-midnight text-white' : 'text-midnight hover:bg-page'
+                isActive ? 'bg-midnight text-white' : 'text-ink hover:bg-page'
               }`
             }
           >
@@ -65,7 +67,7 @@ export function TopBar() {
                 <Icon
                   size={18}
                   aria-hidden="true"
-                  className={isActive ? 'text-sea-green' : 'text-slate'}
+                  className={isActive ? 'text-sea-green' : 'text-ink-muted'}
                 />
                 <span>{label}</span>
               </>
@@ -73,7 +75,8 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle />
         <Button variant="primary" onClick={() => openDealForm()}>
           <Plus size={15} aria-hidden="true" />
           Add deal

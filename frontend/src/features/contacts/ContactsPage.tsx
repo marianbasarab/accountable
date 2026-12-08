@@ -39,7 +39,7 @@ const columns = [
           {row.organization_name}
         </Link>
       ) : (
-        <span className="text-slate">No organization</span>
+        <span className="text-ink-muted">No organization</span>
       )
     },
   }),
@@ -52,14 +52,14 @@ const columns = [
     id: 'email',
     header: 'Email',
     sortFn: 'text',
-    cell: (info) => <span className="text-slate">{info.getValue()}</span>,
+    cell: (info) => <span className="text-ink-muted">{info.getValue()}</span>,
   }),
   helper.accessor((row) => row.phone ?? '', {
     id: 'phone',
     header: 'Phone',
     sortFn: 'text',
     cell: (info) => (
-      <span className="num text-[13px] whitespace-nowrap text-slate">{info.getValue()}</span>
+      <span className="num text-[13px] whitespace-nowrap text-ink-muted">{info.getValue()}</span>
     ),
   }),
   helper.accessor((row) => statusInfo(row.status).label, {
@@ -94,7 +94,7 @@ function StatusFilter({
     <div
       role="group"
       aria-label="Filter by status"
-      className="flex gap-1 rounded-control bg-white p-1 shadow-[inset_0_0_0_1px_var(--color-input-line)]"
+      className="flex gap-1 rounded-control bg-field p-1 shadow-[inset_0_0_0_1px_var(--color-input-line)]"
     >
       {options.map((option) => (
         <button
@@ -103,7 +103,7 @@ function StatusFilter({
           aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
           className={`flex h-7 items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-semibold ${
-            value === option.id ? 'bg-midnight text-white' : 'text-slate hover:text-midnight'
+            value === option.id ? 'bg-midnight text-white' : 'text-ink-muted hover:text-ink'
           }`}
         >
           {option.label}

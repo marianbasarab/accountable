@@ -108,7 +108,7 @@ export function DealDialogProvider({ children }: { children: ReactNode }) {
               onCancel={() => setOptions(null)}
             />
           ) : (
-            <p className="py-6 text-slate">
+            <p className="py-6 text-ink-muted">
               {organizations.isError || contacts.isError
                 ? "Couldn't load the lists. Close and try again."
                 : 'Loading'}

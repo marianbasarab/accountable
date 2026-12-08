@@ -1,8 +1,8 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 
 export const inputClass =
-  'h-9 w-full rounded-control bg-white px-3 text-[14px] text-midnight shadow-[inset_0_0_0_1px_var(--color-input-line)] ' +
-  'placeholder:text-slate/70 focus:outline-none focus:shadow-[inset_0_0_0_2px_var(--color-cerulean)] ' +
+  'h-9 w-full rounded-control bg-field px-3 text-[14px] text-ink shadow-[inset_0_0_0_1px_var(--color-input-line)] ' +
+  'placeholder:text-ink-muted/70 focus:outline-none focus:shadow-[inset_0_0_0_2px_var(--color-focus)] ' +
   'aria-[invalid=true]:shadow-[inset_0_0_0_1.5px_var(--color-raspberry)]'
 
 type FieldProps = {
@@ -24,7 +24,7 @@ export function Field({ label, error, hint, optional, children, className = '' }
   const messageId = `${id}-message`
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-[12px] font-medium text-slate">
+      <label htmlFor={id} className="text-[12px] font-medium text-ink-muted">
         {label}
         {optional && <span className="font-normal"> (optional)</span>}
       </label>
@@ -38,7 +38,7 @@ export function Field({ label, error, hint, optional, children, className = '' }
           {error}
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-[12px] text-slate">
+        <p id={messageId} className="text-[12px] text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -83,10 +83,10 @@ export function Segmented<T extends string>({
       {options.map((option) => (
         <label
           key={option.value}
-          className={`flex h-7 cursor-pointer items-center rounded-[6px] px-3 text-[13px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cerulean ${
+          className={`flex h-7 cursor-pointer items-center rounded-[6px] px-3 text-[13px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${
             value === option.value
-              ? 'bg-white text-midnight shadow-card'
-              : 'text-slate hover:text-midnight'
+              ? 'bg-raised text-ink shadow-(--shadow-card)'
+              : 'text-ink-muted hover:text-ink'
           }`}
         >
           <input

@@ -126,7 +126,7 @@ export function ContactPage() {
             }}
           />
         ) : (
-          <p className="py-6 text-slate">Loading</p>
+          <p className="py-6 text-ink-muted">Loading</p>
         )}
       </Modal>
       <ConfirmDelete

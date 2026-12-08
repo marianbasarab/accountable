@@ -113,7 +113,7 @@ export function ContactForm({
         )}
       </Field>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-slate">Status</span>
+        <span className="text-[12px] font-medium text-ink-muted">Status</span>
         <Controller
           control={control}
           name="status"

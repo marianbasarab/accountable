@@ -56,7 +56,7 @@ export function OrganizationPage() {
         name={org.name}
         chips={
           org.industry && (
-            <span className="rounded-[6px] bg-page px-2 py-0.5 text-[12px] font-medium text-slate">
+            <span className="rounded-[6px] bg-page px-2 py-0.5 text-[12px] font-medium text-ink-muted">
               {org.industry}
             </span>
           )
@@ -112,7 +112,7 @@ export function OrganizationPage() {
                       <div className="min-w-0">
                         <RecordLink to={`/contacts/${contact.id}`}>{contact.name}</RecordLink>
                         {contact.job_title && (
-                          <p className="text-[12px] text-slate">{contact.job_title}</p>
+                          <p className="text-[12px] text-ink-muted">{contact.job_title}</p>
                         )}
                       </div>
                       <Chip status={contact.status} />

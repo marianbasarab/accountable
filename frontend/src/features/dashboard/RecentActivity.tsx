@@ -13,7 +13,7 @@ export function RecentActivity({ entries }: { entries: Activity[] }) {
       aria-label="Recent activity"
     >
       {entries.length === 0 ? (
-        <p className="text-slate">Nothing has happened yet.</p>
+        <p className="text-ink-muted">Nothing has happened yet.</p>
       ) : (
         <ul className="flex flex-col gap-3" data-testid="recent">
           {entries.map((entry) => {
@@ -32,7 +32,7 @@ export function RecentActivity({ entries }: { entries: Activity[] }) {
                 </span>
                 <div className="min-w-0">
                   <p className="font-medium">{entry.description}</p>
-                  <p className="text-[12px] text-slate">
+                  <p className="text-[12px] text-ink-muted">
                     <Link to={record.to} className="text-cerulean-ink hover:underline">
                       {record.name}
                     </Link>

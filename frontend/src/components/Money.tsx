@@ -21,10 +21,10 @@ export function ShortMoney({ value, className = '' }: { value: number; className
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="panel z-50 px-2.5 py-1.5 text-[12px] font-semibold num"
+          className="panel-raised z-50 px-2.5 py-1.5 text-[12px] font-semibold num"
         >
           {full}
-          <Tooltip.Arrow className="fill-white" />
+          <Tooltip.Arrow className="fill-raised" />
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>

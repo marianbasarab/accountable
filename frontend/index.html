@@ -2,9 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Draws the first frame in the saved mode (G10). The key is THEME_KEY in src/lib/theme.ts.
+      {
+        let theme = 'light'
+        try {
+          if (localStorage.getItem('accountable-theme') === 'dark') theme = 'dark'
+        } catch {
+          // Blocked storage opens in light mode.
+        }
+        document.documentElement.dataset.theme = theme
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <div id="root"></div>

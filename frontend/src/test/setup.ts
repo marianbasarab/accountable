@@ -7,6 +7,9 @@ afterEach(() => {
   cleanup()
   // A toast still showing would come back in the next test's Toaster.
   toast.dismiss()
+  // Each test starts in light mode with nothing saved, as a fresh browser does.
+  delete document.documentElement.dataset.theme
+  localStorage.clear()
 })
 
 // jsdom lacks a few browser APIs that Radix and cmdk use.

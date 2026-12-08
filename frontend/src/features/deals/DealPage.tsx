@@ -175,7 +175,7 @@ function ProbabilityPanel({ stage, probability }: { stage: Stage; probability: n
         </div>
         <span className="num font-semibold">{formatPercent(probability)}</span>
       </div>
-      <p className="mt-2 text-[12px] text-slate">
+      <p className="mt-2 text-[12px] text-ink-muted">
         The usual probability at {info.label} is {formatPercent(info.probability)}.
       </p>
     </Panel>

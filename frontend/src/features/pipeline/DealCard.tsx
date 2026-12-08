@@ -29,10 +29,10 @@ export function DealCardBody({
       >
         {deal.name}
       </Link>
-      <p className="-mt-1 truncate text-[12px] text-slate">{deal.organization_name}</p>
+      <p className="-mt-1 truncate text-[12px] text-ink-muted">{deal.organization_name}</p>
       <div className="flex items-center justify-between gap-1.5 text-[13px]">
         <span className="num font-semibold">{formatMoney(deal.value)}</span>
-        <span className="num text-[12px] text-slate">{formatPercent(deal.probability)}</span>
+        <span className="num text-[12px] text-ink-muted">{formatPercent(deal.probability)}</span>
       </div>
       {open && (
         <div className="h-1 overflow-hidden rounded-sm bg-faint" aria-hidden="true">
@@ -44,7 +44,7 @@ export function DealCardBody({
       )}
       <div className="flex items-center justify-between gap-1.5 text-[11.5px]">
         <span
-          className={`num inline-flex items-center gap-1 ${deal.is_late ? 'font-semibold text-raspberry-ink' : 'text-slate'}`}
+          className={`num inline-flex items-center gap-1 ${deal.is_late ? 'font-semibold text-raspberry-ink' : 'text-ink-muted'}`}
         >
           <CalendarDays size={12} aria-hidden="true" />
           {open ? '' : 'Closed '}
@@ -55,18 +55,18 @@ export function DealCardBody({
       <div className="flex items-center gap-1.5 text-[12px]">
         {deal.contact_name ? (
           <>
-            <User size={12} aria-hidden="true" className="text-slate" />
+            <User size={12} aria-hidden="true" className="text-ink-muted" />
             <span className="truncate">{deal.contact_name}</span>
           </>
         ) : (
-          <span className="text-slate">No main contact</span>
+          <span className="text-ink-muted">No main contact</span>
         )}
       </div>
     </>
   )
 }
 
-const cardClass = 'flex flex-col gap-1.5 rounded-card bg-white p-3 text-left'
+const cardClass = 'flex flex-col gap-1.5 rounded-card p-3 text-left'
 
 /** A sortable card. Its name's link covers the card, so clicking it without dragging opens the deal
  * (P8); with the keyboard, Tab reaches that link and Space or Enter on the card picks it up. */
@@ -97,7 +97,7 @@ export function DealCard({ deal }: { deal: Deal }) {
       aria-roledescription="deal card"
       data-testid="deal-card"
       data-deal-id={deal.id}
-      className={`${cardClass} relative shrink-0 cursor-grab shadow-card outline-none focus-visible:outline-2 focus-visible:outline-cerulean active:cursor-grabbing ${
+      className={`${cardClass} relative shrink-0 bg-panel cursor-grab shadow-(--shadow-card) outline-none focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing ${
         isDragging ? 'opacity-0' : ''
       }`}
     >
@@ -109,7 +109,10 @@ export function DealCard({ deal }: { deal: Deal }) {
 /** The card as it's carried, lifted with a stronger shadow. */
 export function DealCardOverlay({ deal }: { deal: Deal }) {
   return (
-    <div className={`${cardClass} rotate-[1.5deg] cursor-grabbing shadow-lifted`}>
+    <div
+      data-testid="deal-card-overlay"
+      className={`${cardClass} rotate-[1.5deg] bg-raised cursor-grabbing shadow-(--shadow-lifted)`}
+    >
       <DealCardBody deal={deal} />
     </div>
   )

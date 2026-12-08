@@ -52,10 +52,10 @@ export function RecordPicker({
           aria-describedby={aria['aria-describedby']}
           className={`${inputClass} flex items-center justify-between text-left`}
         >
-          <span className={selected ? '' : 'text-slate/80'}>
+          <span className={selected ? '' : 'text-ink-muted/80'}>
             {selected ? selected.label : placeholder}
           </span>
-          <ChevronDown size={16} className="text-slate" aria-hidden="true" />
+          <ChevronDown size={16} className="text-ink-muted" aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -63,7 +63,7 @@ export function RecordPicker({
           id={popupId}
           align="start"
           sideOffset={4}
-          className="panel z-[60] w-[var(--radix-popover-trigger-width)] p-1.5"
+          className="z-[60] rounded-panel bg-picker shadow-(--shadow-panel) w-[var(--radix-popover-trigger-width)] p-1.5"
         >
           <Command label={searchLabel}>
             <Command.Input
@@ -72,7 +72,7 @@ export function RecordPicker({
               className={`${inputClass} mb-1.5`}
             />
             <Command.List className="max-h-60 overflow-y-auto">
-              <Command.Empty className="px-3 py-2 text-slate">No matches</Command.Empty>
+              <Command.Empty className="px-3 py-2 text-ink-muted">No matches</Command.Empty>
               {emptyLabel && (
                 <PickerItem
                   label={emptyLabel}
@@ -124,9 +124,9 @@ function PickerItem({
       value={value ?? label}
       className="flex cursor-pointer items-center justify-between gap-2 rounded-[6px] px-3 py-1.5 data-[selected=true]:bg-page"
     >
-      <span className={muted ? 'text-slate' : ''}>
+      <span className={muted ? 'text-ink-muted' : ''}>
         {label}
-        {hint && <span className="ml-2 text-[12px] text-slate">{hint}</span>}
+        {hint && <span className="ml-2 text-[12px] text-ink-muted">{hint}</span>}
       </span>
       {selected && <Check size={14} aria-hidden="true" className="text-sea-green-ink" />}
     </Command.Item>

@@ -15,7 +15,7 @@ export function DealList({ deals, empty = 'No deals yet.' }: { deals: Deal[]; em
         >
           <div className="min-w-0">
             <RecordLink to={`/deals/${deal.id}`}>{deal.name}</RecordLink>
-            <p className="num text-[12px] text-slate">{formatMoney(deal.value)}</p>
+            <p className="num text-[12px] text-ink-muted">{formatMoney(deal.value)}</p>
           </div>
           <div className="flex items-center gap-1.5">
             {deal.is_late && <Chip late />}

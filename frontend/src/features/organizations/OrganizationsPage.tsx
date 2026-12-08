@@ -36,7 +36,7 @@ const columns = [
     id: 'website',
     header: 'Website',
     sortFn: 'text',
-    cell: (info) => <span className="text-slate">{info.getValue()}</span>,
+    cell: (info) => <span className="text-ink-muted">{info.getValue()}</span>,
   }),
   helper.accessor('contact_count', {
     header: 'Contacts',

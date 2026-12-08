@@ -67,3 +67,37 @@ export async function search(page: Page, text: string) {
 export function firstCells(page: Page) {
   return page.locator('tbody tr td:first-child')
 }
+
+/** Starts the browser in dark mode, as if it had been chosen on an earlier visit. A choice made
+ * during the test is kept, since the init script runs again on every page load. */
+export async function useDarkMode(page: Page) {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('accountable-theme') === null) {
+      localStorage.setItem('accountable-theme', 'dark')
+    }
+  })
+}
+
+/** Drag with real mouse steps: dnd-kit starts a drag only after the pointer moves. */
+export async function drag(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  where: 'top' | 'middle' | 'bottom' = 'middle',
+  beforeDrop: () => Promise<void> = async () => {},
+) {
+  await source.scrollIntoViewIfNeeded()
+  const from = (await source.boundingBox())!
+  const to = (await target.boundingBox())!
+  const startX = from.x + from.width / 2
+  const startY = from.y + 20
+  await page.mouse.move(startX, startY)
+  await page.mouse.down()
+  await page.mouse.move(startX + 4, startY + 8, { steps: 4 })
+  const y =
+    where === 'top' ? to.y + 6 : where === 'bottom' ? to.y + to.height - 6 : to.y + to.height / 2
+  await page.mouse.move(to.x + to.width / 2, y, { steps: 18 })
+  await page.mouse.move(to.x + to.width / 2, y + 1, { steps: 2 })
+  await beforeDrop()
+  await page.mouse.up()
+}

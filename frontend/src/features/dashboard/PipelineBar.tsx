@@ -32,12 +32,14 @@ export function PipelineBar({ data }: { data: Dashboard }) {
                 />
               </Tooltip.Trigger>
               <Tooltip.Portal>
-                <Tooltip.Content sideOffset={6} className="panel z-50 px-3 py-2">
-                  <p className="text-[12px] font-medium text-slate">{stageInfo(s.stage).label}</p>
+                <Tooltip.Content sideOffset={6} className="panel-raised z-50 px-3 py-2">
+                  <p className="text-[12px] font-medium text-ink-muted">
+                    {stageInfo(s.stage).label}
+                  </p>
                   <p className="num text-[14px] font-semibold">
                     {formatMoney(s.value)}, {total ? Math.round((s.value * 100) / total) : 0}%
                   </p>
-                  <Tooltip.Arrow className="fill-white" />
+                  <Tooltip.Arrow className="fill-raised" />
                 </Tooltip.Content>
               </Tooltip.Portal>
             </Tooltip.Root>
@@ -57,7 +59,7 @@ export function PipelineBar({ data }: { data: Dashboard }) {
             />
             <span>{stageInfo(s.stage).label}</span>
             <ShortMoney value={s.value} className="col-start-2 text-[17px] font-semibold" />
-            <span className="num col-start-2 text-[12px] text-slate">
+            <span className="num col-start-2 text-[12px] text-ink-muted">
               {plural(s.count, 'deal')}
             </span>
           </div>

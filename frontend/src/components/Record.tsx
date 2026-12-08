@@ -19,12 +19,12 @@ export function RecordHeader({ kind, name, chips, subtitle, onEdit, onDelete }: 
   return (
     <section className="panel mb-6 flex flex-wrap items-center justify-between gap-4 px-7 py-6">
       <div className="min-w-0">
-        <p className="text-[12px] font-medium text-slate">{kind}</p>
+        <p className="text-[12px] font-medium text-ink-muted">{kind}</p>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-page-title font-semibold tracking-[-0.015em]">{name}</h1>
           {chips}
         </div>
-        {subtitle && <div className="mt-1.5 text-slate">{subtitle}</div>}
+        {subtitle && <div className="mt-1.5 text-ink-muted">{subtitle}</div>}
       </div>
       <div className="flex gap-2">
         <Button onClick={onEdit}>
@@ -33,7 +33,7 @@ export function RecordHeader({ kind, name, chips, subtitle, onEdit, onDelete }: 
         </Button>
         <Button
           onClick={onDelete}
-          className="bg-raspberry-tint text-raspberry-ink hover:bg-[#FBD3DD]"
+          className="bg-raspberry-tint text-raspberry-ink hover:bg-raspberry-tint-hover"
         >
           <Trash size={14} aria-hidden="true" />
           Delete {kind.toLowerCase()}
@@ -49,7 +49,7 @@ export function DetailList({ items }: { items: { label: string; value: ReactNode
     <dl className="grid grid-cols-[minmax(120px,auto)_1fr] gap-x-6 gap-y-3">
       {items.map((item) => (
         <div key={item.label} className="contents">
-          <dt className="text-[12px] font-medium text-slate">{item.label}</dt>
+          <dt className="text-[12px] font-medium text-ink-muted">{item.label}</dt>
           <dd className="min-w-0 break-words">{item.value}</dd>
         </div>
       ))}
@@ -58,7 +58,7 @@ export function DetailList({ items }: { items: { label: string; value: ReactNode
 }
 
 export function Muted({ children }: { children: ReactNode }) {
-  return <span className="text-slate">{children}</span>
+  return <span className="text-ink-muted">{children}</span>
 }
 
 /** A link to a record, in Cerulean (G7). */

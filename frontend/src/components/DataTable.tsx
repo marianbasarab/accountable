@@ -189,7 +189,7 @@ export function DataTable<T extends { id: number }>({
           </Button>
         }
       >
-        <label className="flex h-9 min-w-[280px] items-center gap-2 rounded-control bg-white px-3 text-slate shadow-[inset_0_0_0_1px_var(--color-input-line)] focus-within:shadow-[inset_0_0_0_2px_var(--color-cerulean)]">
+        <label className="flex h-9 min-w-[280px] items-center gap-2 rounded-control bg-field px-3 text-ink-muted shadow-[inset_0_0_0_1px_var(--color-input-line)] focus-within:shadow-[inset_0_0_0_2px_var(--color-focus)]">
           <Search size={15} aria-hidden="true" />
           <span className="sr-only">Search {noun.plural}</span>
           <input
@@ -200,7 +200,7 @@ export function DataTable<T extends { id: number }>({
               setPagination((p) => ({ ...p, pageIndex: 0 }))
             }}
             placeholder={`Search ${noun.plural}`}
-            className="h-full w-full bg-transparent text-[14px] text-midnight placeholder:text-slate/80 focus:outline-none"
+            className="h-full w-full bg-transparent text-[14px] text-ink placeholder:text-ink-muted/80 focus:outline-none"
           />
         </label>
         {filters}
@@ -227,7 +227,7 @@ export function DataTable<T extends { id: number }>({
                             ? 'descending'
                             : undefined
                       }
-                      className={`sticky top-0 z-10 border-b border-divider bg-white px-3 py-3 text-[12px] font-medium text-slate ${
+                      className={`sticky top-0 z-10 border-b border-divider bg-panel px-3 py-3 text-[12px] font-medium text-ink-muted ${
                         align === 'right' ? 'text-right' : ''
                       }`}
                     >
@@ -235,7 +235,7 @@ export function DataTable<T extends { id: number }>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className={`inline-flex items-center gap-1 rounded-[4px] hover:text-midnight ${sorted ? 'text-midnight' : ''}`}
+                          className={`inline-flex items-center gap-1 rounded-[4px] hover:text-ink ${sorted ? 'text-ink' : ''}`}
                         >
                           <table.FlexRender header={header} />
                           {sorted === 'asc' && (
@@ -263,7 +263,7 @@ export function DataTable<T extends { id: number }>({
                   if (target.closest('a, button, input, label')) return
                   navigate(hrefFor(row.original))
                 }}
-                className="cursor-pointer hover:bg-[#F5F8F9]"
+                className="cursor-pointer hover:bg-row-hover"
               >
                 {row.getAllCells().map((cell) => {
                   const align = (cell.column.columnDef.meta as { align?: string } | undefined)
@@ -285,13 +285,13 @@ export function DataTable<T extends { id: number }>({
         </table>
 
         {total === 0 && (
-          <p className="px-3 py-8 text-center text-slate">
+          <p className="px-3 py-8 text-center text-ink-muted">
             {noMatchLine(noun.plural, globalFilter, filterName)}
           </p>
         )}
 
         <div className="flex items-center justify-between px-3 pt-3 pb-1.5">
-          <p className="num text-[12px] text-slate" aria-live="polite">
+          <p className="num text-[12px] text-ink-muted" aria-live="polite">
             {total === 0 ? `0 ${noun.plural}` : `${first} to ${last} of ${total}`}
           </p>
           <div className="flex gap-2">

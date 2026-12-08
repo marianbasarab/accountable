@@ -4,9 +4,9 @@ export const AXIS_TICK = {
   fontFamily: 'JetBrains Mono, monospace',
   fontSize: 11,
   fontWeight: 500,
-  fill: '#5A7680',
+  fill: 'var(--color-ink-muted)',
 }
-export const GRID_STROKE = '#E3EAEC'
+export const GRID_STROKE = 'var(--color-divider)'
 
 export function monthLabel(month: string): string {
   return format(parse(month, 'yyyy-MM', new Date()), 'MMM')
@@ -28,8 +28,8 @@ export function ChartTooltip({ active, payload, render }: TooltipProps) {
   const row = payload?.find((item) => item.value != null)?.payload
   if (!active || !row) return null
   return (
-    <div className="panel px-3 py-2">
-      <p className="text-[12px] font-medium text-slate">{monthLong(String(row.month))}</p>
+    <div className="panel-raised px-3 py-2">
+      <p className="text-[12px] font-medium text-ink-muted">{monthLong(String(row.month))}</p>
       <p className="num text-[14px] font-semibold">{render(row)}</p>
     </div>
   )

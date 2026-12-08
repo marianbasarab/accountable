@@ -7,66 +7,67 @@ export type StageInfo = {
   open: boolean
   /** The stage color, for markers, bars and charts. */
   color: string
-  /** A light tint, for chips and board columns. */
+  /** A tint, for chips and board columns. */
   tint: string
   /** Text on the tint. */
   ink: string
 }
 
+// The colors are tokens from styles.css, so each one follows the light or dark mode.
 export const STAGES: StageInfo[] = [
   {
     id: 'new',
     label: 'New',
     probability: 10,
     open: true,
-    color: '#A9BCC2',
-    tint: '#E7EDEF',
-    ink: '#3F5A63',
+    color: 'var(--color-stage-new)',
+    tint: 'var(--color-stage-new-tint)',
+    ink: 'var(--color-stage-new-ink)',
   },
   {
     id: 'qualified',
     label: 'Qualified',
     probability: 25,
     open: true,
-    color: '#118AB2',
-    tint: '#E0F0F6',
-    ink: '#0E7699',
+    color: 'var(--color-stage-qualified)',
+    tint: 'var(--color-stage-qualified-tint)',
+    ink: 'var(--color-stage-qualified-ink)',
   },
   {
     id: 'proposal',
     label: 'Proposal',
     probability: 50,
     open: true,
-    color: '#FFC145',
-    tint: '#FFF4D9',
-    ink: '#8F5F00',
+    color: 'var(--color-stage-proposal)',
+    tint: 'var(--color-stage-proposal-tint)',
+    ink: 'var(--color-stage-proposal-ink)',
   },
   {
     id: 'negotiation',
     label: 'Negotiation',
     probability: 75,
     open: true,
-    color: '#F78C6B',
-    tint: '#FDE9E2',
-    ink: '#B5482A',
+    color: 'var(--color-stage-negotiation)',
+    tint: 'var(--color-stage-negotiation-tint)',
+    ink: 'var(--color-stage-negotiation-ink)',
   },
   {
     id: 'won',
     label: 'Won',
     probability: 100,
     open: false,
-    color: '#06D6A0',
-    tint: '#DBF6EE',
-    ink: '#047A5C',
+    color: 'var(--color-stage-won)',
+    tint: 'var(--color-stage-won-tint)',
+    ink: 'var(--color-stage-won-ink)',
   },
   {
     id: 'lost',
     label: 'Lost',
     probability: 0,
     open: false,
-    color: '#5A7680',
-    tint: '#EAEEEF',
-    ink: '#5A7680',
+    color: 'var(--color-stage-lost)',
+    tint: 'var(--color-stage-lost-tint)',
+    ink: 'var(--color-stage-lost-ink)',
   },
 ]
 
@@ -92,22 +93,29 @@ export type StatusInfo = {
 }
 
 export const STATUSES: StatusInfo[] = [
-  { id: 'lead', label: 'Lead', plural: 'Leads', color: '#FFC145', tint: '#FFF4D9', ink: '#8F5F00' },
+  {
+    id: 'lead',
+    label: 'Lead',
+    plural: 'Leads',
+    color: 'var(--color-marigold)',
+    tint: 'var(--color-marigold-tint)',
+    ink: 'var(--color-marigold-ink)',
+  },
   {
     id: 'qualified',
     label: 'Qualified',
     plural: 'Qualified',
-    color: '#118AB2',
-    tint: '#E0F0F6',
-    ink: '#0E7699',
+    color: 'var(--color-cerulean)',
+    tint: 'var(--color-cerulean-tint)',
+    ink: 'var(--color-cerulean-ink)',
   },
   {
     id: 'customer',
     label: 'Customer',
     plural: 'Customers',
-    color: '#06D6A0',
-    tint: '#DBF6EE',
-    ink: '#047A5C',
+    color: 'var(--color-sea-green)',
+    tint: 'var(--color-sea-green-tint)',
+    ink: 'var(--color-sea-green-ink)',
   },
 ]
 

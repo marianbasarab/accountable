@@ -35,7 +35,7 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
 
   if (entries.length === 0) {
     return (
-      <p className="py-2 text-slate">
+      <p className="py-2 text-ink-muted">
         Nothing has happened here yet. Log a call, email or note to start the timeline.
       </p>
     )
@@ -56,7 +56,7 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
             >
               <span
                 className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full ${
-                  system ? 'bg-midnight text-sea-mist' : 'bg-icon-bg text-midnight'
+                  system ? 'bg-midnight text-sea-mist' : 'bg-icon-bg text-ink'
                 }`}
                 title={TYPE_LABELS[entry.type]}
               >
@@ -65,7 +65,7 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">{entry.description}</p>
-                <p className="mt-0.5 text-[12px] text-slate">
+                <p className="mt-0.5 text-[12px] text-ink-muted">
                   {elsewhere && (
                     <>
                       on{' '}
@@ -116,8 +116,8 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
         onOpenChange={(open) => !open && setDeleting(null)}
       >
         <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 z-40 bg-midnight/30" />
-          <AlertDialog.Content className="panel fixed top-[20vh] left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 px-6 py-5">
+          <AlertDialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
+          <AlertDialog.Content className="panel-raised fixed top-[20vh] left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 px-6 py-5">
             <AlertDialog.Title className="text-panel-title font-semibold">
               Delete activity
             </AlertDialog.Title>
@@ -162,7 +162,7 @@ export function FollowUpCheckbox({
       checked={checked}
       onCheckedChange={(value) => onToggle(value === true)}
       aria-label={label}
-      className="grid size-[18px] shrink-0 place-items-center rounded-[5px] bg-white shadow-[inset_0_0_0_1.5px_var(--color-checkbox-line)] data-[state=checked]:bg-sea-green data-[state=checked]:shadow-none"
+      className="grid size-[18px] shrink-0 place-items-center rounded-[5px] bg-field shadow-[inset_0_0_0_1.5px_var(--color-checkbox-line)] data-[state=checked]:bg-sea-green data-[state=checked]:shadow-none"
     >
       <Checkbox.Indicator>
         <Check size={13} strokeWidth={3} className="text-midnight" aria-hidden="true" />
@@ -174,10 +174,10 @@ export function FollowUpCheckbox({
 function FollowUp({ entry, onToggle }: { entry: Activity; onToggle: (done: boolean) => void }) {
   const date = formatDate(entry.follow_up_date!)
   const tone = entry.follow_up_done
-    ? 'text-slate line-through'
+    ? 'text-ink-muted line-through'
     : entry.is_overdue
       ? 'font-semibold text-raspberry-ink'
-      : 'text-midnight'
+      : 'text-ink'
   return (
     <div className="mt-2 flex items-center gap-2 text-[12px]" data-testid="follow-up">
       <FollowUpCheckbox
