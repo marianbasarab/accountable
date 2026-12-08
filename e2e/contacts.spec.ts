@@ -45,7 +45,8 @@ test('add a lead with no organization, filter, search, sort, page, edit and dele
   await search(page, 'quinn')
   await expect(bodyRows(page)).toHaveCount(1)
   await filter.getByRole('button', { name: 'Customers 20' }).click()
-  await expect(page.getByText('No contacts match "quinn".')).toBeVisible()
+  // T7: the search and the filter that left nothing.
+  await expect(page.getByText('No contacts match "quinn" in Customers.')).toBeVisible()
   await filter.getByRole('button', { name: 'All 61' }).click()
   await search(page, '')
 

@@ -85,8 +85,9 @@ def edit_activity(activity_id: int, body: ActivityUpdate, conn: Connection = Dep
         raise HTTPException(400, "System entries can't be edited")
     if "occurred_at" in values:
         values["occurred_at"] = _local(values["occurred_at"])
-    if "follow_up_date" in values and values["follow_up_date"] is None:
-        values["follow_up_done"] = False
+    # A follow-up removed or moved to a new date is no longer done, unless the request says otherwise.
+    if "follow_up_date" in values and values["follow_up_date"] != current.follow_up_date:
+        values.setdefault("follow_up_done", False)
     if values:
         conn.execute(update(activities).where(activities.c.id == activity_id).values(**values))
     return get_activity(conn, activity_id)

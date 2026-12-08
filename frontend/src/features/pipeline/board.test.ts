@@ -78,13 +78,14 @@ describe('moveDeal', () => {
     expect(moved.qualified[1].expected_revenue).toBe(2_500)
   })
 
-  test('to Won closes the deal today and it is no longer late', () => {
+  test('to Won is no longer late, and keeps its close date until the server sends today\'s', () => {
     const late = { ...deal('negotiation', 0), is_late: true, days_late: 3, close_date: '2026-03-01' }
-    const [won] = moveDeal([late], late.id, 'won', 0, '2026-03-18')
+    const [won] = moveDeal([late], late.id, 'won', 0)
     expect(won.stage).toBe('won')
     expect(won.probability).toBe(100)
-    expect(won.close_date).toBe('2026-03-18')
+    expect(won.close_date).toBe('2026-03-01')
     expect(won.is_late).toBe(false)
+    expect(won.days_late).toBe(0)
   })
 
   test('the input is not changed', () => {

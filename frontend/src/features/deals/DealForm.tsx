@@ -10,12 +10,19 @@ import { RecordPicker } from '../../components/RecordPicker'
 import { dateInput } from '../../lib/format'
 import { STAGES, stageInfo } from '../../lib/stages'
 
+/** The largest deal value the API takes, as in backend/crm/schemas.py. */
+export const MAX_VALUE = 1_000_000_000
+
 const schema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
   organization_id: z.number().nullable().refine((value) => value !== null, 'Organization is required'),
   contact_id: z.number().nullable(),
   stage: z.enum(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
-  value: z.string().trim().regex(/^\d+$/, 'Enter a whole number of dollars, 0 or more'),
+  value: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, 'Enter a whole number of dollars, 0 or more')
+    .refine((value) => Number(value) <= MAX_VALUE, 'Enter a value up to $1,000,000,000'),
   probability: z
     .string()
     .trim()

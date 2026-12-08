@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import type { Deal } from '../../api/client'
@@ -94,9 +94,12 @@ const columns = [
 export function DealsPage() {
   const deals = useDeals()
   const remove = useDeleteDeal()
-  const { openDealForm } = useDealDialog()
+  const { openDealForm, onDealAdded } = useDealDialog()
   const [deleting, setDeleting] = useState<Deal | null>(null)
   const [focusId, setFocusId] = useState<number | null>(null)
+
+  // A new deal, added here or from the top bar, shows on the page it lands on (T8).
+  useEffect(() => onDealAdded((deal) => setFocusId(deal.id)), [onDealAdded])
 
   const onEdit = useCallback((row: Deal) => openDealForm({ deal: row }), [openDealForm])
   const onDelete = useCallback((row: Deal) => setDeleting(row), [])
@@ -115,7 +118,7 @@ export function DealsPage() {
         rows={rows}
         columns={columns}
         hrefFor={(row) => `/deals/${row.id}`}
-        onAdd={() => openDealForm({ onSaved: (deal) => setFocusId(deal.id) })}
+        onAdd={() => openDealForm()}
         onEdit={onEdit}
         onDelete={onDelete}
         focusId={focusId}

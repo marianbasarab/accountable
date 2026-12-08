@@ -92,3 +92,19 @@ test('search, sort, page, edit and delete deals', async ({ page }) => {
   await page.reload()
   await expect(page.getByText('1 to 25 of 49')).toBeVisible()
 })
+
+test('a deal added from the top bar on the Deals table shows on the page it lands on (T8)', async ({ page }) => {
+  await page.goto('/deals')
+  await page.getByRole('columnheader', { name: 'Name' }).getByRole('button').click()
+  await expect(page.getByText('1 to 25 of 50')).toBeVisible()
+  await page.getByRole('banner').getByRole('button', { name: 'Add deal' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add deal' })
+  await dialog.getByLabel('Name').fill('Zzz last by name')
+  await dialog.getByLabel('Value in dollars').fill('5000')
+  await pick(dialog, page, 'Organization', 'Tidewater Supply')
+  await dialog.getByRole('button', { name: 'Save deal' }).click()
+  await expect(dialog).toBeHidden()
+  // Sorted by name, it lands last, alone on the third page, and the table goes there.
+  await expect(page.getByText('51 to 51 of 51')).toBeVisible()
+  await expect(row(page, 'Zzz last by name')).toBeVisible()
+})

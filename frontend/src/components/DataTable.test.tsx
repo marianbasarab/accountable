@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { Link } from 'react-router'
 import { describe, expect, test, vi } from 'vitest'
 import { renderWithApp } from '../test/render'
-import { columnHelper, DataTable } from './DataTable'
+import { columnHelper, DataTable, noMatchLine } from './DataTable'
 
 type Row = { id: number; name: string; city: string; value: number }
 
@@ -126,4 +126,11 @@ describe('DataTable', () => {
     await user.click(screen.getAllByText('Denver')[0])
     expect(screen.getByTestId('location')).toHaveTextContent('/people/2')
   })
+})
+
+test('T7: the no-match line names the search and the filter', () => {
+  expect(noMatchLine('contacts', 'smith')).toBe('No contacts match "smith".')
+  expect(noMatchLine('contacts', '', 'Customers')).toBe('No contacts match the Customers filter.')
+  expect(noMatchLine('contacts', 'smith', 'Customers')).toBe('No contacts match "smith" in Customers.')
+  expect(noMatchLine('contacts', '')).toBe('No contacts yet.')
 })

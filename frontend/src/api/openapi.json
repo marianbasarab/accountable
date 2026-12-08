@@ -912,7 +912,8 @@
             "type": "string"
           },
           "value": {
-            "description": "Whole US dollars",
+            "description": "Whole US dollars, up to $1,000,000,000",
+            "maximum": 1000000000.0,
             "minimum": 0.0,
             "title": "Value",
             "type": "integer"
@@ -1039,7 +1040,8 @@
           "value": {
             "anyOf": [
               {
-                "description": "Whole US dollars",
+                "description": "Whole US dollars, up to $1,000,000,000",
+                "maximum": 1000000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },

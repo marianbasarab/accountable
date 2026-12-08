@@ -30,7 +30,8 @@ def _required(value: str) -> str:
 RequiredText = Annotated[str, BeforeValidator(_strip), AfterValidator(_required)]
 OptionalText = Annotated[str | None, BeforeValidator(_blank_to_none)]
 OptionalEmail = Annotated[EmailStr | None, BeforeValidator(_blank_to_none)]
-Money = Annotated[int, Field(ge=0, description="Whole US dollars")]
+MAX_VALUE = 1_000_000_000
+Money = Annotated[int, Field(ge=0, le=MAX_VALUE, description="Whole US dollars, up to $1,000,000,000")]
 Probability = Annotated[int, Field(ge=0, le=100)]
 
 

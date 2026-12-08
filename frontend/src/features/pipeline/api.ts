@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, type Deal, type Stage } from '../../api/client'
-import { dateInput } from '../../lib/format'
 import { refresh } from '../../lib/queries'
 import { stageInfo } from '../../lib/stages'
 import { moveDeal } from './board'
@@ -29,7 +28,7 @@ export function useMoveDeal() {
     const snapshot = client.getQueryData<Deal[]>(['deals'])
     if (snapshot) {
       void client.cancelQueries({ queryKey: ['deals'] })
-      client.setQueryData(['deals'], moveDeal(snapshot, move.id, move.stage, move.index, dateInput(new Date())))
+      client.setQueryData(['deals'], moveDeal(snapshot, move.id, move.stage, move.index))
     }
     mutation.mutate({ ...move, snapshot })
   }

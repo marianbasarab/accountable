@@ -61,6 +61,8 @@ export type DataTableProps<T extends { id: number }> = {
   filters?: ReactNode
   /** Changes when the filter changes, to go back to the first page (T8). */
   filterKey?: string
+  /** The name of the filter in use, such as "Customers", for the no-match line (T7). Unset when showing all. */
+  filterName?: string
   /** A newly added row: the table shows the page it lands on (T8). */
   focusId?: number | null
 }
@@ -79,6 +81,7 @@ export function DataTable<T extends { id: number }>({
   onDelete,
   filters,
   filterKey = '',
+  filterName,
   focusId = null,
 }: DataTableProps<T>) {
   const navigate = useNavigate()
@@ -261,7 +264,7 @@ export function DataTable<T extends { id: number }>({
 
         {total === 0 && (
           <p className="px-3 py-8 text-center text-slate">
-            {globalFilter ? `No ${noun.plural} match "${globalFilter}".` : `No ${noun.plural} yet.`}
+            {noMatchLine(noun.plural, globalFilter, filterName)}
           </p>
         )}
 
@@ -281,6 +284,14 @@ export function DataTable<T extends { id: number }>({
       </section>
     </>
   )
+}
+
+/** What an empty table says (T7): the search and the filter that left nothing, or that there are no rows yet. */
+export function noMatchLine(plural: string, search: string, filterName?: string): string {
+  if (search && filterName) return `No ${plural} match "${search}" in ${filterName}.`
+  if (search) return `No ${plural} match "${search}".`
+  if (filterName) return `No ${plural} match the ${filterName} filter.`
+  return `No ${plural} yet.`
 }
 
 function rowName(row: { id: number }): string {

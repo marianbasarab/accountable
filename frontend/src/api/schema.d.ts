@@ -642,7 +642,7 @@ export interface components {
             stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
             /**
              * Value
-             * @description Whole US dollars
+             * @description Whole US dollars, up to $1,000,000,000
              */
             value: number;
         };

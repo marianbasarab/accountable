@@ -94,3 +94,17 @@ def test_system_entries_cant_be_edited_or_deleted(client):
     assert response.status_code == 400
     assert response.json() == {"detail": "System entries can't be deleted"}
     assert client.get(f"/api/deals/{deal['id']}/timeline").json()[0]["description"] == "Deal created at New"
+
+
+def test_moving_a_done_follow_up_to_a_new_date_makes_it_not_done(client):
+    contact = api_contact(client)
+    entry = api_activity(client, "contacts", contact["id"], "Call back", follow_up_date="2026-03-10")
+    client.patch(f"/api/activities/{entry['id']}", json={"follow_up_done": True})
+    same = client.patch(f"/api/activities/{entry['id']}", json={"follow_up_date": "2026-03-10"}).json()
+    assert same["follow_up_done"] is True  # the same date: still done
+    moved = client.patch(f"/api/activities/{entry['id']}", json={"follow_up_date": "2026-03-25"}).json()
+    assert moved["follow_up_done"] is False
+    both = client.patch(
+        f"/api/activities/{entry['id']}", json={"follow_up_date": "2026-03-30", "follow_up_done": True}
+    ).json()
+    assert both["follow_up_done"] is True  # the request said so

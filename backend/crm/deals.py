@@ -99,9 +99,7 @@ def edit_deal(deal_id: int, body: DealUpdate, conn: Connection = Depends(get_con
 
     # A stage change goes through the rules (R1 to R4) and to the top of its new column (R8).
     probability = values.pop("probability", None)
-    close_date = values.pop("close_date", None)
-    if close_date == current.close_date:
-        close_date = None  # the form sent the date it already had: not a new date (R2)
+    close_date = values.pop("close_date", None)  # R2: a date sent in the same request is kept
     if values:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     rules.apply_stage_change(conn, deal_id, stage, probability=probability, close_date=close_date)

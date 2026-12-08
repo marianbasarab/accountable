@@ -61,6 +61,13 @@ describe('DealForm', () => {
     expect(screen.getByText('Enter a number from 0 to 100')).toBeInTheDocument()
   })
 
+  test('DL2: the value is capped at $1,000,000,000, as the API is', async () => {
+    const { user } = setup()
+    await user.type(screen.getByLabelText('Value in dollars'), '1000000001')
+    await user.click(screen.getByRole('button', { name: 'Save deal' }))
+    expect(await screen.findByText('Enter a value up to $1,000,000,000')).toBeInTheDocument()
+  })
+
   test('DL3: choosing a stage fills its probability, which can then be changed', async () => {
     const { user } = setup()
     const probability = screen.getByLabelText('Probability (%)')

@@ -121,6 +121,7 @@ export function ContactsPage() {
         onDelete={onDelete}
         filters={<StatusFilter value={filter} onChange={setFilter} contacts={all} />}
         filterKey={filter}
+        filterName={filter === 'all' ? undefined : statusInfo(filter).plural}
         focusId={focusId}
       />
       <Modal

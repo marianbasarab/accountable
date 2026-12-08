@@ -22,9 +22,10 @@ function expectedRevenue(value: number, probability: number): number {
   return Math.floor((value * probability + 50) / 100)
 }
 
-/** The deals after a move on the board, as the backend will have them (R1, R2, R7). Used to move the
- * card at once (P4), before the server answers. */
-export function moveDeal(deals: Deal[], id: number, stage: Stage, index: number, today?: string): Deal[] {
+/** The deals after a move on the board, as the backend will have them (R1, R7). Used to move the
+ * card at once (P4), before the server answers. A close date set by R2 comes with the server's answer,
+ * since only the backend knows what today is. */
+export function moveDeal(deals: Deal[], id: number, stage: Stage, index: number): Deal[] {
   const moving = deals.find((d) => d.id === id)
   if (!moving) return deals
   const changed = moving.stage !== stage
@@ -35,7 +36,6 @@ export function moveDeal(deals: Deal[], id: number, stage: Stage, index: number,
     stage,
     probability,
     expected_revenue: expectedRevenue(moving.value, probability),
-    close_date: closing && today ? today : moving.close_date,
     is_late: closing ? false : moving.is_late,
     days_late: closing ? 0 : moving.days_late,
   }

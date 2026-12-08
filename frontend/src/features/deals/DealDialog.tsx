@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { Deal, DealCreate, DealUpdate, Stage } from '../../api/client'
 import { Modal } from '../../components/Modal'
@@ -12,12 +12,17 @@ export type DealFormOptions = {
   stage?: Stage
   organizationId?: number
   contactId?: number
-  onSaved?: (deal: Deal) => void
 }
 
-type DealDialogValue = { openDealForm: (options?: DealFormOptions) => void }
+type DealListener = (deal: Deal) => void
 
-const DealDialogContext = createContext<DealDialogValue>({ openDealForm: () => {} })
+type DealDialogValue = {
+  openDealForm: (options?: DealFormOptions) => void
+  /** Calls `listener` with every deal added through the form, wherever it was opened. Returns the unsubscribe. */
+  onDealAdded: (listener: DealListener) => () => void
+}
+
+const DealDialogContext = createContext<DealDialogValue>({ openDealForm: () => {}, onDealAdded: () => () => {} })
 
 export function useDealDialog() {
   return useContext(DealDialogContext)
@@ -42,14 +47,22 @@ export function DealDialogProvider({ children }: { children: ReactNode }) {
   const contacts = useContacts(open)
   const save = useSaveDeal()
 
+  const listeners = useRef(new Set<DealListener>())
+
   const openDealForm = useCallback((next: DealFormOptions = {}) => setOptions(next), [])
-  const value = useMemo(() => ({ openDealForm }), [openDealForm])
+  const onDealAdded = useCallback((listener: DealListener) => {
+    listeners.current.add(listener)
+    return () => {
+      listeners.current.delete(listener)
+    }
+  }, [])
+  const value = useMemo(() => ({ openDealForm, onDealAdded }), [openDealForm, onDealAdded])
   const deal = options?.deal
 
   const submit = async (values: DealCreate) => {
     const saved = await save.mutateAsync(deal ? { id: deal.id, values: changedFields(deal, values) } : { values })
     toast.success(deal ? 'Deal saved' : 'Deal added')
-    options?.onSaved?.(saved)
+    if (!deal) listeners.current.forEach((listener) => listener(saved))
     setOptions(null)
   }
 

@@ -81,11 +81,8 @@ def test_stage_change_from_the_form(client):
     contact = api_contact(client, "Ann", organization_id=org["id"], status="qualified")
     staying = api_deal(client, org["id"], "Already won", stage="won", close_date="2026-02-01")
     deal = api_deal(client, org["id"], "Moving", stage="negotiation", contact_id=contact["id"], close_date="2026-05-01")
-    # The form sends every field; the close date it already had is not a new one (R2).
-    edited = client.patch(
-        f"/api/deals/{deal['id']}",
-        json={"stage": "won", "probability": 100, "close_date": "2026-05-01", "name": "Moving"},
-    ).json()
+    # The form sends only the fields that changed, so no close date: it becomes today (R2).
+    edited = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "probability": 100}).json()
     assert edited["stage"] == "won"
     assert edited["close_date"] == TODAY.isoformat()
     assert edited["position"] == 0  # R8
@@ -100,6 +97,26 @@ def test_stage_change_from_the_form_with_a_new_close_date_keeps_it(client):
     edited = client.patch(f"/api/deals/{deal['id']}", json={"stage": "lost", "close_date": "2026-03-01"}).json()
     assert edited["close_date"] == "2026-03-01"
     assert edited["probability"] == 0
+
+
+def test_stage_change_with_the_current_close_date_keeps_it(client):
+    """R2: a close date sent in the same request is kept, even when it's the one the deal had."""
+    deal = api_deal(client, api_org(client)["id"], stage="negotiation", close_date="2026-05-01")
+    edited = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-05-01"}).json()
+    assert edited["close_date"] == "2026-05-01"
+
+
+def test_value_too_large_is_refused_with_a_message(client):
+    org = api_org(client)
+    response = client.post(
+        "/api/deals",
+        json={"name": "Huge", "organization_id": org["id"], "value": 10**20, "close_date": "2026-05-01"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"].startswith("Value:")
+    deal = api_deal(client, org["id"], value=1_000_000_000)
+    assert deal["value"] == 1_000_000_000
+    assert client.patch(f"/api/deals/{deal['id']}", json={"value": 1_000_000_001}).status_code == 422
 
 
 def test_missing_deal_is_404(client):
