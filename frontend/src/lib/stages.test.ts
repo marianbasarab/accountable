@@ -2,8 +2,22 @@ import { expect, test } from 'vitest'
 import { OPEN_STAGES, STAGES, STATUSES, isOpen, stageInfo, statusInfo } from './stages'
 
 test('stage order and labels', () => {
-  expect(STAGES.map((s) => s.id)).toEqual(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'])
-  expect(STAGES.map((s) => s.label)).toEqual(['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'])
+  expect(STAGES.map((s) => s.id)).toEqual([
+    'new',
+    'qualified',
+    'proposal',
+    'negotiation',
+    'won',
+    'lost',
+  ])
+  expect(STAGES.map((s) => s.label)).toEqual([
+    'New',
+    'Qualified',
+    'Proposal',
+    'Negotiation',
+    'Won',
+    'Lost',
+  ])
 })
 
 test('open stages', () => {

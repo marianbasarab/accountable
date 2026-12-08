@@ -59,7 +59,11 @@ def is_due_soon(follow_up_date: date | None, done: bool, today: date) -> bool:
 
 
 def add_system_entry(
-    conn: Connection, description: str, *, deal_id: int | None = None, contact_id: int | None = None
+    conn: Connection,
+    description: str,
+    *,
+    deal_id: int | None = None,
+    contact_id: int | None = None,
 ) -> None:
     """A read-only timeline entry written by the app (A5), timed now."""
     conn.execute(
@@ -92,13 +96,19 @@ def apply_stage_change(
     old_stage = deal.stage
     if new_stage == old_stage:
         if probability is not None:
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(probability=probability))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == deal_id)
+                .values(probability=probability)
+            )
         return
 
     values: dict = {
         "stage": new_stage,
         # R1: the request's probability, or the new stage's usual one.
-        "probability": probability if probability is not None else USUAL_PROBABILITY[new_stage],
+        "probability": probability
+        if probability is not None
+        else USUAL_PROBABILITY[new_stage],
     }
     # R2: closing sets the close date to today unless the request set one.
     if close_date is not None:
@@ -121,7 +131,9 @@ def apply_stage_change(
         ).scalar_one()
         if status != "customer":
             conn.execute(
-                update(contacts).where(contacts.c.id == deal.contact_id).values(status="customer")
+                update(contacts)
+                .where(contacts.c.id == deal.contact_id)
+                .values(status="customer")
             )
             add_system_entry(conn, "Became a customer", contact_id=deal.contact_id)
 
@@ -136,14 +148,18 @@ def reorder(column: list[int], deal_id: int, index: int) -> list[int]:
 def _column(conn: Connection, stage: str) -> list[int]:
     return list(
         conn.execute(
-            select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
+            select(deals.c.id)
+            .where(deals.c.stage == stage)
+            .order_by(deals.c.position, deals.c.id)
         ).scalars()
     )
 
 
 def renumber(conn: Connection, stage: str, order: list[int] | None = None) -> None:
     """Number a column's deals from 0 with no gaps, in `order` or their current order."""
-    for position, deal_id in enumerate(order if order is not None else _column(conn, stage)):
+    for position, deal_id in enumerate(
+        order if order is not None else _column(conn, stage)
+    ):
         conn.execute(
             update(deals)
             .where(deals.c.id == deal_id)
@@ -152,7 +168,11 @@ def renumber(conn: Connection, stage: str, order: list[int] | None = None) -> No
 
 
 def place_deal(
-    conn: Connection, deal_id: int, stage: str, index: int, from_stage: str | None = None
+    conn: Connection,
+    deal_id: int,
+    stage: str,
+    index: int,
+    from_stage: str | None = None,
 ) -> None:
     """R7 and R8: put a deal at `index` in `stage` and renumber that column from 0.
 

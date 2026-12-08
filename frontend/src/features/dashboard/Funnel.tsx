@@ -12,9 +12,16 @@ export function Funnel({ data }: { data: Dashboard }) {
       className="col-span-12 flex flex-col lg:col-span-6"
       aria-label="Sales funnel"
     >
-      <div className="flex max-h-[300px] flex-1 flex-col justify-evenly gap-1.5" data-testid="funnel">
+      <div
+        className="flex max-h-[300px] flex-1 flex-col justify-evenly gap-1.5"
+        data-testid="funnel"
+      >
         {data.funnel.map((step) => (
-          <div key={step.stage} className="grid grid-cols-[96px_1fr_112px] items-center gap-3" data-testid={`funnel-${step.stage}`}>
+          <div
+            key={step.stage}
+            className="grid grid-cols-[96px_1fr_112px] items-center gap-3"
+            data-testid={`funnel-${step.stage}`}
+          >
             <span className="font-medium">{stageInfo(step.stage).label}</span>
             <div className="flex h-[26px] justify-center">
               <div

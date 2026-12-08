@@ -2,7 +2,13 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { API_URL } from '../playwright.config'
 
 export type Org = { id: number; name: string; contact_count: number; open_deal_count: number }
-export type Contact = { id: number; name: string; status: string; organization_id: number | null; organization_name: string | null }
+export type Contact = {
+  id: number
+  name: string
+  status: string
+  organization_id: number | null
+  organization_name: string | null
+}
 export type Deal = {
   id: number
   name: string
@@ -27,11 +33,19 @@ export async function api<T>(page: Page, path: string): Promise<T> {
 }
 
 /** Choose a record in a searchable picker. */
-export async function pick(scope: Page | Locator, page: Page, label: string | RegExp, name: string) {
+export async function pick(
+  scope: Page | Locator,
+  page: Page,
+  label: string | RegExp,
+  name: string,
+) {
   await scope.getByRole('combobox', { name: label }).click()
   const search = page.getByRole('combobox', { name: /^Search / })
   await search.fill(name)
-  await page.getByRole('option', { name: new RegExp(`^${escape(name)}`) }).first().click()
+  await page
+    .getByRole('option', { name: new RegExp(`^${escape(name)}`) })
+    .first()
+    .click()
 }
 
 export function escape(text: string) {

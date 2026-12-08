@@ -22,7 +22,9 @@ export function FollowUps({ followUps, today, onDone }: FollowUpsProps) {
         .filter((f) => !ticked.has(f.id))
         .sort(
           (a, b) =>
-            a.follow_up_date!.localeCompare(b.follow_up_date!) || a.occurred_at.localeCompare(b.occurred_at) || a.id - b.id,
+            a.follow_up_date!.localeCompare(b.follow_up_date!) ||
+            a.occurred_at.localeCompare(b.occurred_at) ||
+            a.id - b.id,
         ),
     [followUps, ticked],
   )
@@ -44,7 +46,11 @@ export function FollowUps({ followUps, today, onDone }: FollowUpsProps) {
   return (
     <Panel
       title="Follow-ups"
-      subtitle={rows.length ? `${overdue} overdue, ${rows.length - overdue} due in the next 7 days` : 'Overdue and due in the next 7 days'}
+      subtitle={
+        rows.length
+          ? `${overdue} overdue, ${rows.length - overdue} due in the next 7 days`
+          : 'Overdue and due in the next 7 days'
+      }
       className="h-full"
       aria-label="Follow-ups"
     >
@@ -58,7 +64,10 @@ export function FollowUps({ followUps, today, onDone }: FollowUpsProps) {
               ? { to: `/deals/${activity.deal_id}`, name: activity.deal_name }
               : { to: `/contacts/${activity.contact_id}`, name: activity.contact_name }
             return (
-              <li key={activity.id} className="flex items-center gap-2.5 border-b border-faint py-[9px] last:border-b-0">
+              <li
+                key={activity.id}
+                className="flex items-center gap-2.5 border-b border-faint py-[9px] last:border-b-0"
+              >
                 <FollowUpCheckbox
                   checked={false}
                   onToggle={() => void tick(activity)}

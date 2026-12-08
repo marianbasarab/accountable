@@ -12,9 +12,20 @@ type PanelProps = {
 }
 
 /** A white rounded panel, with an optional title row (18px semibold). */
-export function Panel({ title, subtitle, actions, children, className = '', padded = true, ...rest }: PanelProps) {
+export function Panel({
+  title,
+  subtitle,
+  actions,
+  children,
+  className = '',
+  padded = true,
+  ...rest
+}: PanelProps) {
   return (
-    <section className={`panel ${padded ? 'px-[22px] py-5' : ''} ${className}`} aria-label={rest['aria-label']}>
+    <section
+      className={`panel ${padded ? 'px-[22px] py-5' : ''} ${className}`}
+      aria-label={rest['aria-label']}
+    >
       {(title || actions) && (
         <div className="mb-3.5 flex items-start justify-between gap-3">
           <div className="min-w-0">

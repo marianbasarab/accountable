@@ -81,3 +81,55 @@ test('T5: confirming deletes', async () => {
   await user.click(screen.getByRole('button', { name: 'Delete deal' }))
   await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(3))
 })
+
+test("T5: if the preview can't load, the dialog says why and can't delete", async () => {
+  const onConfirm = vi.fn(async () => {})
+  renderWithApp(
+    <ConfirmDelete
+      kind="contact"
+      target={{ id: 4, name: 'Jane Doe' }}
+      onClose={() => {}}
+      loadPreview={async () => {
+        throw new Error("Couldn't reach the server")
+      }}
+      onConfirm={onConfirm}
+    />,
+  )
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach the server")
+  expect(screen.getByRole('button', { name: 'Delete contact' })).toBeDisabled()
+})
+
+test('T5: a refused delete keeps the dialog open with the reason', async () => {
+  const onClose = vi.fn()
+  const { user } = renderWithApp(
+    <ConfirmDelete
+      kind="contact"
+      target={{ id: 4, name: 'Jane Doe' }}
+      onClose={onClose}
+      loadPreview={async () => preview(0, 0, 0, 'Jane Doe')}
+      onConfirm={async () => {
+        throw new Error('Contact not found')
+      }}
+    />,
+  )
+  await screen.findByText('Delete Jane Doe?')
+  await user.click(screen.getByRole('button', { name: 'Delete contact' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Contact not found')
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+  expect(onClose).not.toHaveBeenCalled()
+})
+
+test('nothing shows with no record chosen', () => {
+  const loadPreview = vi.fn(async () => preview(0, 0, 0))
+  renderWithApp(
+    <ConfirmDelete
+      kind="deal"
+      target={null}
+      onClose={() => {}}
+      loadPreview={loadPreview}
+      onConfirm={async () => {}}
+    />,
+  )
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  expect(loadPreview).not.toHaveBeenCalled()
+})

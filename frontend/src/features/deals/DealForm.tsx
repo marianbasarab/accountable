@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { addDays } from 'date-fns'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import type { Contact, Deal, DealCreate, Organization, Stage } from '../../api/client'
@@ -15,7 +15,10 @@ export const MAX_VALUE = 1_000_000_000
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
-  organization_id: z.number().nullable().refine((value) => value !== null, 'Organization is required'),
+  organization_id: z
+    .number()
+    .nullable()
+    .refine((value) => value !== null, 'Organization is required'),
   contact_id: z.number().nullable(),
   stage: z.enum(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
   value: z
@@ -57,7 +60,7 @@ export function DealForm({
   onCancel,
 }: DealFormProps) {
   const [serverError, setServerError] = useState<string | null>(null)
-  const { register, handleSubmit, control, formState, setValue } = useForm<Values>({
+  const { register, handleSubmit, control, formState, setFocus, setValue } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: deal
       ? {
@@ -79,13 +82,23 @@ export function DealForm({
           close_date: dateInput(addDays(new Date(), 30)),
         },
   })
+  // The first field to fill takes focus when the form opens, also once its dialog has loaded.
+  useEffect(() => setFocus('name'), [setFocus])
   const { errors, isSubmitting } = formState
   const chosenOrganization = useWatch({ control, name: 'organization_id' })
 
   // The chosen organization's people first, then everyone else.
   const contactOptions = useMemo(() => {
-    const options = contacts.map((c) => ({ id: c.id, label: c.name, hint: c.organization_name, org: c.organization_id }))
-    return [...options.filter((o) => o.org === chosenOrganization), ...options.filter((o) => o.org !== chosenOrganization)]
+    const options = contacts.map((c) => ({
+      id: c.id,
+      label: c.name,
+      hint: c.organization_name,
+      org: c.organization_id,
+    }))
+    return [
+      ...options.filter((o) => o.org === chosenOrganization),
+      ...options.filter((o) => o.org !== chosenOrganization),
+    ]
   }, [contacts, chosenOrganization])
 
   const submit = handleSubmit(async (values) => {
@@ -108,14 +121,16 @@ export function DealForm({
   const stageField = register('stage', {
     // DL3: choosing a stage fills in its usual probability, which can then be changed.
     onChange: (event: { target: { value: Stage } }) =>
-      setValue('probability', String(stageInfo(event.target.value).probability), { shouldDirty: true }),
+      setValue('probability', String(stageInfo(event.target.value).probability), {
+        shouldDirty: true,
+      }),
   })
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <FormError message={serverError} />
       <Field label="Name" error={errors.name?.message}>
-        {(props) => <TextInput {...props} {...register('name')} autoFocus />}
+        {(props) => <TextInput {...props} {...register('name')} />}
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Organization" error={errors.organization_id?.message}>
@@ -174,10 +189,25 @@ export function DealForm({
       </div>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Value in dollars" error={errors.value?.message}>
-          {(props) => <TextInput {...props} {...register('value')} inputMode="numeric" className="num" placeholder="0" />}
+          {(props) => (
+            <TextInput
+              {...props}
+              {...register('value')}
+              inputMode="numeric"
+              className="num"
+              placeholder="0"
+            />
+          )}
         </Field>
         <Field label="Probability (%)" error={errors.probability?.message}>
-          {(props) => <TextInput {...props} {...register('probability')} inputMode="numeric" className="num" />}
+          {(props) => (
+            <TextInput
+              {...props}
+              {...register('probability')}
+              inputMode="numeric"
+              className="num"
+            />
+          )}
         </Field>
       </div>
       <FormFooter submitLabel="Save deal" onCancel={onCancel} busy={isSubmitting} />

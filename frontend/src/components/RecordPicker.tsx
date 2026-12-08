@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover'
 import { Command } from 'cmdk'
 import { Check, ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { inputClass } from './Field'
 
 export type PickerOption = { id: number; label: string; hint?: string | null }
@@ -31,6 +31,7 @@ export function RecordPicker({
   ...aria
 }: RecordPickerProps) {
   const [open, setOpen] = useState(false)
+  const popupId = useId()
   const selected = options.find((option) => option.id === value)
 
   const choose = (next: number | null) => {
@@ -46,16 +47,20 @@ export function RecordPicker({
           type="button"
           role="combobox"
           aria-expanded={open}
+          aria-controls={popupId}
           aria-invalid={aria['aria-invalid']}
           aria-describedby={aria['aria-describedby']}
           className={`${inputClass} flex items-center justify-between text-left`}
         >
-          <span className={selected ? '' : 'text-slate/80'}>{selected ? selected.label : placeholder}</span>
+          <span className={selected ? '' : 'text-slate/80'}>
+            {selected ? selected.label : placeholder}
+          </span>
           <ChevronDown size={16} className="text-slate" aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          id={popupId}
           align="start"
           sideOffset={4}
           className="panel z-[60] w-[var(--radix-popover-trigger-width)] p-1.5"
@@ -69,7 +74,12 @@ export function RecordPicker({
             <Command.List className="max-h-60 overflow-y-auto">
               <Command.Empty className="px-3 py-2 text-slate">No matches</Command.Empty>
               {emptyLabel && (
-                <PickerItem label={emptyLabel} selected={value === null} onSelect={() => choose(null)} muted />
+                <PickerItem
+                  label={emptyLabel}
+                  selected={value === null}
+                  onSelect={() => choose(null)}
+                  muted
+                />
               )}
               {options.map((option) => (
                 <PickerItem

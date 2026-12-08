@@ -64,13 +64,15 @@ test('add, find, sort, edit and delete an organization, surviving refreshes', as
   await expect(page.getByText('1 to 20 of 20')).toBeVisible()
 })
 
-test('a row click opens the organization page with its contacts, deals and timeline (O3, O4, G7)', async ({ page }) => {
+test('a row click opens the organization page with its contacts, deals and timeline (O3, O4, G7)', async ({
+  page,
+}) => {
   const orgs = await api<Org[]>(page, '/organizations')
   const org = orgs.find((o) => o.contact_count >= 2 && o.open_deal_count >= 1)!
-  const detail = await api<{ contacts: { name: string; id: number }[]; deals: { name: string; id: number }[] }>(
-    page,
-    `/organizations/${org.id}`,
-  )
+  const detail = await api<{
+    contacts: { name: string; id: number }[]
+    deals: { name: string; id: number }[]
+  }>(page, `/organizations/${org.id}`)
   const timeline = await api<{ id: number }[]>(page, `/organizations/${org.id}/timeline`)
 
   await page.goto('/organizations')
@@ -78,7 +80,9 @@ test('a row click opens the organization page with its contacts, deals and timel
   await expect(page).toHaveURL(`/organizations/${org.id}`)
   await expect(page.getByRole('heading', { level: 1, name: org.name })).toBeVisible()
 
-  const contacts = page.getByRole('region', { name: 'Contacts' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'Contacts' }) }))
+  const contacts = page
+    .getByRole('region', { name: 'Contacts' })
+    .or(page.locator('section', { has: page.getByRole('heading', { name: 'Contacts' }) }))
   for (const contact of detail.contacts) {
     await expect(contacts.getByRole('link', { name: contact.name })).toBeVisible()
   }

@@ -22,8 +22,10 @@ type TimelineProps = {
 function loggedElsewhere(entry: Activity, context: TimelineContext) {
   if (context.kind === 'deal' && entry.deal_id === context.id) return null
   if (context.kind === 'contact' && entry.contact_id === context.id) return null
-  if (entry.deal_id != null) return { to: `/deals/${entry.deal_id}`, name: entry.deal_name ?? 'a deal' }
-  if (entry.contact_id != null) return { to: `/contacts/${entry.contact_id}`, name: entry.contact_name ?? 'a contact' }
+  if (entry.deal_id != null)
+    return { to: `/deals/${entry.deal_id}`, name: entry.deal_name ?? 'a deal' }
+  if (entry.contact_id != null)
+    return { to: `/contacts/${entry.contact_id}`, name: entry.contact_name ?? 'a contact' }
   return null
 }
 
@@ -32,7 +34,11 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
   const [deleting, setDeleting] = useState<Activity | null>(null)
 
   if (entries.length === 0) {
-    return <p className="py-2 text-slate">Nothing has happened here yet. Log a call, email or note to start the timeline.</p>
+    return (
+      <p className="py-2 text-slate">
+        Nothing has happened here yet. Log a call, email or note to start the timeline.
+      </p>
+    )
   }
 
   return (
@@ -66,7 +72,9 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
                       <Link to={elsewhere.to} className="text-cerulean-ink hover:underline">
                         {elsewhere.name}
                       </Link>
-                      <span aria-hidden="true" className="mx-1.5">·</span>
+                      <span aria-hidden="true" className="mx-1.5">
+                        ·
+                      </span>
                     </>
                   )}
                   <time className="num" dateTime={entry.occurred_at}>
@@ -79,7 +87,12 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
               </div>
               {!system && (
                 <div className="flex shrink-0 items-start gap-1 opacity-70 group-hover:opacity-100 focus-within:opacity-100">
-                  <Button size="sm" variant="quiet" onClick={() => onEdit(entry)} aria-label={`Edit "${entry.description}"`}>
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    onClick={() => onEdit(entry)}
+                    aria-label={`Edit "${entry.description}"`}
+                  >
                     <Pencil size={13} aria-hidden="true" />
                   </Button>
                   <Button
@@ -98,12 +111,19 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
         })}
       </ol>
 
-      <AlertDialog.Root open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+      <AlertDialog.Root
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+      >
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-40 bg-midnight/30" />
           <AlertDialog.Content className="panel fixed top-[20vh] left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 px-6 py-5">
-            <AlertDialog.Title className="text-panel-title font-semibold">Delete activity</AlertDialog.Title>
-            <AlertDialog.Description className="mt-2">Delete "{deleting?.description}"?</AlertDialog.Description>
+            <AlertDialog.Title className="text-panel-title font-semibold">
+              Delete activity
+            </AlertDialog.Title>
+            <AlertDialog.Description className="mt-2">
+              Delete "{deleting?.description}"?
+            </AlertDialog.Description>
             <div className="mt-5 flex justify-end gap-2">
               <AlertDialog.Cancel asChild>
                 <Button>Cancel</Button>

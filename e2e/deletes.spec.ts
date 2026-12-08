@@ -5,7 +5,9 @@ function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`
 }
 
-test('deleting an organization shows the counts, deletes its deals and keeps its contacts (T5, D1)', async ({ page }) => {
+test('deleting an organization shows the counts, deletes its deals and keeps its contacts (T5, D1)', async ({
+  page,
+}) => {
   const orgs = await api<Org[]>(page, '/organizations')
   const org = orgs.find((o) => o.contact_count >= 2 && o.open_deal_count >= 1)!
   const detail = await api<{ contacts: Contact[]; deals: Deal[] }>(page, `/organizations/${org.id}`)
@@ -55,9 +57,13 @@ test('deleting a contact leaves their deals with no main contact (D2)', async ({
 
 test.describe('a deleted deal', () => {
   // Opening the old address asks the API for the deal, and Chrome logs the 404 answer itself.
-  test.use({ allowedConsole: [/Failed to load resource: the server responded with a status of 404/] })
+  test.use({
+    allowedConsole: [/Failed to load resource: the server responded with a status of 404/],
+  })
 
-  test('deleting a deal from its page goes back to the table, and its address shows "Page not found" (D3, D5)', async ({ page }) => {
+  test('deleting a deal from its page goes back to the table, and its address shows "Page not found" (D3, D5)', async ({
+    page,
+  }) => {
     const deals = await api<Deal[]>(page, '/deals')
     const deal = deals[0]
     const preview = await api<Preview>(page, `/deals/${deal.id}/delete-preview`)

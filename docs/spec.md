@@ -10,7 +10,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
 
-It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), four kinds of record (Organization, Contact, Deal, Activity), realistic sample data so every screen looks alive the first time it starts, and four commands (`npm run dev`, `npm test`, `npm run seed`, `npm run api:types`).
+It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), four kinds of record (Organization, Contact, Deal, Activity), realistic sample data so every screen looks alive the first time it starts, and commands to run it, test it, check it and reset its data (`npm run dev`, `npm test`, `npm run check`, `npm run seed`, `npm run api:types`).
 
 ### Users and systems
 
@@ -303,7 +303,9 @@ An unknown route shows a short "Page not found" with a link to the dashboard, an
 | Command | Does |
 |---|---|
 | `npm run dev` | installs whatever is missing, then starts the backend and the frontend together, using `concurrently`, and prints the address to open |
-| `npm test` | runs pytest, Vitest and Playwright Test in turn, stops at the first suite that fails and exits non-zero; `npm run test:api`, `test:web` and `test:e2e` run one part |
+| `npm test` | runs pytest, Vitest and Playwright Test in turn, stops at the first suite that fails and exits non-zero; pytest and Vitest each fail below 80% unit test coverage; `npm run test:api`, `test:web` and `test:e2e` run one part |
+| `npm run check` | runs every check in turn and exits non-zero if any fails, listing which passed and which failed: Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) on the frontend and its end-to-end tests, ruff format and ruff check on the backend, a cyclomatic complexity of at most 15 per function (ESLint's `complexity`, ruff's C901), tsc and ty, gitleaks over the working tree and the git history (the git-ignored `.env`, installed packages and build output are allowed), then `npm test`. `npm run check:quick` does the same without the end-to-end tests |
+| `npm run format` | fixes the formatting with Prettier and ruff format |
 | `npm run seed` | resets the database to the sample data |
 | `npm run api:types` | after an API change, regenerates `frontend/src/api/openapi.json` and its TypeScript types; a pytest fails if they're out of date |
 
@@ -421,4 +423,4 @@ Plain business English, short labels, no jargon and no exclamation marks. Button
 
 ## Definition of done
 
-A change is done when the product meets every requirement in this spec, with the spec updated for the change, `npm test` passes, the app still matches the chosen mockup, and someone has used it end to end in Google Chrome the way a salesperson would: every section and action the change touches, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.
+A change is done when the product meets every requirement in this spec, with the spec updated for the change, `npm run check` passes, the app still matches the chosen mockup, and someone has used it end to end in Google Chrome the way a salesperson would: every section and action the change touches, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.

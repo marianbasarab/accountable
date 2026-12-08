@@ -14,7 +14,8 @@ export function reorder(column: number[], id: number, index: number): number[] {
 export function groupByStage(deals: Deal[]): Columns {
   const columns = Object.fromEntries(STAGES.map((s) => [s.id, [] as Deal[]])) as Columns
   for (const deal of deals) columns[deal.stage].push(deal)
-  for (const stage of STAGES) columns[stage.id].sort((a, b) => a.position - b.position || a.id - b.id)
+  for (const stage of STAGES)
+    columns[stage.id].sort((a, b) => a.position - b.position || a.id - b.id)
   return columns
 }
 
@@ -63,7 +64,11 @@ export type ColumnTotals = { count: number; value: number; expected: number }
 export function columnTotals(deals: Deal[]): ColumnTotals {
   const value = deals.reduce((sum, d) => sum + d.value, 0)
   const weighted = deals.reduce((sum, d) => sum + d.value * d.probability, 0)
-  return { count: deals.length, value, expected: deals.length ? Math.floor((weighted + 50) / 100) : 0 }
+  return {
+    count: deals.length,
+    value,
+    expected: deals.length ? Math.floor((weighted + 50) / 100) : 0,
+  }
 }
 
 /** The board's figures: open deals only, Won and Lost left out (P5, P6). */

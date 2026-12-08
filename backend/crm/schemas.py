@@ -3,7 +3,15 @@
 from datetime import date, datetime
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    EmailStr,
+    Field,
+    model_validator,
+)
 
 Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 OpenStage = Literal["new", "qualified", "proposal", "negotiation"]
@@ -31,7 +39,9 @@ RequiredText = Annotated[str, BeforeValidator(_strip), AfterValidator(_required)
 OptionalText = Annotated[str | None, BeforeValidator(_blank_to_none)]
 OptionalEmail = Annotated[EmailStr | None, BeforeValidator(_blank_to_none)]
 MAX_VALUE = 1_000_000_000
-Money = Annotated[int, Field(ge=0, le=MAX_VALUE, description="Whole US dollars, up to $1,000,000,000")]
+Money = Annotated[
+    int, Field(ge=0, le=MAX_VALUE, description="Whole US dollars, up to $1,000,000,000")
+]
 Probability = Annotated[int, Field(ge=0, le=100)]
 
 
@@ -134,7 +144,14 @@ class DealCreate(_Input):
 
 
 class DealUpdate(_Update):
-    not_null: ClassVar[tuple[str, ...]] = ("name", "organization_id", "stage", "value", "probability", "close_date")
+    not_null: ClassVar[tuple[str, ...]] = (
+        "name",
+        "organization_id",
+        "stage",
+        "value",
+        "probability",
+        "close_date",
+    )
     name: RequiredText | None = None
     organization_id: int | None = None
     contact_id: int | None = None
@@ -146,7 +163,9 @@ class DealUpdate(_Update):
 
 class DealMove(_Input):
     stage: Stage
-    index: int = Field(ge=0, description="Where the deal is dropped in the column, from 0")
+    index: int = Field(
+        ge=0, description="Where the deal is dropped in the column, from 0"
+    )
 
 
 class Deal(BaseModel):
@@ -188,7 +207,12 @@ class ActivityCreate(_Input):
 
 
 class ActivityUpdate(_Update):
-    not_null: ClassVar[tuple[str, ...]] = ("type", "description", "occurred_at", "follow_up_done")
+    not_null: ClassVar[tuple[str, ...]] = (
+        "type",
+        "description",
+        "occurred_at",
+        "follow_up_done",
+    )
     type: UserActivityType | None = None
     description: RequiredText | None = None
     occurred_at: datetime | None = None
@@ -219,9 +243,13 @@ class DeletePreview(BaseModel):
     """What deleting a record would delete or unlink, for the confirmation (D1 to D4)."""
 
     name: str
-    deals: int = Field(description="Deals deleted (organization) or left with no main contact (contact)")
+    deals: int = Field(
+        description="Deals deleted (organization) or left with no main contact (contact)"
+    )
     activities: int = Field(description="Activities deleted")
-    contacts: int = Field(description="Contacts left with no organization (organization only)")
+    contacts: int = Field(
+        description="Contacts left with no organization (organization only)"
+    )
 
 
 # Dashboard
@@ -234,7 +262,9 @@ class DashboardFigures(BaseModel):
     won_value: int
     won_count: int
     lost_count: int
-    win_rate: int | None = Field(description="Percent, or null with no deals won or lost")
+    win_rate: int | None = Field(
+        description="Percent, or null with no deals won or lost"
+    )
 
 
 class DashboardMonth(BaseModel):

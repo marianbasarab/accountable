@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { toast } from 'sonner'
 import type { Deal, DealCreate, DealUpdate, Stage } from '../../api/client'
 import { Modal } from '../../components/Modal'
@@ -22,7 +30,10 @@ type DealDialogValue = {
   onDealAdded: (listener: DealListener) => () => void
 }
 
-const DealDialogContext = createContext<DealDialogValue>({ openDealForm: () => {}, onDealAdded: () => () => {} })
+const DealDialogContext = createContext<DealDialogValue>({
+  openDealForm: () => {},
+  onDealAdded: () => () => {},
+})
 
 export function useDealDialog() {
   return useContext(DealDialogContext)
@@ -31,7 +42,15 @@ export function useDealDialog() {
 /** Only the fields that changed, so the backend's rules see what the person changed (R1, R2). */
 export function changedFields(deal: Deal, values: DealCreate): DealUpdate {
   const changes: DealUpdate = {}
-  const keys = ['name', 'organization_id', 'contact_id', 'stage', 'value', 'probability', 'close_date'] as const
+  const keys = [
+    'name',
+    'organization_id',
+    'contact_id',
+    'stage',
+    'value',
+    'probability',
+    'close_date',
+  ] as const
   for (const key of keys) {
     if (values[key] !== deal[key]) (changes as Record<string, unknown>)[key] = values[key]
   }
@@ -60,7 +79,9 @@ export function DealDialogProvider({ children }: { children: ReactNode }) {
   const deal = options?.deal
 
   const submit = async (values: DealCreate) => {
-    const saved = await save.mutateAsync(deal ? { id: deal.id, values: changedFields(deal, values) } : { values })
+    const saved = await save.mutateAsync(
+      deal ? { id: deal.id, values: changedFields(deal, values) } : { values },
+    )
     toast.success(deal ? 'Deal saved' : 'Deal added')
     if (!deal) listeners.current.forEach((listener) => listener(saved))
     setOptions(null)
@@ -69,21 +90,30 @@ export function DealDialogProvider({ children }: { children: ReactNode }) {
   return (
     <DealDialogContext.Provider value={value}>
       {children}
-      <Modal open={open} onOpenChange={(next) => !next && setOptions(null)} title={deal ? 'Edit deal' : 'Add deal'}>
-        {open && (organizations.data && contacts.data ? (
-          <DealForm
-            deal={deal}
-            stage={options.stage}
-            organizationId={options.organizationId}
-            contactId={options.contactId}
-            organizations={organizations.data}
-            contacts={contacts.data}
-            onSubmit={submit}
-            onCancel={() => setOptions(null)}
-          />
-        ) : (
-          <p className="py-6 text-slate">{organizations.isError || contacts.isError ? "Couldn't load the lists. Close and try again." : 'Loading'}</p>
-        ))}
+      <Modal
+        open={open}
+        onOpenChange={(next) => !next && setOptions(null)}
+        title={deal ? 'Edit deal' : 'Add deal'}
+      >
+        {open &&
+          (organizations.data && contacts.data ? (
+            <DealForm
+              deal={deal}
+              stage={options.stage}
+              organizationId={options.organizationId}
+              contactId={options.contactId}
+              organizations={organizations.data}
+              contacts={contacts.data}
+              onSubmit={submit}
+              onCancel={() => setOptions(null)}
+            />
+          ) : (
+            <p className="py-6 text-slate">
+              {organizations.isError || contacts.isError
+                ? "Couldn't load the lists. Close and try again."
+                : 'Loading'}
+            </p>
+          ))}
       </Modal>
     </DealDialogContext.Provider>
   )

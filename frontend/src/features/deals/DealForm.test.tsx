@@ -15,7 +15,13 @@ const contacts = [
 function setup(props: Partial<Parameters<typeof DealForm>[0]> = {}) {
   const onSubmit = vi.fn(async () => {})
   const utils = renderWithApp(
-    <DealForm organizations={organizations} contacts={contacts} onSubmit={onSubmit} onCancel={() => {}} {...props} />,
+    <DealForm
+      organizations={organizations}
+      contacts={contacts}
+      onSubmit={onSubmit}
+      onCancel={() => {}}
+      {...props}
+    />,
   )
   return { ...utils, onSubmit }
 }
@@ -57,7 +63,9 @@ describe('DealForm', () => {
     await user.clear(probability)
     await user.type(probability, '120')
     await user.click(screen.getByRole('button', { name: 'Save deal' }))
-    expect(await screen.findByText('Enter a whole number of dollars, 0 or more')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Enter a whole number of dollars, 0 or more'),
+    ).toBeInTheDocument()
     expect(screen.getByText('Enter a number from 0 to 100')).toBeInTheDocument()
   })
 
@@ -90,10 +98,22 @@ describe('DealForm', () => {
   test('edit fills in the deal', () => {
     setup({
       deal: {
-        id: 4, name: 'Renewal', organization_id: 1, organization_name: 'Acme Corp', contact_id: 10,
-        contact_name: 'Ann Lee', stage: 'qualified', value: 9000, probability: 30, expected_revenue: 2700,
-        close_date: '2026-05-01', position: 0, is_late: false, days_late: 0,
-        created_at: '2026-01-01T00:00:00', updated_at: '2026-01-01T00:00:00',
+        id: 4,
+        name: 'Renewal',
+        organization_id: 1,
+        organization_name: 'Acme Corp',
+        contact_id: 10,
+        contact_name: 'Ann Lee',
+        stage: 'qualified',
+        value: 9000,
+        probability: 30,
+        expected_revenue: 2700,
+        close_date: '2026-05-01',
+        position: 0,
+        is_late: false,
+        days_late: 0,
+        created_at: '2026-01-01T00:00:00',
+        updated_at: '2026-01-01T00:00:00',
       },
     })
     expect(screen.getByLabelText('Name')).toHaveValue('Renewal')

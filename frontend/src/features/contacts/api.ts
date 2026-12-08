@@ -11,11 +11,18 @@ import {
 import { refresh } from '../../lib/queries'
 
 export function useContacts(enabled = true) {
-  return useQuery({ queryKey: ['contacts'], queryFn: () => api.get<Contact[]>('/contacts'), enabled })
+  return useQuery({
+    queryKey: ['contacts'],
+    queryFn: () => api.get<Contact[]>('/contacts'),
+    enabled,
+  })
 }
 
 export function useContact(id: number) {
-  return useQuery({ queryKey: ['contacts', id], queryFn: () => api.get<ContactDetail>(`/contacts/${id}`) })
+  return useQuery({
+    queryKey: ['contacts', id],
+    queryFn: () => api.get<ContactDetail>(`/contacts/${id}`),
+  })
 }
 
 export function useContactTimeline(id: number) {
@@ -42,4 +49,5 @@ export function useDeleteContact() {
   })
 }
 
-export const contactDeletePreview = (id: number) => api.get<DeletePreview>(`/contacts/${id}/delete-preview`)
+export const contactDeletePreview = (id: number) =>
+  api.get<DeletePreview>(`/contacts/${id}/delete-preview`)

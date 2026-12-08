@@ -37,20 +37,38 @@ def test_every_status_present_in_the_spread():
 
 def test_every_stage_present_in_the_spread():
     stages = Counter(d["stage"] for d in DATA["deals"])
-    assert stages == {"new": 7, "qualified": 7, "proposal": 6, "negotiation": 5, "won": 17, "lost": 8}
-    assert all(isinstance(d["value"], int) and 2_000 <= d["value"] <= 120_000 for d in DATA["deals"])
-    assert all(d["probability"] == rules.USUAL_PROBABILITY[d["stage"]] for d in DATA["deals"])
+    assert stages == {
+        "new": 7,
+        "qualified": 7,
+        "proposal": 6,
+        "negotiation": 5,
+        "won": 17,
+        "lost": 8,
+    }
+    assert all(
+        isinstance(d["value"], int) and 2_000 <= d["value"] <= 120_000
+        for d in DATA["deals"]
+    )
+    assert all(
+        d["probability"] == rules.USUAL_PROBABILITY[d["stage"]] for d in DATA["deals"]
+    )
 
 
 def test_every_one_of_the_last_12_months_has_a_won_deal():
-    won_months = {(d["close_date"].year, d["close_date"].month) for d in DATA["deals"] if d["stage"] == "won"}
+    won_months = {
+        (d["close_date"].year, d["close_date"].month)
+        for d in DATA["deals"]
+        if d["stage"] == "won"
+    }
     expected = set()
     year, month = TODAY.year, TODAY.month
     for _ in range(12):
         expected.add((year, month))
         year, month = (year, month - 1) if month > 1 else (year - 1, 12)
     assert expected <= won_months
-    assert all(d["close_date"] <= TODAY for d in DATA["deals"] if d["stage"] in ("won", "lost"))
+    assert all(
+        d["close_date"] <= TODAY for d in DATA["deals"] if d["stage"] in ("won", "lost")
+    )
 
 
 def test_late_deals_and_the_rest_close_in_the_next_three_months():
@@ -70,8 +88,16 @@ def test_board_positions_are_numbered_from_zero_in_each_stage():
 
 def test_follow_ups_overdue_and_due_soon():
     rows = [a for a in DATA["activities"] if a["follow_up_date"]]
-    overdue = [a for a in rows if rules.is_overdue(a["follow_up_date"], a["follow_up_done"], TODAY)]
-    soon = [a for a in rows if rules.is_due_soon(a["follow_up_date"], a["follow_up_done"], TODAY)]
+    overdue = [
+        a
+        for a in rows
+        if rules.is_overdue(a["follow_up_date"], a["follow_up_done"], TODAY)
+    ]
+    soon = [
+        a
+        for a in rows
+        if rules.is_due_soon(a["follow_up_date"], a["follow_up_done"], TODAY)
+    ]
     assert 4 <= len(overdue) <= 7
     assert 5 <= len(soon) <= 8
     assert any(a["follow_up_done"] for a in rows)
@@ -91,7 +117,11 @@ def test_every_won_deals_main_contact_is_a_customer():
 
 def test_stage_entries_match_each_deals_stage():
     for deal in DATA["deals"]:
-        system = [a for a in DATA["activities"] if a["deal_id"] == deal["id"] and a["type"] == "system"]
+        system = [
+            a
+            for a in DATA["activities"]
+            if a["deal_id"] == deal["id"] and a["type"] == "system"
+        ]
         last = max(system, key=lambda a: a["occurred_at"])["description"]
         label = rules.STAGE_LABELS[deal["stage"]]
         assert last in (f"Deal created at {label}",) or last.endswith(f" to {label}")
@@ -101,7 +131,9 @@ def test_activities_are_in_the_past_year_and_on_exactly_one_record():
     for row in DATA["activities"]:
         assert (row["contact_id"] is None) != (row["deal_id"] is None)
         assert row["occurred_at"].date() <= TODAY
-    assert min(a["occurred_at"] for a in user_activities(DATA)).date() >= TODAY - timedelta(days=366)
+    assert min(
+        a["occurred_at"] for a in user_activities(DATA)
+    ).date() >= TODAY - timedelta(days=366)
 
 
 def test_the_same_data_twice_for_the_same_day():
@@ -111,7 +143,10 @@ def test_the_same_data_twice_for_the_same_day():
 def test_load_writes_every_row(bare_engine):
     with bare_engine.begin() as conn:
         load(conn)
-        counts = [conn.execute(select(func.count()).select_from(t)).scalar_one() for t in (organizations, contacts, deals)]
+        counts = [
+            conn.execute(select(func.count()).select_from(t)).scalar_one()
+            for t in (organizations, contacts, deals)
+        ]
         assert counts == [20, 60, 50]
 
 
@@ -129,8 +164,12 @@ def test_loads_on_start_into_an_empty_database(db_file):
 def test_does_not_load_into_a_database_that_has_data(db_file):
     """G2: what one app instance writes, a new one on the same file reads back."""
     with TestClient(create_app(db_file)) as first:
-        created = first.post("/api/organizations", json={"name": "Written before the restart"}).json()
-        first.patch("/api/contacts/1", json={"status": "customer", "job_title": "Edited"})
+        created = first.post(
+            "/api/organizations", json={"name": "Written before the restart"}
+        ).json()
+        first.patch(
+            "/api/contacts/1", json={"status": "customer", "job_title": "Edited"}
+        )
     with TestClient(create_app(db_file)) as second:
         names = [o["name"] for o in second.get("/api/organizations").json()]
         assert len(names) == 21

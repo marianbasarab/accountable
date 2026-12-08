@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import type { Organization, OrganizationCreate } from '../../api/client'
@@ -24,7 +24,7 @@ type OrganizationFormProps = {
 /** O2: Name (required), Website, Industry, Notes. */
 export function OrganizationForm({ organization, onSubmit, onCancel }: OrganizationFormProps) {
   const [serverError, setServerError] = useState<string | null>(null)
-  const { register, handleSubmit, formState } = useForm<Values>({
+  const { register, handleSubmit, formState, setFocus } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: organization?.name ?? '',
@@ -33,6 +33,8 @@ export function OrganizationForm({ organization, onSubmit, onCancel }: Organizat
       notes: organization?.notes ?? '',
     },
   })
+  // The first field to fill takes focus when the form opens, also once its dialog has loaded.
+  useEffect(() => setFocus('name'), [setFocus])
   const { errors, isSubmitting } = formState
 
   const submit = handleSubmit(async (values) => {
@@ -53,7 +55,7 @@ export function OrganizationForm({ organization, onSubmit, onCancel }: Organizat
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <FormError message={serverError} />
       <Field label="Name" error={errors.name?.message}>
-        {(props) => <TextInput {...props} {...register('name')} autoFocus />}
+        {(props) => <TextInput {...props} {...register('name')} />}
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Website" optional>

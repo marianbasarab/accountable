@@ -2,11 +2,11 @@
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import ColumnElement, Connection, Select, delete, insert, select, update
 
 from backend.core import config
-from backend.core.db import get_conn
+from backend.core.db import Conn
 from backend.crm import rules
 from backend.crm.schemas import Activity, ActivityCreate, ActivityUpdate
 from backend.crm.tables import activities, contacts, deals
@@ -21,9 +21,9 @@ def activity_select() -> Select:
         contacts.c.name.label("contact_name"),
         deals.c.name.label("deal_name"),
     ).select_from(
-        activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
-            deals, activities.c.deal_id == deals.c.id
-        )
+        activities.outerjoin(
+            contacts, activities.c.contact_id == contacts.c.id
+        ).outerjoin(deals, activities.c.deal_id == deals.c.id)
     )
 
 
@@ -35,7 +35,9 @@ def to_activity(row) -> Activity:
     values = row._mapping
     return Activity(
         **values,
-        is_overdue=rules.is_overdue(values["follow_up_date"], values["follow_up_done"], config.today()),
+        is_overdue=rules.is_overdue(
+            values["follow_up_date"], values["follow_up_done"], config.today()
+        ),
     )
 
 
@@ -46,7 +48,9 @@ def timeline(conn: Connection, condition: ColumnElement[bool]) -> list[Activity]
 
 
 def get_activity(conn: Connection, activity_id: int) -> Activity:
-    row = conn.execute(activity_select().where(activities.c.id == activity_id)).one_or_none()
+    row = conn.execute(
+        activity_select().where(activities.c.id == activity_id)
+    ).one_or_none()
     if row is None:
         raise HTTPException(404, "Activity not found")
     return to_activity(row)
@@ -60,11 +64,16 @@ def _local(moment: datetime) -> datetime:
 
 
 def log_activity(
-    conn: Connection, body: ActivityCreate, *, contact_id: int | None = None, deal_id: int | None = None
+    conn: Connection,
+    body: ActivityCreate,
+    *,
+    contact_id: int | None = None,
+    deal_id: int | None = None,
 ) -> Activity:
     """Log a note, call or email on one record, a contact or a deal (A1, R9)."""
     new_id = conn.execute(
-        insert(activities).values(
+        insert(activities)
+        .values(
             type=body.type,
             description=body.description,
             occurred_at=_local(body.occurred_at) if body.occurred_at else config.now(),
@@ -73,12 +82,13 @@ def log_activity(
             contact_id=contact_id,
             deal_id=deal_id,
         )
-    ).inserted_primary_key[0]
+        .returning(activities.c.id)
+    ).scalar_one()
     return get_activity(conn, new_id)
 
 
 @router.patch("/activities/{activity_id}")
-def edit_activity(activity_id: int, body: ActivityUpdate, conn: Connection = Depends(get_conn)) -> Activity:
+def edit_activity(activity_id: int, body: ActivityUpdate, conn: Conn) -> Activity:
     current = get_activity(conn, activity_id)
     values = body.model_dump(exclude_unset=True)
     if current.type == "system" and set(values) - {"follow_up_done"}:
@@ -86,15 +96,20 @@ def edit_activity(activity_id: int, body: ActivityUpdate, conn: Connection = Dep
     if "occurred_at" in values:
         values["occurred_at"] = _local(values["occurred_at"])
     # A follow-up removed or moved to a new date is no longer done, unless the request says otherwise.
-    if "follow_up_date" in values and values["follow_up_date"] != current.follow_up_date:
+    if (
+        "follow_up_date" in values
+        and values["follow_up_date"] != current.follow_up_date
+    ):
         values.setdefault("follow_up_done", False)
     if values:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values))
+        conn.execute(
+            update(activities).where(activities.c.id == activity_id).values(**values)
+        )
     return get_activity(conn, activity_id)
 
 
 @router.delete("/activities/{activity_id}", status_code=204)
-def delete_activity(activity_id: int, conn: Connection = Depends(get_conn)) -> Response:
+def delete_activity(activity_id: int, conn: Conn) -> Response:
     current = get_activity(conn, activity_id)
     if current.type == "system":
         raise HTTPException(400, "System entries can't be deleted")

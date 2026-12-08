@@ -2,4 +2,10 @@
 
 from backend.crm import activities, contacts, dashboard, deals, organizations
 
-routers = [organizations.router, contacts.router, deals.router, activities.router, dashboard.router]
+routers = [
+    organizations.router,
+    contacts.router,
+    deals.router,
+    activities.router,
+    dashboard.router,
+]

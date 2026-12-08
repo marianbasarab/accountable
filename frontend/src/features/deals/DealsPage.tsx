@@ -28,7 +28,10 @@ const columns = [
     header: 'Organization',
     sortFn: 'text',
     cell: (info) => (
-      <Link to={`/organizations/${info.row.original.organization_id}`} className="text-cerulean-ink hover:underline">
+      <Link
+        to={`/organizations/${info.row.original.organization_id}`}
+        className="text-cerulean-ink hover:underline"
+      >
         {info.getValue()}
       </Link>
     ),
@@ -82,7 +85,9 @@ const columns = [
     enableGlobalFilter: false,
     cell: (info) => (
       <span className="flex items-center gap-2 whitespace-nowrap">
-        <span className={`num text-[13px] ${info.row.original.is_late ? 'font-semibold text-raspberry-ink' : ''}`}>
+        <span
+          className={`num text-[13px] ${info.row.original.is_late ? 'font-semibold text-raspberry-ink' : ''}`}
+        >
           {formatDate(info.getValue())}
         </span>
         {info.row.original.is_late && <Chip late />}

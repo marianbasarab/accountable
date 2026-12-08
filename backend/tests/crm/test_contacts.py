@@ -18,7 +18,10 @@ def test_add_get_list_and_edit(client):
     assert page["email"] == "jane@acme.example"
     assert page["deals"] == []
 
-    edited = client.patch(f"/api/contacts/{created['id']}", json={"status": "qualified", "organization_id": None})
+    edited = client.patch(
+        f"/api/contacts/{created['id']}",
+        json={"status": "qualified", "organization_id": None},
+    )
     assert edited.json()["status"] == "qualified"
     assert edited.json()["organization_id"] is None
     assert edited.json()["organization_name"] is None
@@ -32,15 +35,34 @@ def test_saves_without_an_organization(client):
 
 
 def test_required_fields_and_email_format(client):
-    assert client.post("/api/contacts", json={"name": ""}).json()["detail"] == "Name is required"
+    assert (
+        client.post("/api/contacts", json={"name": ""}).json()["detail"]
+        == "Name is required"
+    )
     bad = client.post("/api/contacts", json={"name": "Jane", "email": "not-an-email"})
     assert bad.status_code == 422
     assert bad.json()["detail"].startswith("Email:")
-    assert client.post("/api/contacts", json={"name": "Jane", "email": ""}).status_code == 201
-    assert client.post("/api/contacts", json={"name": "Jane", "status": "vip"}).status_code == 422
-    assert client.post("/api/contacts", json={"name": "Jane", "organization_id": 999}).status_code == 422
+    assert (
+        client.post("/api/contacts", json={"name": "Jane", "email": ""}).status_code
+        == 201
+    )
+    assert (
+        client.post("/api/contacts", json={"name": "Jane", "status": "vip"}).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/contacts", json={"name": "Jane", "organization_id": 999}
+        ).status_code
+        == 422
+    )
     contact = api_contact(client)
-    assert client.patch(f"/api/contacts/{contact['id']}", json={"status": None}).status_code == 422
+    assert (
+        client.patch(
+            f"/api/contacts/{contact['id']}", json={"status": None}
+        ).status_code
+        == 422
+    )
 
 
 def test_filter_by_status(client):
@@ -48,7 +70,9 @@ def test_filter_by_status(client):
     api_contact(client, "Lead Two", status="lead")
     api_contact(client, "Qual", status="qualified")
     api_contact(client, "Cust", status="customer")
-    names = lambda status: [c["name"] for c in client.get(f"/api/contacts?status={status}").json()]  # noqa: E731
+    names = lambda status: [
+        c["name"] for c in client.get(f"/api/contacts?status={status}").json()
+    ]
     assert names("lead") == ["Lead One", "Lead Two"]
     assert names("qualified") == ["Qual"]
     assert names("customer") == ["Cust"]
@@ -60,4 +84,6 @@ def test_missing_contact_is_404(client):
     assert client.get("/api/contacts/999").status_code == 404
     assert client.patch("/api/contacts/999", json={"name": "X"}).status_code == 404
     assert client.delete("/api/contacts/999").status_code == 404
-    assert client.get("/api/contacts/999/timeline").json() == {"detail": "Contact not found"}
+    assert client.get("/api/contacts/999/timeline").json() == {
+        "detail": "Contact not found"
+    }

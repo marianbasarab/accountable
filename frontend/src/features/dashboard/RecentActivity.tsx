@@ -7,7 +7,11 @@ import { formatDateTime } from '../../lib/format'
 /** DB7: the 10 newest timeline entries across every record, each linked to its record. */
 export function RecentActivity({ entries }: { entries: Activity[] }) {
   return (
-    <Panel title="Recent activity" className="col-span-12 lg:col-span-6" aria-label="Recent activity">
+    <Panel
+      title="Recent activity"
+      className="col-span-12 lg:col-span-6"
+      aria-label="Recent activity"
+    >
       {entries.length === 0 ? (
         <p className="text-slate">Nothing has happened yet.</p>
       ) : (
@@ -32,7 +36,9 @@ export function RecentActivity({ entries }: { entries: Activity[] }) {
                     <Link to={record.to} className="text-cerulean-ink hover:underline">
                       {record.name}
                     </Link>
-                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span aria-hidden="true" className="mx-1.5">
+                      ·
+                    </span>
                     <span className="num">{formatDateTime(entry.occurred_at)}</span>
                   </p>
                 </div>

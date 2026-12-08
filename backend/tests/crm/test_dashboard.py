@@ -5,7 +5,13 @@ from datetime import date, datetime
 
 import pytest
 
-from backend.tests.conftest import TODAY, make_activity, make_contact, make_deal, make_org
+from backend.tests.conftest import (
+    TODAY,
+    make_activity,
+    make_contact,
+    make_deal,
+    make_org,
+)
 
 
 @pytest.fixture
@@ -13,16 +19,26 @@ def dashboard(client, engine):
     with engine.begin() as conn:
         org = make_org(conn)
         contact = make_contact(conn, organization_id=org)
-        deal = lambda name, stage, value, probability, close: make_deal(  # noqa: E731
-            conn, org, name, stage=stage, value=value, probability=probability, close_date=close
+        deal = lambda name, stage, value, probability, close: make_deal(
+            conn,
+            org,
+            name,
+            stage=stage,
+            value=value,
+            probability=probability,
+            close_date=close,
         )
         # Open deals: 100,000 across four, expected 1,000 + 5,000 + 15,000 + 32,000.
         deal("N1", "new", 10_000, 10, date(2026, 4, 1))
         deal("Q1", "qualified", 20_000, 25, date(2026, 4, 1))
         deal("P1", "proposal", 30_000, 50, date(2026, 4, 1))
-        deal("G1", "negotiation", 40_000, 80, date(2026, 2, 1))  # late, hand-set probability
+        deal(
+            "G1", "negotiation", 40_000, 80, date(2026, 2, 1)
+        )  # late, hand-set probability
         # Won: four in the window (24,000), one 13 months ago left out.
-        deal("W1", "won", 5_000, 100, date(2026, 3, 1))  # first day of the current month
+        deal(
+            "W1", "won", 5_000, 100, date(2026, 3, 1)
+        )  # first day of the current month
         deal("W2", "won", 7_000, 100, date(2025, 4, 30))  # last day of the first month
         deal("W3", "won", 9_000, 100, date(2025, 4, 1))  # first day of the first month
         deal("W4", "won", 11_000, 100, date(2025, 3, 31))  # 13 months ago
@@ -74,8 +90,18 @@ def test_the_four_figures(dashboard):
 def test_revenue_and_deals_won_for_each_of_the_12_months(dashboard):
     months = dashboard["months"]
     assert [m["month"] for m in months] == [
-        "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09",
-        "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
     ]
     by_month = {m["month"]: (m["won_value"], m["won_count"]) for m in months}
     assert by_month["2025-04"] == (16_000, 2)
@@ -112,7 +138,9 @@ def test_follow_ups_overdue_first_oldest_first(dashboard):
 
 
 def test_the_10_newest_entries(dashboard):
-    assert [r["description"] for r in dashboard["recent"]] == [f"A{n}" for n in range(12, 2, -1)]
+    assert [r["description"] for r in dashboard["recent"]] == [
+        f"A{n}" for n in range(12, 2, -1)
+    ]
 
 
 def test_empty_database(client):

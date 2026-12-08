@@ -51,7 +51,12 @@ export default function App() {
           position="bottom-right"
           toastOptions={{
             className: 'font-sans',
-            style: { borderRadius: 12, color: '#073B4C', boxShadow: 'var(--shadow-panel)', border: 'none' },
+            style: {
+              borderRadius: 12,
+              color: '#073B4C',
+              boxShadow: 'var(--shadow-panel)',
+              border: 'none',
+            },
           }}
         />
       </Tooltip.Provider>

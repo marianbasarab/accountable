@@ -32,7 +32,10 @@ const columns = [
     cell: (info) => {
       const row = info.row.original
       return row.organization_id ? (
-        <Link to={`/organizations/${row.organization_id}`} className="text-cerulean-ink hover:underline">
+        <Link
+          to={`/organizations/${row.organization_id}`}
+          className="text-cerulean-ink hover:underline"
+        >
           {row.organization_name}
         </Link>
       ) : (
@@ -40,7 +43,11 @@ const columns = [
       )
     },
   }),
-  helper.accessor((row) => row.job_title ?? '', { id: 'job_title', header: 'Job title', sortFn: 'text' }),
+  helper.accessor((row) => row.job_title ?? '', {
+    id: 'job_title',
+    header: 'Job title',
+    sortFn: 'text',
+  }),
   helper.accessor((row) => row.email ?? '', {
     id: 'email',
     header: 'Email',
@@ -51,7 +58,9 @@ const columns = [
     id: 'phone',
     header: 'Phone',
     sortFn: 'text',
-    cell: (info) => <span className="num text-[13px] whitespace-nowrap text-slate">{info.getValue()}</span>,
+    cell: (info) => (
+      <span className="num text-[13px] whitespace-nowrap text-slate">{info.getValue()}</span>
+    ),
   }),
   helper.accessor((row) => statusInfo(row.status).label, {
     id: 'status',
@@ -64,13 +73,29 @@ const columns = [
 type Filter = ContactStatus | 'all'
 
 /** C2: All, Leads, Qualified or Customers, with a count on each. */
-function StatusFilter({ value, onChange, contacts }: { value: Filter; onChange: (f: Filter) => void; contacts: Contact[] }) {
+function StatusFilter({
+  value,
+  onChange,
+  contacts,
+}: {
+  value: Filter
+  onChange: (f: Filter) => void
+  contacts: Contact[]
+}) {
   const options: { id: Filter; label: string; count: number }[] = [
     { id: 'all', label: 'All', count: contacts.length },
-    ...STATUSES.map((s) => ({ id: s.id as Filter, label: s.plural, count: contacts.filter((c) => c.status === s.id).length })),
+    ...STATUSES.map((s) => ({
+      id: s.id as Filter,
+      label: s.plural,
+      count: contacts.filter((c) => c.status === s.id).length,
+    })),
   ]
   return (
-    <div role="group" aria-label="Filter by status" className="flex gap-1 rounded-control bg-white p-1 shadow-[inset_0_0_0_1px_var(--color-input-line)]">
+    <div
+      role="group"
+      aria-label="Filter by status"
+      className="flex gap-1 rounded-control bg-white p-1 shadow-[inset_0_0_0_1px_var(--color-input-line)]"
+    >
       {options.map((option) => (
         <button
           key={option.id}
@@ -82,7 +107,11 @@ function StatusFilter({ value, onChange, contacts }: { value: Filter; onChange: 
           }`}
         >
           {option.label}
-          <span className={`num text-[12px] font-medium ${value === option.id ? 'text-sea-green' : ''}`}>{option.count}</span>
+          <span
+            className={`num text-[12px] font-medium ${value === option.id ? 'text-sea-green' : ''}`}
+          >
+            {option.count}
+          </span>
         </button>
       ))}
     </div>
@@ -102,7 +131,10 @@ export function ContactsPage() {
   const onEdit = useCallback((row: Contact) => setEditing(row), [])
   const onDelete = useCallback((row: Contact) => setDeleting(row), [])
   const all = useMemo(() => contacts.data ?? [], [contacts.data])
-  const rows = useMemo(() => (filter === 'all' ? all : all.filter((c) => c.status === filter)), [all, filter])
+  const rows = useMemo(
+    () => (filter === 'all' ? all : all.filter((c) => c.status === filter)),
+    [all, filter],
+  )
 
   if (contacts.isPending) return <TableSkeleton />
   if (contacts.isError) return <ErrorPanel what="contacts" onRetry={() => contacts.refetch()} />
@@ -135,7 +167,10 @@ export function ContactsPage() {
             organizations={organizations.data ?? []}
             onCancel={() => setEditing(null)}
             onSubmit={async (values) => {
-              const saved = await save.mutateAsync({ id: editing === 'new' ? undefined : editing.id, values })
+              const saved = await save.mutateAsync({
+                id: editing === 'new' ? undefined : editing.id,
+                values,
+              })
               toast.success(editing === 'new' ? 'Contact added' : 'Contact saved')
               if (editing === 'new') {
                 if (filter !== 'all' && filter !== saved.status) setFilter('all')

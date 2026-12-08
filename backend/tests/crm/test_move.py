@@ -9,11 +9,20 @@ def board(client, stage):
 def test_move_to_won_updates_everything_together(client):
     org = api_org(client)
     contact = api_contact(client, "Ann", organization_id=org["id"], status="lead")
-    deal = api_deal(client, org["id"], "Moving", stage="negotiation", contact_id=contact["id"], close_date="2026-06-01")
+    deal = api_deal(
+        client,
+        org["id"],
+        "Moving",
+        stage="negotiation",
+        contact_id=contact["id"],
+        close_date="2026-06-01",
+    )
     api_deal(client, org["id"], "Won A", stage="won", close_date="2026-02-01")
     api_deal(client, org["id"], "Won B", stage="won", close_date="2026-02-02")
 
-    response = client.post(f"/api/deals/{deal['id']}/move", json={"stage": "won", "index": 1})
+    response = client.post(
+        f"/api/deals/{deal['id']}/move", json={"stage": "won", "index": 1}
+    )
     assert response.status_code == 200
     moved = response.json()
     assert moved["stage"] == "won"
@@ -25,21 +34,33 @@ def test_move_to_won_updates_everything_together(client):
 
     contact_page = client.get(f"/api/contacts/{contact['id']}").json()
     assert contact_page["status"] == "customer"
-    entries = [e["description"] for e in client.get(f"/api/contacts/{contact['id']}/timeline").json()]
+    entries = [
+        e["description"]
+        for e in client.get(f"/api/contacts/{contact['id']}/timeline").json()
+    ]
     assert "Became a customer" in entries
     assert "Moved from Negotiation to Won" in entries
 
 
 def test_move_within_a_column(client):
     org = api_org(client)
-    deals = {name: api_deal(client, org["id"], name, stage="proposal") for name in ("C", "B", "A")}
+    deals = {
+        name: api_deal(client, org["id"], name, stage="proposal")
+        for name in ("C", "B", "A")
+    }
     assert board(client, "proposal") == ["A", "B", "C"]
-    client.post(f"/api/deals/{deals['A']['id']}/move", json={"stage": "proposal", "index": 2})
+    client.post(
+        f"/api/deals/{deals['A']['id']}/move", json={"stage": "proposal", "index": 2}
+    )
     assert board(client, "proposal") == ["B", "C", "A"]
-    client.post(f"/api/deals/{deals['C']['id']}/move", json={"stage": "proposal", "index": 0})
+    client.post(
+        f"/api/deals/{deals['C']['id']}/move", json={"stage": "proposal", "index": 0}
+    )
     assert board(client, "proposal") == ["C", "B", "A"]
     timeline = client.get(f"/api/deals/{deals['A']['id']}/timeline").json()
-    assert [e["description"] for e in timeline] == ["Deal created at Proposal"]  # no stage change, no entry
+    assert [e["description"] for e in timeline] == [
+        "Deal created at Proposal"
+    ]  # no stage change, no entry
     positions = sorted(d["position"] for d in client.get("/api/deals").json())
     assert positions == [0, 1, 2]
 
@@ -60,8 +81,15 @@ def test_invalid_stage_is_refused_with_nothing_changed(client):
     org = api_org(client)
     deal = api_deal(client, org["id"], stage="proposal")
     before = client.get(f"/api/deals/{deal['id']}").json()
-    response = client.post(f"/api/deals/{deal['id']}/move", json={"stage": "maybe", "index": 0})
+    response = client.post(
+        f"/api/deals/{deal['id']}/move", json={"stage": "maybe", "index": 0}
+    )
     assert response.status_code == 422
-    assert client.post(f"/api/deals/{deal['id']}/move", json={"stage": "won", "index": -1}).status_code == 422
+    assert (
+        client.post(
+            f"/api/deals/{deal['id']}/move", json={"stage": "won", "index": -1}
+        ).status_code
+        == 422
+    )
     assert client.get(f"/api/deals/{deal['id']}").json() == before
     assert len(client.get(f"/api/deals/{deal['id']}/timeline").json()) == 1

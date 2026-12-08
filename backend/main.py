@@ -21,7 +21,11 @@ def get_health() -> dict[str, str]:
 
 def _readable(error: dict) -> str:
     """One validation error as a plain sentence, such as "Name is required"."""
-    field = [str(part) for part in error.get("loc", []) if part not in ("body", "query", "path")]
+    field = [
+        str(part)
+        for part in error.get("loc", [])
+        if part not in ("body", "query", "path")
+    ]
     label = " ".join(field).replace("_", " ").capitalize() if field else ""
     message = error.get("msg", "Invalid value").removeprefix("Value error, ")
     if not label:

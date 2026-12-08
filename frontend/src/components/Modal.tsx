@@ -12,7 +12,14 @@ type ModalProps = {
 }
 
 /** A dialog with a title, for the forms. Focus and the keyboard are handled by Radix. */
-export function Modal({ open, onOpenChange, title, description, children, width = 'max-w-lg' }: ModalProps) {
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  width = 'max-w-lg',
+}: ModalProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -24,9 +31,14 @@ export function Modal({ open, onOpenChange, title, description, children, width 
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-panel-title font-semibold">{title}</Dialog.Title>
-              {description && <Dialog.Description className="mt-1 text-slate">{description}</Dialog.Description>}
+              {description && (
+                <Dialog.Description className="mt-1 text-slate">{description}</Dialog.Description>
+              )}
             </div>
-            <Dialog.Close className="rounded-control p-1 text-slate hover:bg-ghost" aria-label="Close">
+            <Dialog.Close
+              className="rounded-control p-1 text-slate hover:bg-ghost"
+              aria-label="Close"
+            >
               <X size={18} />
             </Dialog.Close>
           </div>

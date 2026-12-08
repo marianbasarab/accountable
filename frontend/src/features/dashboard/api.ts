@@ -4,7 +4,11 @@ import { refresh } from '../../lib/queries'
 
 /** Every figure is worked out by the backend each time the dashboard loads (DB8). */
 export function useDashboard() {
-  return useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<Dashboard>('/dashboard'), staleTime: 0 })
+  return useQuery({
+    queryKey: ['dashboard'],
+    queryFn: () => api.get<Dashboard>('/dashboard'),
+    staleTime: 0,
+  })
 }
 
 export function useMarkDone() {

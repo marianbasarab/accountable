@@ -15,7 +15,8 @@ export function useActivityMutations() {
     onSuccess: done,
   })
   const edit = useMutation({
-    mutationFn: ({ id, values }: { id: number; values: ActivityUpdate }) => api.patch<Activity>(`/activities/${id}`, values),
+    mutationFn: ({ id, values }: { id: number; values: ActivityUpdate }) =>
+      api.patch<Activity>(`/activities/${id}`, values),
     onSuccess: done,
   })
   const remove = useMutation({

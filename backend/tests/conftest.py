@@ -60,7 +60,9 @@ def bare_engine(db_file):
 
 
 def make_org(conn, name="Acme Corp", **fields) -> int:
-    return conn.execute(insert(organizations).values(name=name, **fields)).inserted_primary_key[0]
+    return conn.execute(
+        insert(organizations).values(name=name, **fields)
+    ).inserted_primary_key[0]
 
 
 def make_contact(conn, name="Jane Doe", status="lead", **fields) -> int:
@@ -82,7 +84,9 @@ def make_deal(conn, organization_id, name="Acme renewal", stage="new", **fields)
     return conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
 
 
-def make_activity(conn, description="Called about pricing", type="call", **fields) -> int:
+def make_activity(
+    conn, description="Called about pricing", type="call", **fields
+) -> int:
     values = {
         "type": type,
         "description": description,
@@ -108,13 +112,21 @@ def api_contact(client, name="Jane Doe", **fields) -> dict:
 
 
 def api_deal(client, organization_id, name="Acme renewal", **fields) -> dict:
-    body = {"name": name, "organization_id": organization_id, "value": 10_000, "close_date": "2026-04-30", **fields}
+    body = {
+        "name": name,
+        "organization_id": organization_id,
+        "value": 10_000,
+        "close_date": "2026-04-30",
+        **fields,
+    }
     response = client.post("/api/deals", json=body)
     assert response.status_code == 201, response.text
     return response.json()
 
 
-def api_activity(client, on: str, record_id: int, description="Called about pricing", **fields) -> dict:
+def api_activity(
+    client, on: str, record_id: int, description="Called about pricing", **fields
+) -> dict:
     body = {"type": "call", "description": description, **fields}
     response = client.post(f"/api/{on}/{record_id}/activities", json=body)
     assert response.status_code == 201, response.text

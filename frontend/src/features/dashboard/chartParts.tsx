@@ -1,6 +1,11 @@
 import { format, parse } from 'date-fns'
 
-export const AXIS_TICK = { fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 500, fill: '#5A7680' }
+export const AXIS_TICK = {
+  fontFamily: 'JetBrains Mono, monospace',
+  fontSize: 11,
+  fontWeight: 500,
+  fill: '#5A7680',
+}
 export const GRID_STROKE = '#E3EAEC'
 
 export function monthLabel(month: string): string {

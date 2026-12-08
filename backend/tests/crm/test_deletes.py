@@ -6,14 +6,21 @@ from backend.tests.conftest import api_activity, api_contact, api_deal, api_org
 
 def count(engine, table, *where):
     with engine.connect() as conn:
-        return conn.execute(select(func.count()).select_from(table).where(*where)).scalar_one()
+        return conn.execute(
+            select(func.count()).select_from(table).where(*where)
+        ).scalar_one()
 
 
 def test_d1_organization(client, engine):
     acme = api_org(client, "Acme Corp")
     other = api_org(client, "Other")
-    people = [api_contact(client, name, organization_id=acme["id"]) for name in ("Ann", "Bob")]
-    acme_deals = [api_deal(client, acme["id"], f"Deal {i}", contact_id=people[0]["id"]) for i in range(3)]
+    people = [
+        api_contact(client, name, organization_id=acme["id"]) for name in ("Ann", "Bob")
+    ]
+    acme_deals = [
+        api_deal(client, acme["id"], f"Deal {i}", contact_id=people[0]["id"])
+        for i in range(3)
+    ]
     kept_deal = api_deal(client, other["id"], "Elsewhere", contact_id=people[0]["id"])
     for deal in acme_deals:
         api_activity(client, "deals", deal["id"], "Call")
@@ -34,8 +41,11 @@ def test_d1_organization(client, engine):
         assert row["organization_id"] is None
     assert client.get(f"/api/deals/{kept_deal['id']}").status_code == 200
     assert count(engine, contacts) == 2
-    assert [e["description"] for e in client.get(f"/api/contacts/{people[0]['id']}/timeline").json()
-            if e["type"] != "system"] == ["On elsewhere", "On Ann"]
+    assert [
+        e["description"]
+        for e in client.get(f"/api/contacts/{people[0]['id']}/timeline").json()
+        if e["type"] != "system"
+    ] == ["On elsewhere", "On Ann"]
 
 
 def test_d2_contact(client, engine):
@@ -52,7 +62,9 @@ def test_d2_contact(client, engine):
     assert count(engine, activities, activities.c.contact_id == ann["id"]) == 0
     kept = client.get(f"/api/deals/{deal['id']}").json()
     assert kept["contact_id"] is None
-    assert [e["description"] for e in client.get(f"/api/deals/{deal['id']}/timeline").json()] == [
+    assert [
+        e["description"] for e in client.get(f"/api/deals/{deal['id']}/timeline").json()
+    ] == [
         "On the deal",
         "Deal created at New",
     ]
@@ -67,15 +79,23 @@ def test_d3_deal(client, engine):
     assert preview == {"name": "Doomed", "deals": 0, "activities": 2, "contacts": 0}
     assert client.delete(f"/api/deals/{doomed['id']}").status_code == 204
     assert count(engine, activities, activities.c.deal_id == doomed["id"]) == 0
-    assert client.get(f"/api/deals/{first['id']}").json()["position"] == 0  # the column closes up
+    assert (
+        client.get(f"/api/deals/{first['id']}").json()["position"] == 0
+    )  # the column closes up
 
 
 def test_previews_with_nothing_linked(client):
     org = api_org(client, "Empty")
     contact = api_contact(client, "Nobody")
     assert client.get(f"/api/organizations/{org['id']}/delete-preview").json() == {
-        "name": "Empty", "deals": 0, "activities": 0, "contacts": 0,
+        "name": "Empty",
+        "deals": 0,
+        "activities": 0,
+        "contacts": 0,
     }
     assert client.get(f"/api/contacts/{contact['id']}/delete-preview").json() == {
-        "name": "Nobody", "deals": 0, "activities": 0, "contacts": 0,
+        "name": "Nobody",
+        "deals": 0,
+        "activities": 0,
+        "contacts": 0,
     }

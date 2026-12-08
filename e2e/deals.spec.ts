@@ -1,7 +1,9 @@
 import { expect, test } from './fixtures'
 import { api, firstCells, pick, row, search, type Deal } from './helpers'
 
-test('add a deal; an organization is required; the stage fills the probability', async ({ page }) => {
+test('add a deal; an organization is required; the stage fills the probability', async ({
+  page,
+}) => {
   await page.goto('/deals')
   await expect(page.getByText('1 to 25 of 50')).toBeVisible()
   await page.getByRole('main').getByRole('button', { name: 'Add deal' }).click()
@@ -35,10 +37,14 @@ test('add a deal; an organization is required; the stage fills the probability',
   await expect(row(page, 'Warehouse robots')).toContainText('70%')
 })
 
-test('late deals show the chip, and the deal page shows days late (DL4, DL5, DL7)', async ({ page }) => {
+test('late deals show the chip, and the deal page shows days late (DL4, DL5, DL7)', async ({
+  page,
+}) => {
   const deals = await api<Deal[]>(page, '/deals')
   const late = deals.find((d) => d.is_late)!
-  const open = deals.find((d) => !d.is_late && ['new', 'qualified', 'proposal', 'negotiation'].includes(d.stage))!
+  const open = deals.find(
+    (d) => !d.is_late && ['new', 'qualified', 'proposal', 'negotiation'].includes(d.stage),
+  )!
   const won = deals.find((d) => d.stage === 'won')!
 
   await page.goto('/deals')
@@ -48,7 +54,9 @@ test('late deals show the chip, and the deal page shows days late (DL4, DL5, DL7
   await expect(row(page, open.name).getByText('Late', { exact: true })).toHaveCount(0)
 
   await page.goto(`/deals/${late.id}`)
-  await expect(page.getByText(`Late by ${late.days_late} day${late.days_late === 1 ? '' : 's'}`)).toBeVisible()
+  await expect(
+    page.getByText(`Late by ${late.days_late} day${late.days_late === 1 ? '' : 's'}`),
+  ).toBeVisible()
   await expect(page.getByText('Expected close')).toBeVisible()
 
   await page.goto(`/deals/${won.id}`)
@@ -86,14 +94,18 @@ test('search, sort, page, edit and delete deals', async ({ page }) => {
   await expect(row(page, target.name)).toContainText('Qualified')
 
   await page.getByRole('button', { name: `Delete ${target.name}` }).click()
-  await expect(page.getByRole('alertdialog')).toContainText(`Delete ${target.name}? This also deletes its`)
+  await expect(page.getByRole('alertdialog')).toContainText(
+    `Delete ${target.name}? This also deletes its`,
+  )
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete deal' }).click()
   await expect(page.getByText(`No deals match "${target.name}".`)).toBeVisible()
   await page.reload()
   await expect(page.getByText('1 to 25 of 49')).toBeVisible()
 })
 
-test('a deal added from the top bar on the Deals table shows on the page it lands on (T8)', async ({ page }) => {
+test('a deal added from the top bar on the Deals table shows on the page it lands on (T8)', async ({
+  page,
+}) => {
   await page.goto('/deals')
   await page.getByRole('columnheader', { name: 'Name' }).getByRole('button').click()
   await expect(page.getByText('1 to 25 of 50')).toBeVisible()

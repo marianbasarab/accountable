@@ -17,7 +17,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Pencil, Plus, Search, Trash } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from './Button'
 import { PageHeader } from './PageHeader'
@@ -37,7 +37,7 @@ export const tableFeaturesSet = tableFeatures({
 })
 
 export type TableFeatures = typeof tableFeaturesSet
-export type TableColumn<T> = ColumnDef<TableFeatures, T, any>
+export type TableColumn<T> = ColumnDef<TableFeatures, T, unknown>
 
 /** Columns for a table: text columns are searched (T1); set `enableGlobalFilter: false` on figures. */
 export function columnHelper<T>() {
@@ -87,7 +87,10 @@ export function DataTable<T extends { id: number }>({
   const navigate = useNavigate()
   const [globalFilter, setGlobalFilter] = useState('')
   const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE })
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: PAGE_SIZE,
+  })
 
   const allColumns = useMemo<TableColumn<T>[]>(
     () => [
@@ -99,7 +102,12 @@ export function DataTable<T extends { id: number }>({
         enableGlobalFilter: false,
         cell: ({ row }) => (
           <div className="flex justify-end gap-1">
-            <Button size="sm" variant="quiet" onClick={() => onEdit(row.original)} aria-label={`Edit ${rowName(row.original)}`}>
+            <Button
+              size="sm"
+              variant="quiet"
+              onClick={() => onEdit(row.original)}
+              aria-label={`Edit ${rowName(row.original)}`}
+            >
               <Pencil size={14} aria-hidden="true" />
               Edit
             </Button>
@@ -139,28 +147,30 @@ export function DataTable<T extends { id: number }>({
   })
 
   // Back to the first page when the filter changes (T8).
-  useEffect(() => {
-    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }))
-  }, [filterKey])
+  const [pagedFilterKey, setPagedFilterKey] = useState(filterKey)
+  if (filterKey !== pagedFilterKey) {
+    setPagedFilterKey(filterKey)
+    setPagination((p) => ({ ...p, pageIndex: 0 }))
+  }
 
-  // Show the page a new record lands on (T8).
+  // Show the page a new record lands on (T8), once its row has arrived.
   const processed = table.getPrePaginatedRowModel().rows
-  const focused = useRef<number | null>(null)
-  useEffect(() => {
-    if (focusId == null || focused.current === focusId) return
-    const index = processed.findIndex((row) => row.original.id === focusId)
-    if (index < 0) return
-    focused.current = focusId
-    const pageIndex = Math.floor(index / PAGE_SIZE)
-    setPagination((p) => (p.pageIndex === pageIndex ? p : { ...p, pageIndex }))
-  }, [focusId, processed])
+  const [shownFocusId, setShownFocusId] = useState<number | null>(null)
+  const focusIndex =
+    focusId == null || focusId === shownFocusId
+      ? -1
+      : processed.findIndex((row) => row.original.id === focusId)
+  if (focusIndex >= 0) {
+    setShownFocusId(focusId)
+    setPagination((p) => ({ ...p, pageIndex: Math.floor(focusIndex / PAGE_SIZE) }))
+  }
 
   // Stay on a page that exists when rows go away.
   const total = processed.length
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  useEffect(() => {
-    if (pagination.pageIndex > pageCount - 1) setPagination((p) => ({ ...p, pageIndex: pageCount - 1 }))
-  }, [pageCount, pagination.pageIndex])
+  if (pagination.pageIndex > pageCount - 1) {
+    setPagination((p) => ({ ...p, pageIndex: pageCount - 1 }))
+  }
 
   const pageRows = table.getRowModel().rows
   const first = total === 0 ? 0 : pagination.pageIndex * PAGE_SIZE + 1
@@ -204,12 +214,19 @@ export function DataTable<T extends { id: number }>({
                 {group.headers.map((header) => {
                   const sorted = header.column.getIsSorted()
                   const canSort = header.column.getCanSort()
-                  const align = (header.column.columnDef.meta as { align?: string } | undefined)?.align
+                  const align = (header.column.columnDef.meta as { align?: string } | undefined)
+                    ?.align
                   return (
                     <th
                       key={header.id}
                       scope="col"
-                      aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
+                      aria-sort={
+                        sorted === 'asc'
+                          ? 'ascending'
+                          : sorted === 'desc'
+                            ? 'descending'
+                            : undefined
+                      }
                       className={`sticky top-0 z-10 border-b border-divider bg-white px-3 py-3 text-[12px] font-medium text-slate ${
                         align === 'right' ? 'text-right' : ''
                       }`}
@@ -221,8 +238,12 @@ export function DataTable<T extends { id: number }>({
                           className={`inline-flex items-center gap-1 rounded-[4px] hover:text-midnight ${sorted ? 'text-midnight' : ''}`}
                         >
                           <table.FlexRender header={header} />
-                          {sorted === 'asc' && <ArrowUp size={13} aria-hidden="true" data-testid="sort-asc" />}
-                          {sorted === 'desc' && <ArrowDown size={13} aria-hidden="true" data-testid="sort-desc" />}
+                          {sorted === 'asc' && (
+                            <ArrowUp size={13} aria-hidden="true" data-testid="sort-asc" />
+                          )}
+                          {sorted === 'desc' && (
+                            <ArrowDown size={13} aria-hidden="true" data-testid="sort-desc" />
+                          )}
                         </button>
                       ) : (
                         <table.FlexRender header={header} />
@@ -245,7 +266,8 @@ export function DataTable<T extends { id: number }>({
                 className="cursor-pointer hover:bg-[#F5F8F9]"
               >
                 {row.getAllCells().map((cell) => {
-                  const align = (cell.column.columnDef.meta as { align?: string } | undefined)?.align
+                  const align = (cell.column.columnDef.meta as { align?: string } | undefined)
+                    ?.align
                   return (
                     <td
                       key={cell.id}
@@ -273,7 +295,11 @@ export function DataTable<T extends { id: number }>({
             {total === 0 ? `0 ${noun.plural}` : `${first} to ${last} of ${total}`}
           </p>
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+            <Button
+              size="sm"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
               Previous
             </Button>
             <Button size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>

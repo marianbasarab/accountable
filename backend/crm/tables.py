@@ -29,7 +29,13 @@ ACTIVITY_TYPES = ("note", "call", "email", "system")
 def _timestamps() -> list[Column]:
     return [
         Column("created_at", DateTime, nullable=False, default=datetime.now),
-        Column("updated_at", DateTime, nullable=False, default=datetime.now, onupdate=datetime.now),
+        Column(
+            "updated_at",
+            DateTime,
+            nullable=False,
+            default=datetime.now,
+            onupdate=datetime.now,
+        ),
     ]
 
 
@@ -62,7 +68,9 @@ contacts = Table(
     Column("status", String, nullable=False, default="lead"),
     *_timestamps(),
     CheckConstraint(column("name") != "", name="contact_name_required"),
-    CheckConstraint(column("status").in_(CONTACT_STATUSES), name="contact_status_valid"),
+    CheckConstraint(
+        column("status").in_(CONTACT_STATUSES), name="contact_status_valid"
+    ),
 )
 
 deals = Table(
@@ -77,7 +85,12 @@ deals = Table(
         nullable=False,
         index=True,
     ),
-    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), index=True),
+    Column(
+        "contact_id",
+        Integer,
+        ForeignKey("contacts.id", ondelete="SET NULL"),
+        index=True,
+    ),
     Column("stage", String, nullable=False, default="new"),
     Column("value", Integer, nullable=False),
     Column("probability", Integer, nullable=False),
@@ -101,7 +114,9 @@ activities = Table(
     Column("type", String, nullable=False),
     Column("description", Text, nullable=False),
     Column("occurred_at", DateTime, nullable=False, index=True),
-    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE"), index=True),
+    Column(
+        "contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE"), index=True
+    ),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="CASCADE"), index=True),
     Column("follow_up_date", Date, index=True),
     Column("follow_up_done", Boolean, nullable=False, default=False),

@@ -2,8 +2,9 @@
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import Connection, Engine, MetaData, create_engine, event
 
 metadata = MetaData()
@@ -37,3 +38,7 @@ def get_conn(request: Request) -> Iterator[Connection]:
     """A connection for one request: committed if the request succeeds, rolled back if it fails."""
     with request.app.state.engine.begin() as conn:
         yield conn
+
+
+# Routes take the request's connection as `conn: Conn`.
+Conn = Annotated[Connection, Depends(get_conn)]

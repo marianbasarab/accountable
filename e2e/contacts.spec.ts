@@ -1,10 +1,15 @@
 import { expect, test } from './fixtures'
 import { api, bodyRows, firstCells, pick, row, search, type Contact } from './helpers'
 
-test('add a lead with no organization, filter, search, sort, page, edit and delete', async ({ page }) => {
+test('add a lead with no organization, filter, search, sort, page, edit and delete', async ({
+  page,
+}) => {
   await page.goto('/contacts')
   const filter = page.getByRole('group', { name: 'Filter by status' })
-  await expect(filter.getByRole('button', { name: 'All 60' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(filter.getByRole('button', { name: 'All 60' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await expect(filter.getByRole('button', { name: 'Leads 25' })).toBeVisible()
   await expect(filter.getByRole('button', { name: 'Qualified 15' })).toBeVisible()
   await expect(filter.getByRole('button', { name: 'Customers 20' })).toBeVisible()
@@ -91,7 +96,9 @@ test('the contact page shows their organization, deals and timeline (C4, C5)', a
   await page.getByRole('link', { name: contact.name }).click()
   await expect(page).toHaveURL(`/contacts/${contactId}`)
   await expect(page.getByRole('heading', { level: 1, name: contact.name })).toBeVisible()
-  await expect(page.getByRole('main').getByRole('link', { name: contact.organization_name! }).first()).toBeVisible()
+  await expect(
+    page.getByRole('main').getByRole('link', { name: contact.organization_name! }).first(),
+  ).toBeVisible()
   const dealsPanel = page.locator('section', { has: page.getByRole('heading', { name: 'Deals' }) })
   for (const deal of contact.deals) {
     await expect(dealsPanel.getByRole('link', { name: deal.name })).toBeVisible()

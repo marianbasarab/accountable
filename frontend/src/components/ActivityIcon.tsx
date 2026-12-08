@@ -2,7 +2,13 @@ import { ArrowRightLeft, Mail, Phone, Plus, StickyNote, UserCheck } from 'lucide
 import type { Activity } from '../api/client'
 
 /** The icon for an entry's type; system entries get one for what they record. */
-export function ActivityIcon({ entry, size = 14 }: { entry: Pick<Activity, 'type' | 'description'>; size?: number }) {
+export function ActivityIcon({
+  entry,
+  size = 14,
+}: {
+  entry: Pick<Activity, 'type' | 'description'>
+  size?: number
+}) {
   const props = { size, 'aria-hidden': true as const }
   if (entry.type === 'call') return <Phone {...props} />
   if (entry.type === 'email') return <Mail {...props} />

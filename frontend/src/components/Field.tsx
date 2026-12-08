@@ -10,7 +10,11 @@ type FieldProps = {
   error?: string
   hint?: string
   optional?: boolean
-  children: (props: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string }) => ReactNode
+  children: (props: {
+    id: string
+    'aria-invalid': boolean
+    'aria-describedby'?: string
+  }) => ReactNode
   className?: string
 }
 
@@ -24,7 +28,11 @@ export function Field({ label, error, hint, optional, children, className = '' }
         {label}
         {optional && <span className="font-normal"> (optional)</span>}
       </label>
-      {children({ id, 'aria-invalid': !!error, 'aria-describedby': error || hint ? messageId : undefined })}
+      {children({
+        id,
+        'aria-invalid': !!error,
+        'aria-describedby': error || hint ? messageId : undefined,
+      })}
       {error ? (
         <p id={messageId} className="text-[12px] font-medium text-raspberry-ink">
           {error}
@@ -67,12 +75,18 @@ export function Segmented<T extends string>({
   label: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex gap-1 rounded-control bg-page p-1">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex gap-1 rounded-control bg-page p-1"
+    >
       {options.map((option) => (
         <label
           key={option.value}
           className={`flex h-7 cursor-pointer items-center rounded-[6px] px-3 text-[13px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cerulean ${
-            value === option.value ? 'bg-white text-midnight shadow-card' : 'text-slate hover:text-midnight'
+            value === option.value
+              ? 'bg-white text-midnight shadow-card'
+              : 'text-slate hover:text-midnight'
           }`}
         >
           <input
@@ -93,7 +107,10 @@ export function Segmented<T extends string>({
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null
   return (
-    <p role="alert" className="rounded-control bg-raspberry-tint px-3 py-2 text-[13px] font-medium text-raspberry-ink">
+    <p
+      role="alert"
+      className="rounded-control bg-raspberry-tint px-3 py-2 text-[13px] font-medium text-raspberry-ink"
+    >
       {message}
     </p>
   )

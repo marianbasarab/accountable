@@ -11,18 +11,25 @@ export function deleteMessage(kind: DeleteKind, preview: DeletePreview): string 
   const parts = [`Delete ${preview.name}?`]
   if (kind === 'organization') {
     if (preview.deals > 0) {
-      const activities = preview.activities > 0 ? ` and their ${plural(preview.activities, 'activity', 'activities')}` : ''
+      const activities =
+        preview.activities > 0
+          ? ` and their ${plural(preview.activities, 'activity', 'activities')}`
+          : ''
       parts.push(`This also deletes its ${plural(preview.deals, 'deal')}${activities}.`)
     }
     if (preview.contacts > 0) {
-      parts.push(`Its ${plural(preview.contacts, 'contact')} ${preview.contacts === 1 ? 'stays' : 'stay'}, with no organization.`)
+      parts.push(
+        `Its ${plural(preview.contacts, 'contact')} ${preview.contacts === 1 ? 'stays' : 'stay'}, with no organization.`,
+      )
     }
   } else if (kind === 'contact') {
     if (preview.activities > 0) {
       parts.push(`This also deletes their ${plural(preview.activities, 'activity', 'activities')}.`)
     }
     if (preview.deals > 0) {
-      parts.push(`Their ${plural(preview.deals, 'deal')} ${preview.deals === 1 ? 'stays' : 'stay'}, with no main contact.`)
+      parts.push(
+        `Their ${plural(preview.deals, 'deal')} ${preview.deals === 1 ? 'stays' : 'stay'}, with no main contact.`,
+      )
     }
   } else if (preview.activities > 0) {
     parts.push(`This also deletes its ${plural(preview.activities, 'activity', 'activities')}.`)
@@ -30,31 +37,45 @@ export function deleteMessage(kind: DeleteKind, preview: DeletePreview): string 
   return parts.join(' ')
 }
 
+type DeleteTarget = { id: number; name: string }
+
 type ConfirmDeleteProps = {
   kind: DeleteKind
   /** The record to delete, or null when closed. */
-  target: { id: number; name: string } | null
+  target: DeleteTarget | null
   onClose: () => void
   loadPreview: (id: number) => Promise<DeletePreview>
   onConfirm: (id: number) => Promise<void>
 }
 
+/** What the dialog learned about one target: its preview, or why loading or deleting failed. */
+type Outcome = { target: DeleteTarget; preview?: DeletePreview; error?: string }
+
 /** Loads the preview, says what will happen, and deletes only on confirm (T5). */
-export function ConfirmDelete({ kind, target, onClose, loadPreview, onConfirm }: ConfirmDeleteProps) {
-  const [preview, setPreview] = useState<DeletePreview | null>(null)
-  const [error, setError] = useState<string | null>(null)
+export function ConfirmDelete({
+  kind,
+  target,
+  onClose,
+  loadPreview,
+  onConfirm,
+}: ConfirmDeleteProps) {
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [busy, setBusy] = useState(false)
+  // Closing forgets the outcome, so reopening loads a fresh preview.
+  if (target === null && outcome !== null) setOutcome(null)
+  // An outcome for another target is stale: a new target starts with nothing loaded.
+  const current = outcome?.target === target ? outcome : null
+  const preview = current?.preview ?? null
+  const error = current?.error ?? null
 
   useEffect(() => {
-    setPreview(null)
-    setError(null)
     if (!target) return
-    let current = true
+    let live = true
     loadPreview(target.id)
-      .then((result) => current && setPreview(result))
-      .catch((reason: Error) => current && setError(reason.message))
+      .then((result) => live && setOutcome({ target, preview: result }))
+      .catch((reason: Error) => live && setOutcome({ target, error: reason.message }))
     return () => {
-      current = false
+      live = false
     }
   }, [target, loadPreview])
 
@@ -65,7 +86,7 @@ export function ConfirmDelete({ kind, target, onClose, loadPreview, onConfirm }:
       await onConfirm(target.id)
       onClose()
     } catch (reason) {
-      setError((reason as Error).message)
+      setOutcome({ ...current, target, error: (reason as Error).message })
     } finally {
       setBusy(false)
     }
@@ -76,7 +97,9 @@ export function ConfirmDelete({ kind, target, onClose, loadPreview, onConfirm }:
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-midnight/30" />
         <AlertDialog.Content className="panel fixed top-[20vh] left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 px-6 py-5 focus:outline-none">
-          <AlertDialog.Title className="text-panel-title font-semibold">Delete {kind}</AlertDialog.Title>
+          <AlertDialog.Title className="text-panel-title font-semibold">
+            Delete {kind}
+          </AlertDialog.Title>
           <AlertDialog.Description className="mt-2 min-h-12">
             {preview ? deleteMessage(kind, preview) : error ? '' : `Delete ${target?.name ?? ''}?`}
           </AlertDialog.Description>

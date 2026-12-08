@@ -22,5 +22,12 @@ export default defineConfig(({ mode }) => ({
     // A stray test.only would quietly skip every other test, so it fails the run instead.
     allowOnly: false,
     css: false,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'text'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 }))

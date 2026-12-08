@@ -31,7 +31,10 @@ export function Column({ stage, deals, onAdd }: ColumnProps) {
         <div className="flex items-center gap-2 text-[14px] font-semibold">
           <StageDot stage={stage} />
           <h2>{info.label}</h2>
-          <span className="num ml-auto text-[12px] font-medium text-slate" data-testid="column-count">
+          <span
+            className="num ml-auto text-[12px] font-medium text-slate"
+            data-testid="column-count"
+          >
             {totals.count}
           </span>
         </div>
@@ -57,7 +60,11 @@ export function Column({ stage, deals, onAdd }: ColumnProps) {
         <Plus size={14} aria-hidden="true" />
         Add deal
       </button>
-      <SortableContext id={stage} items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext
+        id={stage}
+        items={deals.map((d) => d.id)}
+        strategy={verticalListSortingStrategy}
+      >
         <div
           ref={setNodeRef}
           data-testid={`cards-${stage}`}
@@ -68,7 +75,9 @@ export function Column({ stage, deals, onAdd }: ColumnProps) {
           {deals.map((deal) => (
             <DealCard key={deal.id} deal={deal} />
           ))}
-          {deals.length === 0 && <p className="px-2 py-4 text-center text-[12px] text-slate">No deals at {info.label}</p>}
+          {deals.length === 0 && (
+            <p className="px-2 py-4 text-center text-[12px] text-slate">No deals at {info.label}</p>
+          )}
         </div>
       </SortableContext>
     </section>

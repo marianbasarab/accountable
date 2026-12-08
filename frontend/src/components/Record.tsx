@@ -62,7 +62,15 @@ export function Muted({ children }: { children: ReactNode }) {
 }
 
 /** A link to a record, in Cerulean (G7). */
-export function RecordLink({ to, children, className = '' }: { to: string; children: ReactNode; className?: string }) {
+export function RecordLink({
+  to,
+  children,
+  className = '',
+}: {
+  to: string
+  children: ReactNode
+  className?: string
+}) {
   return (
     <Link to={to} className={`font-medium text-cerulean-ink hover:underline ${className}`}>
       {children}

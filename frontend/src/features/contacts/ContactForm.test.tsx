@@ -6,7 +6,11 @@ import { ContactForm } from './ContactForm'
 function setup() {
   const onSubmit = vi.fn(async () => {})
   const utils = renderWithApp(
-    <ContactForm organizations={[{ id: 1, name: 'Acme Corp' }]} onSubmit={onSubmit} onCancel={() => {}} />,
+    <ContactForm
+      organizations={[{ id: 1, name: 'Acme Corp' }]}
+      onSubmit={onSubmit}
+      onCancel={() => {}}
+    />,
   )
   return { ...utils, onSubmit }
 }
@@ -34,7 +38,9 @@ test('C3: email checked only if given', async () => {
 test('C3: organization optional, status defaults to Lead', async () => {
   const { user, onSubmit } = setup()
   expect(screen.getByRole('radio', { name: 'Lead' })).toBeChecked()
-  expect(screen.getByRole('combobox', { name: /Organization/ })).toHaveTextContent('No organization')
+  expect(screen.getByRole('combobox', { name: /Organization/ })).toHaveTextContent(
+    'No organization',
+  )
   await user.type(screen.getByLabelText('Name'), 'Solo Lead')
   await user.click(screen.getByRole('button', { name: 'Save contact' }))
   await waitFor(() =>
@@ -57,6 +63,8 @@ test('C3: choosing an organization and a status', async () => {
   await user.click(screen.getByRole('radio', { name: 'Customer' }))
   await user.click(screen.getByRole('button', { name: 'Save contact' }))
   await waitFor(() =>
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ organization_id: 1, status: 'customer' })),
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ organization_id: 1, status: 'customer' }),
+    ),
   )
 })

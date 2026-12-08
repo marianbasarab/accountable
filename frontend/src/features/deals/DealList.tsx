@@ -9,7 +9,10 @@ export function DealList({ deals, empty = 'No deals yet.' }: { deals: Deal[]; em
   return (
     <ul className="flex flex-col">
       {deals.map((deal) => (
-        <li key={deal.id} className="flex items-center justify-between gap-3 border-b border-faint py-2.5 last:border-b-0">
+        <li
+          key={deal.id}
+          className="flex items-center justify-between gap-3 border-b border-faint py-2.5 last:border-b-0"
+        >
           <div className="min-w-0">
             <RecordLink to={`/deals/${deal.id}`}>{deal.name}</RecordLink>
             <p className="num text-[12px] text-slate">{formatMoney(deal.value)}</p>

@@ -1,9 +1,13 @@
 import { expect, test } from './fixtures'
 import { api, type Deal } from './helpers'
 
-test('log a call with a follow-up on a deal; it shows on the deal, its main contact and the dashboard until done (DL6, A1, A3, A4, C5)', async ({ page }) => {
+test('log a call with a follow-up on a deal; it shows on the deal, its main contact and the dashboard until done (DL6, A1, A3, A4, C5)', async ({
+  page,
+}) => {
   const deals = await api<Deal[]>(page, '/deals')
-  const deal = deals.find((d) => d.contact_id !== null && ['proposal', 'negotiation'].includes(d.stage))!
+  const deal = deals.find(
+    (d) => d.contact_id !== null && ['proposal', 'negotiation'].includes(d.stage),
+  )!
 
   await page.goto(`/deals/${deal.id}`)
   await page.getByRole('button', { name: 'Log activity' }).click()
@@ -25,7 +29,9 @@ test('log a call with a follow-up on a deal; it shows on the deal, its main cont
   // The follow-up shows on the dashboard.
   await page.goto('/')
   const followUps = page.getByRole('region', { name: 'Follow-ups' })
-  await expect(followUps.getByRole('listitem').filter({ hasText: 'Agreed the rollout plan' })).toContainText('Due tomorrow')
+  await expect(
+    followUps.getByRole('listitem').filter({ hasText: 'Agreed the rollout plan' }),
+  ).toContainText('Due tomorrow')
   await page.goto(`/deals/${deal.id}`)
 
   // On the main contact's timeline, newest first, with the deal it was logged on.
@@ -66,11 +72,19 @@ test('log a note on a contact, edit it and delete it (C6, A2)', async ({ page })
   await expect(edit.getByLabel('Description')).toHaveValue('Prefers calls in the morning')
   await edit.getByLabel('Description').fill('Prefers calls before 10 AM')
   await edit.getByRole('button', { name: 'Save activity' }).click()
-  await expect(page.getByTestId('timeline-entry').first()).toContainText('Prefers calls before 10 AM')
+  await expect(page.getByTestId('timeline-entry').first()).toContainText(
+    'Prefers calls before 10 AM',
+  )
   await page.reload()
-  await expect(page.getByTestId('timeline-entry').first()).toContainText('Prefers calls before 10 AM')
+  await expect(page.getByTestId('timeline-entry').first()).toContainText(
+    'Prefers calls before 10 AM',
+  )
 
-  await page.getByTestId('timeline-entry').first().getByRole('button', { name: /Delete/ }).click()
+  await page
+    .getByTestId('timeline-entry')
+    .first()
+    .getByRole('button', { name: /Delete/ })
+    .click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete activity' }).click()
   await expect(page.getByText('Prefers calls before 10 AM')).toHaveCount(0)
 })

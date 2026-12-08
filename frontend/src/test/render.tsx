@@ -17,7 +17,15 @@ export function renderWithApp(ui: ReactElement, { path = '/' }: { path?: string 
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="*" element={<>{ui}<Location /></>} />
+          <Route
+            path="*"
+            element={
+              <>
+                {ui}
+                <Location />
+              </>
+            }
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

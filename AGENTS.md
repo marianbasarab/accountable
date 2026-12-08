@@ -17,10 +17,16 @@ When a change is done, update `docs/spec.md` so it describes the product with th
 - Never use emojis in code or in print statements or logging
 - Keep README.md concise
 
+## Checks
+
+- `npm run check` runs every check and fails if any fails: Prettier, ESLint, ruff format, ruff check, a complexity limit of 15 per function, tsc, ty, gitleaks and `npm test` with at least 80% unit test coverage. Run it before you say a piece of work is done, and fix what it finds without weakening a rule; if a rule doesn't suit the project, ask first. `npm run check:quick` skips the end-to-end tests.
+- `npm run format` fixes the formatting.
+- gitleaks isn't an npm package: install it once with `brew install gitleaks` (or from its GitHub releases).
+
 ## Testing
 
 - `npm test` runs every test: pytest (`backend/tests`), then Vitest (`frontend/src/**/*.test.ts(x)`), then Playwright in Chrome (`e2e/*.spec.ts`). It stops at the first suite that fails and exits non-zero.
-- Run `npm test` before you say a piece of work is done, and fix any failure first. Run one part with `npm run test:api`, `test:web` or `test:e2e`.
+- Run one part with `npm run test:api`, `test:web` or `test:e2e`. pytest and Vitest fail below 80% coverage, so when running a single test file, call `uv run pytest <file>` or, in `frontend/`, `npx vitest run <file>` directly.
 - The Playwright tests start their own backend (port 8100, `e2e/.data/e2e.db`, today fixed to 2026-06-15) and frontend (port 5174), so they never touch `data/` and can run while the app is open. Any console error or warning fails a test.
 - Never leave `test.only` in a test: both runners are set to fail the run if they find one.
 - After changing the API, run `npm run api:types`; a pytest fails if the generated types are out of date.

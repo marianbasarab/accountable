@@ -29,7 +29,12 @@ test('DB6: overdue first, oldest first, then by date, with their labels', () => 
       today={today}
       onDone={vi.fn()}
       followUps={[
-        followUp(1, '2026-03-12', { deal_id: 3, deal_name: 'Acme renewal', contact_id: null, contact_name: null }),
+        followUp(1, '2026-03-12', {
+          deal_id: 3,
+          deal_name: 'Acme renewal',
+          contact_id: null,
+          contact_name: null,
+        }),
         followUp(2, '2026-03-03'),
         followUp(3, '2026-03-10'),
         followUp(4, '2026-03-09'),
@@ -53,15 +58,25 @@ test('DB6: overdue first, oldest first, then by date, with their labels', () => 
   ])
   expect(within(rows()[0]).getByTestId('due')).toHaveClass('text-raspberry-ink')
   expect(within(rows()[2]).getByTestId('due')).not.toHaveClass('text-raspberry-ink')
-  expect(within(rows()[4]).getByRole('link', { name: 'Acme renewal' })).toHaveAttribute('href', '/deals/3')
-  expect(within(rows()[0]).getByRole('link', { name: 'Grace Okafor' })).toHaveAttribute('href', '/contacts/7')
+  expect(within(rows()[4]).getByRole('link', { name: 'Acme renewal' })).toHaveAttribute(
+    'href',
+    '/deals/3',
+  )
+  expect(within(rows()[0]).getByRole('link', { name: 'Grace Okafor' })).toHaveAttribute(
+    'href',
+    '/contacts/7',
+  )
   expect(screen.getByText('2 overdue, 3 due in the next 7 days')).toBeInTheDocument()
 })
 
 test('DB6: ticking calls the change and removes the row', async () => {
   const onDone = vi.fn(async () => {})
   const { user } = renderWithApp(
-    <FollowUps today={today} onDone={onDone} followUps={[followUp(1, '2026-03-09'), followUp(2, '2026-03-11')]} />,
+    <FollowUps
+      today={today}
+      onDone={onDone}
+      followUps={[followUp(1, '2026-03-09'), followUp(2, '2026-03-11')]}
+    />,
   )
   await user.click(within(rows()[0]).getByRole('checkbox'))
   expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
@@ -72,4 +87,21 @@ test('DB6: ticking calls the change and removes the row', async () => {
 test('DB6: the empty panel', () => {
   renderWithApp(<FollowUps today={today} onDone={vi.fn()} followUps={[]} />)
   expect(screen.getByText('No follow-ups due in the next 7 days')).toBeInTheDocument()
+})
+
+test('DB6: a follow-up that fails to save comes back', async () => {
+  let fail: (error: Error) => void = () => {}
+  const onDone = vi.fn(
+    () =>
+      new Promise<void>((_resolve, reject) => {
+        fail = reject
+      }),
+  )
+  const { user } = renderWithApp(
+    <FollowUps today={today} onDone={onDone} followUps={[followUp(1, '2026-03-09')]} />,
+  )
+  await user.click(within(rows()[0]).getByRole('checkbox'))
+  expect(screen.queryByText('Follow-up 1')).not.toBeInTheDocument()
+  fail(new Error('Database is locked'))
+  expect(await screen.findByText('Follow-up 1')).toBeInTheDocument()
 })

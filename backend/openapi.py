@@ -3,7 +3,9 @@
 import json
 from pathlib import Path
 
-OUTPUT = Path(__file__).resolve().parent.parent / "frontend" / "src" / "api" / "openapi.json"
+OUTPUT = (
+    Path(__file__).resolve().parent.parent / "frontend" / "src" / "api" / "openapi.json"
+)
 
 
 def document() -> str:

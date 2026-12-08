@@ -31,11 +31,23 @@ def test_usual_probability_per_stage():
         "won": 100,
         "lost": 0,
     }
-    assert rules.STAGES == ("new", "qualified", "proposal", "negotiation", "won", "lost")
+    assert rules.STAGES == (
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+    )
 
 
 def test_open_stages():
-    assert [s for s in rules.STAGES if rules.is_open(s)] == ["new", "qualified", "proposal", "negotiation"]
+    assert [s for s in rules.STAGES if rules.is_open(s)] == [
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+    ]
 
 
 # R1: probability on stage change
@@ -66,19 +78,25 @@ def test_r1_hand_set_probability_survives_when_the_stage_stays(conn):
 
 @pytest.mark.parametrize("stage", ["won", "lost"])
 def test_r2_won_or_lost_sets_close_date_to_today(conn, stage):
-    deal = make_deal(conn, make_org(conn), stage="negotiation", close_date=date(2026, 5, 1))
+    deal = make_deal(
+        conn, make_org(conn), stage="negotiation", close_date=date(2026, 5, 1)
+    )
     rules.apply_stage_change(conn, deal, stage)
     assert deal_row(conn, deal).close_date == TODAY
 
 
 def test_r2_close_date_given_in_the_same_request_is_kept(conn):
-    deal = make_deal(conn, make_org(conn), stage="negotiation", close_date=date(2026, 5, 1))
+    deal = make_deal(
+        conn, make_org(conn), stage="negotiation", close_date=date(2026, 5, 1)
+    )
     rules.apply_stage_change(conn, deal, "won", close_date=date(2026, 3, 2))
     assert deal_row(conn, deal).close_date == date(2026, 3, 2)
 
 
 def test_r2_moving_back_out_of_won_keeps_the_close_date(conn):
-    deal = make_deal(conn, make_org(conn), stage="won", probability=100, close_date=date(2026, 3, 1))
+    deal = make_deal(
+        conn, make_org(conn), stage="won", probability=100, close_date=date(2026, 3, 1)
+    )
     rules.apply_stage_change(conn, deal, "negotiation")
     row = deal_row(conn, deal)
     assert row.close_date == date(2026, 3, 1)
@@ -99,11 +117,15 @@ def test_r3_won_makes_the_main_contact_a_customer_once(conn):
     contact = make_contact(conn, status="qualified", organization_id=org)
     deal = make_deal(conn, org, stage="negotiation", contact_id=contact)
     rules.apply_stage_change(conn, deal, "won")
-    status = conn.execute(select(contacts.c.status).where(contacts.c.id == contact)).scalar_one()
+    status = conn.execute(
+        select(contacts.c.status).where(contacts.c.id == contact)
+    ).scalar_one()
     assert status == "customer"
     assert entries(conn, contact_id=contact) == ["Became a customer"]
 
-    other = make_deal(conn, org, name="Second deal", stage="proposal", contact_id=contact)
+    other = make_deal(
+        conn, org, name="Second deal", stage="proposal", contact_id=contact
+    )
     rules.apply_stage_change(conn, other, "won")
     assert entries(conn, contact_id=contact) == ["Became a customer"]
 
@@ -128,7 +150,9 @@ def test_r3_lost_leaves_the_contact_alone(conn):
     contact = make_contact(conn, status="lead", organization_id=org)
     deal = make_deal(conn, org, stage="negotiation", contact_id=contact)
     rules.apply_stage_change(conn, deal, "lost")
-    status = conn.execute(select(contacts.c.status).where(contacts.c.id == contact)).scalar_one()
+    status = conn.execute(
+        select(contacts.c.status).where(contacts.c.id == contact)
+    ).scalar_one()
     assert status == "lead"
 
 
@@ -138,7 +162,9 @@ def test_decision_3_moving_out_of_won_keeps_the_customer(conn):
     deal = make_deal(conn, org, stage="negotiation", contact_id=contact)
     rules.apply_stage_change(conn, deal, "won")
     rules.apply_stage_change(conn, deal, "proposal")
-    status = conn.execute(select(contacts.c.status).where(contacts.c.id == contact)).scalar_one()
+    status = conn.execute(
+        select(contacts.c.status).where(contacts.c.id == contact)
+    ).scalar_one()
     assert status == "customer"
 
 
@@ -211,7 +237,7 @@ def test_r6_late_only_for_open_deals_before_today():
 
 
 def test_r12_overdue_and_due_soon_at_the_edges():
-    day = lambda n: TODAY + timedelta(days=n)  # noqa: E731
+    day = lambda n: TODAY + timedelta(days=n)
     assert rules.is_overdue(day(-1), False, TODAY)
     assert not rules.is_overdue(day(0), False, TODAY)
     assert not rules.is_overdue(day(-1), True, TODAY)
@@ -247,14 +273,19 @@ def test_r7_reorder(before, deal, index, after):
 
 def column(conn, stage):
     rows = conn.execute(
-        select(deals.c.id, deals.c.position).where(deals.c.stage == stage).order_by(deals.c.position)
+        select(deals.c.id, deals.c.position)
+        .where(deals.c.stage == stage)
+        .order_by(deals.c.position)
     ).all()
     return [row.id for row in rows], [row.position for row in rows]
 
 
 def test_r7_place_within_a_column_renumbers_from_zero(conn):
     org = make_org(conn)
-    ids = [make_deal(conn, org, name=f"D{i}", stage="new", position=i * 3) for i in range(4)]
+    ids = [
+        make_deal(conn, org, name=f"D{i}", stage="new", position=i * 3)
+        for i in range(4)
+    ]
     rules.place_deal(conn, ids[0], "new", 2)
     order, positions = column(conn, "new")
     assert order == [ids[1], ids[2], ids[0], ids[3]]
@@ -263,8 +294,13 @@ def test_r7_place_within_a_column_renumbers_from_zero(conn):
 
 def test_r7_place_into_another_column_renumbers_both(conn):
     org = make_org(conn)
-    new = [make_deal(conn, org, name=f"N{i}", stage="new", position=i) for i in range(3)]
-    qual = [make_deal(conn, org, name=f"Q{i}", stage="qualified", position=i) for i in range(2)]
+    new = [
+        make_deal(conn, org, name=f"N{i}", stage="new", position=i) for i in range(3)
+    ]
+    qual = [
+        make_deal(conn, org, name=f"Q{i}", stage="qualified", position=i)
+        for i in range(2)
+    ]
     conn.execute(deals.update().where(deals.c.id == new[1]).values(stage="qualified"))
     rules.place_deal(conn, new[1], "qualified", 1, from_stage="new")
     assert column(conn, "new") == ([new[0], new[2]], [0, 1])

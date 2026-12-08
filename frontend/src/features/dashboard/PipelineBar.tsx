@@ -15,7 +15,10 @@ export function PipelineBar({ data }: { data: Dashboard }) {
       className="col-span-12 lg:col-span-7"
       aria-label="Open pipeline"
     >
-      <div className="mt-1 mb-4 flex h-[18px] gap-[2px] overflow-hidden rounded-[7px]" data-testid="pipeline-bar">
+      <div
+        className="mt-1 mb-4 flex h-[18px] gap-[2px] overflow-hidden rounded-[7px]"
+        data-testid="pipeline-bar"
+      >
         {data.stages
           .filter((s) => s.value > 0)
           .map((s) => (
@@ -42,11 +45,21 @@ export function PipelineBar({ data }: { data: Dashboard }) {
       </div>
       <div className="grid grid-cols-4 gap-3">
         {data.stages.map((s) => (
-          <div key={s.stage} className="grid grid-cols-[auto_1fr] items-center gap-x-2 rounded-card bg-well px-3 py-2.5" data-testid={`stage-${s.stage}`}>
-            <span className="size-[9px] rounded-full" style={{ backgroundColor: stageInfo(s.stage).color }} aria-hidden="true" />
+          <div
+            key={s.stage}
+            className="grid grid-cols-[auto_1fr] items-center gap-x-2 rounded-card bg-well px-3 py-2.5"
+            data-testid={`stage-${s.stage}`}
+          >
+            <span
+              className="size-[9px] rounded-full"
+              style={{ backgroundColor: stageInfo(s.stage).color }}
+              aria-hidden="true"
+            />
             <span>{stageInfo(s.stage).label}</span>
             <ShortMoney value={s.value} className="col-start-2 text-[17px] font-semibold" />
-            <span className="num col-start-2 text-[12px] text-slate">{plural(s.count, 'deal')}</span>
+            <span className="num col-start-2 text-[12px] text-slate">
+              {plural(s.count, 'deal')}
+            </span>
           </div>
         ))}
       </div>

@@ -7,10 +7,16 @@ const money = (n: number) => `$${n.toLocaleString('en-US')}`
 
 const column = (page: Page, stage: string) => page.getByTestId(`column-${stage}`)
 const cards = (page: Page, stage: string) => column(page, stage).getByTestId('deal-card')
-const card = (page: Page, deal: Deal) => page.locator(`[data-testid="deal-card"][data-deal-id="${deal.id}"]`)
+const card = (page: Page, deal: Deal) =>
+  page.locator(`[data-testid="deal-card"][data-deal-id="${deal.id}"]`)
 
 /** Drag with real mouse steps: dnd-kit starts a drag only after the pointer moves. */
-async function drag(page: Page, source: Locator, target: Locator, where: 'top' | 'middle' | 'bottom' = 'middle') {
+async function drag(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  where: 'top' | 'middle' | 'bottom' = 'middle',
+) {
   await source.scrollIntoViewIfNeeded()
   const from = (await source.boundingBox())!
   const to = (await target.boundingBox())!
@@ -19,14 +25,17 @@ async function drag(page: Page, source: Locator, target: Locator, where: 'top' |
   await page.mouse.move(startX, startY)
   await page.mouse.down()
   await page.mouse.move(startX + 4, startY + 8, { steps: 4 })
-  const y = where === 'top' ? to.y + 6 : where === 'bottom' ? to.y + to.height - 6 : to.y + to.height / 2
+  const y =
+    where === 'top' ? to.y + 6 : where === 'bottom' ? to.y + to.height - 6 : to.y + to.height / 2
   await page.mouse.move(to.x + to.width / 2, y, { steps: 18 })
   await page.mouse.move(to.x + to.width / 2, y + 1, { steps: 2 })
   await page.mouse.up()
 }
 
 async function cardIds(page: Page, stage: string) {
-  return cards(page, stage).evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute('data-deal-id'))))
+  return cards(page, stage).evaluateAll((nodes) =>
+    nodes.map((n) => Number(n.getAttribute('data-deal-id'))),
+  )
 }
 
 function byPosition(deals: Deal[], stage: string) {
@@ -34,14 +43,18 @@ function byPosition(deals: Deal[], stage: string) {
 }
 
 function openTotals(deals: Deal[]) {
-  const open = deals.filter((d) => ['new', 'qualified', 'proposal', 'negotiation'].includes(d.stage))
+  const open = deals.filter((d) =>
+    ['new', 'qualified', 'proposal', 'negotiation'].includes(d.stage),
+  )
   return {
     value: open.reduce((s, d) => s + d.value, 0),
     expected: Math.floor((open.reduce((s, d) => s + d.value * d.probability, 0) + 50) / 100),
   }
 }
 
-test('six columns in order with their cards, late chips and totals (P1, P2, P5, P6)', async ({ page }) => {
+test('six columns in order with their cards, late chips and totals (P1, P2, P5, P6)', async ({
+  page,
+}) => {
   const deals = await api<Deal[]>(page, '/deals')
   await page.goto('/pipeline')
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(STAGES)
@@ -65,7 +78,9 @@ test('six columns in order with their cards, late chips and totals (P1, P2, P5, 
   await expect(card(page, withContact)).toContainText(`${withContact.probability}%`)
 })
 
-test('drag a card to another column: stage, probability, totals and a timeline entry (P3, P4, P5)', async ({ page }) => {
+test('drag a card to another column: stage, probability, totals and a timeline entry (P3, P4, P5)', async ({
+  page,
+}) => {
   const deals = await api<Deal[]>(page, '/deals')
   const deal = byPosition(deals, 'new')[0]
   const qualifiedCount = byPosition(deals, 'qualified').length
@@ -80,15 +95,27 @@ test('drag a card to another column: stage, probability, totals and a timeline e
     await route.continue()
   })
 
-  await drag(page, card(page, deal), column(page, 'qualified').getByTestId('cards-qualified'), 'top')
+  await drag(
+    page,
+    card(page, deal),
+    column(page, 'qualified').getByTestId('cards-qualified'),
+    'top',
+  )
   await expect(cards(page, 'qualified')).toHaveCount(qualifiedCount + 1)
   await expect(card(page, deal)).toContainText('25%')
-  const expected = before.expected - Math.floor((deal.value * 10 + 50) / 100) + Math.floor((deal.value * 25 + 50) / 100)
+  const expected =
+    before.expected -
+    Math.floor((deal.value * 10 + 50) / 100) +
+    Math.floor((deal.value * 25 + 50) / 100)
   // Within a cent of rounding: the board works out the sum, not each card.
   await expect(page.getByTestId('board-value')).toHaveText(money(before.value))
-  const shown = Number((await page.getByTestId('board-expected').textContent())!.replace(/[$,]/g, ''))
+  const shown = Number(
+    (await page.getByTestId('board-expected').textContent())!.replace(/[$,]/g, ''),
+  )
   expect(Math.abs(shown - expected)).toBeLessThanOrEqual(1)
-  await expect(column(page, 'new').getByTestId('column-count')).toHaveText(String(byPosition(deals, 'new').length - 1))
+  await expect(column(page, 'new').getByTestId('column-count')).toHaveText(
+    String(byPosition(deals, 'new').length - 1),
+  )
   release()
   await expect(page.getByText('Deal moved to Qualified')).toBeVisible()
 
@@ -98,20 +125,28 @@ test('drag a card to another column: stage, probability, totals and a timeline e
   await expect(page.getByRole('row').filter({ hasText: deal.name })).toContainText('Qualified')
   await expect(page.getByRole('row').filter({ hasText: deal.name })).toContainText('25%')
   await page.goto(`/deals/${deal.id}`)
-  await expect(page.getByTestId('timeline-entry').first()).toContainText('Moved from New to Qualified')
+  await expect(page.getByTestId('timeline-entry').first()).toContainText(
+    'Moved from New to Qualified',
+  )
 })
 
-test('drag within a column and across, and the order holds after a refresh (P3)', async ({ page }) => {
+test('drag within a column and across, and the order holds after a refresh (P3)', async ({
+  page,
+}) => {
   const deals = await api<Deal[]>(page, '/deals')
   const proposal = byPosition(deals, 'proposal')
   await page.goto('/pipeline')
 
   // Within the column: the first card down onto the third. It stays where it was dropped.
   await drag(page, card(page, proposal[0]), card(page, proposal[2]), 'bottom')
-  await expect.poll(async () => (await cardIds(page, 'proposal')).indexOf(proposal[0].id)).toBeGreaterThanOrEqual(2)
+  await expect
+    .poll(async () => (await cardIds(page, 'proposal')).indexOf(proposal[0].id))
+    .toBeGreaterThanOrEqual(2)
   const within = await cardIds(page, 'proposal')
   expect([...within].sort()).toEqual(proposal.map((d) => d.id).sort())
-  await expect.poll(async () => byPosition(await api<Deal[]>(page, '/deals'), 'proposal').map((d) => d.id)).toEqual(within)
+  await expect
+    .poll(async () => byPosition(await api<Deal[]>(page, '/deals'), 'proposal').map((d) => d.id))
+    .toEqual(within)
 
   // Across: the last Negotiation card into the middle of Proposal.
   const negotiation = byPosition(deals, 'negotiation')
@@ -119,19 +154,31 @@ test('drag within a column and across, and the order holds after a refresh (P3)'
   await drag(page, card(page, moving), card(page, proposal[3]), 'top')
   await expect.poll(async () => (await cardIds(page, 'proposal')).includes(moving.id)).toBe(true)
   const shown = await cardIds(page, 'proposal')
-  await expect.poll(async () => byPosition(await api<Deal[]>(page, '/deals'), 'proposal').map((d) => d.id)).toEqual(shown)
+  await expect
+    .poll(async () => byPosition(await api<Deal[]>(page, '/deals'), 'proposal').map((d) => d.id))
+    .toEqual(shown)
 
   await page.reload()
   await expect.poll(() => cardIds(page, 'proposal')).toEqual(shown)
   expect(await cardIds(page, 'negotiation')).toEqual(negotiation.slice(0, -1).map((d) => d.id))
 })
 
-test('drag to Won: closed today, out of the totals, and the main contact becomes a customer (R2, R3, P6)', async ({ page }) => {
+test('drag to Won: closed today, out of the totals, and the main contact becomes a customer (R2, R3, P6)', async ({
+  page,
+}) => {
   const deals = await api<Deal[]>(page, '/deals')
   const contacts = await api<Contact[]>(page, '/contacts')
   const status = new Map(contacts.map((c) => [c.id, c.status]))
-  const deal = deals.find((d) => d.stage === 'negotiation' && d.contact_id && status.get(d.contact_id) !== 'customer')
-    ?? deals.find((d) => ['proposal', 'qualified', 'new'].includes(d.stage) && d.contact_id && status.get(d.contact_id) !== 'customer')!
+  const deal =
+    deals.find(
+      (d) => d.stage === 'negotiation' && d.contact_id && status.get(d.contact_id) !== 'customer',
+    ) ??
+    deals.find(
+      (d) =>
+        ['proposal', 'qualified', 'new'].includes(d.stage) &&
+        d.contact_id &&
+        status.get(d.contact_id) !== 'customer',
+    )!
   const before = openTotals(deals)
   const wonCount = byPosition(deals, 'won').length
 
@@ -148,7 +195,9 @@ test('drag to Won: closed today, out of the totals, and the main contact becomes
   await expect(page.getByRole('main').getByText('Jun 15, 2026', { exact: true })).toBeVisible()
   await page.goto(`/contacts/${deal.contact_id}`)
   await expect(page.getByRole('main').getByText('Customer').first()).toBeVisible()
-  await expect(page.getByTestId('timeline-entry').filter({ hasText: 'Became a customer' })).toBeVisible()
+  await expect(
+    page.getByTestId('timeline-entry').filter({ hasText: 'Became a customer' }),
+  ).toBeVisible()
 })
 
 test('add a deal in a column: it starts at that stage, at the top (P7, R8)', async ({ page }) => {
@@ -175,33 +224,52 @@ test('clicking a card opens the deal (P8)', async ({ page }) => {
   await expect(page).toHaveURL(`/deals/${deal.id}`)
 })
 
-test('at 1440px the board shows all six columns without scrolling sideways (P9)', async ({ page }) => {
+test('at 1440px the board shows all six columns without scrolling sideways (P9)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/pipeline')
   const board = page.getByTestId('board')
   await expect(board).toBeVisible()
-  const sideways = await board.evaluate((node) => node.parentElement!.scrollWidth > node.parentElement!.clientWidth)
+  const sideways = await board.evaluate(
+    (node) => node.parentElement!.scrollWidth > node.parentElement!.clientWidth,
+  )
   expect(sideways).toBe(false)
   for (const stage of ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']) {
     await expect(column(page, stage)).toBeInViewport()
   }
   // The Won column holds more cards than fit, and scrolls on its own.
-  const scrolls = await page.getByTestId('cards-won').evaluate((node) => node.scrollHeight > node.clientHeight)
+  const scrolls = await page
+    .getByTestId('cards-won')
+    .evaluate((node) => node.scrollHeight > node.clientHeight)
   expect(scrolls).toBe(true)
 })
 
 test.describe('a refused move', () => {
-  test.use({ allowedConsole: [/Failed to load resource: the server responded with a status of 500/] })
+  test.use({
+    allowedConsole: [/Failed to load resource: the server responded with a status of 500/],
+  })
 
   test('puts the card back and says the move was not saved (P4)', async ({ page }) => {
     const deals = await api<Deal[]>(page, '/deals')
     const deal = byPosition(deals, 'new')[0]
     await page.route('**/api/deals/*/move', (route) =>
-      route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Server error"}' }),
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: '{"detail":"Server error"}',
+      }),
     )
     await page.goto('/pipeline')
-    await drag(page, card(page, deal), column(page, 'negotiation').getByTestId('cards-negotiation'), 'top')
-    await expect(page.getByText("The move wasn't saved. The card is back where it was.")).toBeVisible()
+    await drag(
+      page,
+      card(page, deal),
+      column(page, 'negotiation').getByTestId('cards-negotiation'),
+      'top',
+    )
+    await expect(
+      page.getByText("The move wasn't saved. The card is back where it was."),
+    ).toBeVisible()
     await expect.poll(() => cardIds(page, 'new')).toEqual(byPosition(deals, 'new').map((d) => d.id))
     await expect(card(page, deal)).toContainText('10%')
   })

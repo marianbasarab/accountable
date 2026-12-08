@@ -2,7 +2,13 @@ from backend.tests.conftest import api_contact, api_deal, api_org
 
 
 def test_add_get_list_and_edit(client):
-    created = api_org(client, "Acme Corp", website="https://acme.example", industry="Retail", notes="Big")
+    created = api_org(
+        client,
+        "Acme Corp",
+        website="https://acme.example",
+        industry="Retail",
+        notes="Big",
+    )
     assert created["name"] == "Acme Corp"
     assert created["contact_count"] == 0
 
@@ -13,7 +19,10 @@ def test_add_get_list_and_edit(client):
     names = [row["name"] for row in client.get("/api/organizations").json()]
     assert names == ["Acme Corp"]
 
-    edited = client.patch(f"/api/organizations/{created['id']}", json={"industry": "Software", "notes": ""})
+    edited = client.patch(
+        f"/api/organizations/{created['id']}",
+        json={"industry": "Software", "notes": ""},
+    )
     assert edited.status_code == 200
     assert edited.json()["industry"] == "Software"
     assert edited.json()["notes"] is None
@@ -24,11 +33,20 @@ def test_name_is_required(client):
     response = client.post("/api/organizations", json={"name": "  "})
     assert response.status_code == 422
     assert response.json()["detail"] == "Name is required"
-    assert client.post("/api/organizations", json={}).json()["detail"] == "Name is required"
+    assert (
+        client.post("/api/organizations", json={}).json()["detail"]
+        == "Name is required"
+    )
 
     org = api_org(client)
-    assert client.patch(f"/api/organizations/{org['id']}", json={"name": None}).status_code == 422
-    assert client.patch(f"/api/organizations/{org['id']}", json={"name": ""}).status_code == 422
+    assert (
+        client.patch(f"/api/organizations/{org['id']}", json={"name": None}).status_code
+        == 422
+    )
+    assert (
+        client.patch(f"/api/organizations/{org['id']}", json={"name": ""}).status_code
+        == 422
+    )
 
 
 def test_list_counts_contacts_open_deals_and_open_pipeline(client):

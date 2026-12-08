@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { describe, expect, test, vi } from 'vitest'
 import { renderWithApp } from '../test/render'
@@ -88,7 +89,10 @@ describe('DataTable', () => {
     const heading = screen.getByRole('button', { name: 'Name' })
     await user.click(heading)
     expect(names()).toEqual(['adam', 'Bea', 'Cy'])
-    expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveAttribute('aria-sort', 'ascending')
+    expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
     expect(screen.getByTestId('sort-asc')).toBeInTheDocument()
     await user.click(heading)
     expect(names()).toEqual(['Cy', 'Bea', 'adam'])
@@ -131,6 +135,119 @@ describe('DataTable', () => {
 test('T7: the no-match line names the search and the filter', () => {
   expect(noMatchLine('contacts', 'smith')).toBe('No contacts match "smith".')
   expect(noMatchLine('contacts', '', 'Customers')).toBe('No contacts match the Customers filter.')
-  expect(noMatchLine('contacts', 'smith', 'Customers')).toBe('No contacts match "smith" in Customers.')
+  expect(noMatchLine('contacts', 'smith', 'Customers')).toBe(
+    'No contacts match "smith" in Customers.',
+  )
   expect(noMatchLine('contacts', '')).toBe('No contacts yet.')
+})
+
+describe('DataTable as rows change', () => {
+  type Props = { rows: Row[]; filterKey?: string; filterName?: string; focusId?: number | null }
+
+  /** The table inside a page whose rows and filter can be changed from buttons. */
+  function Harness({ start }: { start: Props }) {
+    const [props, setProps] = useState<Props>(start)
+    return (
+      <>
+        <button type="button" onClick={() => setProps({ ...props, rows: props.rows.slice(0, 30) })}>
+          Remove rows
+        </button>
+        <button type="button" onClick={() => setProps({ ...props, rows: [] })}>
+          Remove all
+        </button>
+        <button
+          type="button"
+          onClick={() => setProps({ ...props, filterKey: 'customer', filterName: 'Customers' })}
+        >
+          Customers only
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            setProps({
+              ...props,
+              rows: [...props.rows, { id: 99, name: 'Person 55a', city: 'Austin', value: 1 }],
+              focusId: 99,
+            })
+          }
+        >
+          Add Person 55a
+        </button>
+        <DataTable
+          title="People"
+          noun={{ singular: 'person', plural: 'people' }}
+          columns={columns}
+          hrefFor={(row) => `/people/${row.id}`}
+          onAdd={() => {}}
+          onEdit={() => {}}
+          onDelete={() => {}}
+          {...props}
+        />
+      </>
+    )
+  }
+
+  test('Previous goes back a page', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Previous' }))
+    expect(screen.getByText('1 to 25 of 60')).toBeInTheDocument()
+  })
+
+  test('T8: a new record goes to its place in the sort, and the table shows its page', async () => {
+    const { user } = renderWithApp(<Harness start={{ rows: sixty }} />)
+    await user.click(screen.getByRole('button', { name: 'Name' }))
+    await user.click(screen.getByRole('button', { name: 'Add Person 55a' }))
+    expect(screen.getByText('51 to 61 of 61')).toBeInTheDocument()
+    expect(names().slice(4, 6)).toEqual(['Person 55', 'Person 55a'])
+  })
+
+  test('T8: a filter change goes back to the first page', async () => {
+    const { user } = renderWithApp(<Harness start={{ rows: sixty }} />)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Customers only' }))
+    expect(screen.getByText('1 to 25 of 60')).toBeInTheDocument()
+  })
+
+  test('stays on a page that exists when rows go away', async () => {
+    const { user } = renderWithApp(<Harness start={{ rows: sixty }} />)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Remove rows' }))
+    expect(screen.getByText('26 to 30 of 30')).toBeInTheDocument()
+  })
+
+  test('T7: an empty table says so, naming the filter in use', async () => {
+    const { user } = renderWithApp(<Harness start={{ rows: sixty }} />)
+    await user.click(screen.getByRole('button', { name: 'Customers only' }))
+    await user.click(screen.getByRole('button', { name: 'Remove all' }))
+    expect(screen.getByText('No people match the Customers filter.')).toBeInTheDocument()
+    expect(screen.getByText('0 people')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  })
+})
+
+test('T4: Edit and Delete act on their own row, without opening it', async () => {
+  const onEdit = vi.fn()
+  const onDelete = vi.fn()
+  const rows = [{ id: 1, name: 'Bea', city: 'X', value: 2 }, { id: 2, city: 'Y', value: 3 } as Row]
+  const { user } = renderWithApp(
+    <DataTable
+      title="People"
+      noun={{ singular: 'person', plural: 'people' }}
+      rows={rows}
+      columns={columns}
+      hrefFor={(row) => `/people/${row.id}`}
+      onAdd={() => {}}
+      onEdit={onEdit}
+      onDelete={onDelete}
+    />,
+    { path: '/people' },
+  )
+  await user.click(screen.getByRole('button', { name: 'Edit Bea' }))
+  expect(onEdit).toHaveBeenCalledWith(rows[0])
+  await user.click(screen.getByRole('button', { name: 'Delete #2' }))
+  expect(onDelete).toHaveBeenCalledWith(rows[1])
+  expect(screen.getByTestId('location')).toHaveTextContent('/people')
+  expect(screen.getByTestId('location')).not.toHaveTextContent('/people/')
 })

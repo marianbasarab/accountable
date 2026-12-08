@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import type { Contact, ContactCreate, Organization } from '../../api/client'
@@ -15,7 +15,10 @@ const schema = z.object({
   email: z
     .string()
     .trim()
-    .refine((value) => value === '' || email.safeParse(value).success, 'Enter a valid email address, such as jane@example.com'),
+    .refine(
+      (value) => value === '' || email.safeParse(value).success,
+      'Enter a valid email address, such as jane@example.com',
+    ),
   phone: z.string().trim(),
   job_title: z.string().trim(),
   organization_id: z.number().nullable(),
@@ -34,9 +37,15 @@ type ContactFormProps = {
 }
 
 /** C3: Name (required), Email (checked if given), Phone, Job title, Organization (optional), Status (Lead by default). */
-export function ContactForm({ contact, organizations, organizationId = null, onSubmit, onCancel }: ContactFormProps) {
+export function ContactForm({
+  contact,
+  organizations,
+  organizationId = null,
+  onSubmit,
+  onCancel,
+}: ContactFormProps) {
   const [serverError, setServerError] = useState<string | null>(null)
-  const { register, handleSubmit, control, formState } = useForm<Values>({
+  const { register, handleSubmit, control, formState, setFocus } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: contact?.name ?? '',
@@ -47,6 +56,8 @@ export function ContactForm({ contact, organizations, organizationId = null, onS
       status: contact?.status ?? 'lead',
     },
   })
+  // The first field to fill takes focus when the form opens, also once its dialog has loaded.
+  useEffect(() => setFocus('name'), [setFocus])
   const { errors, isSubmitting } = formState
 
   const submit = handleSubmit(async (values) => {
@@ -69,7 +80,7 @@ export function ContactForm({ contact, organizations, organizationId = null, onS
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <FormError message={serverError} />
       <Field label="Name" error={errors.name?.message}>
-        {(props) => <TextInput {...props} {...register('name')} autoFocus />}
+        {(props) => <TextInput {...props} {...register('name')} />}
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Email" optional error={errors.email?.message}>

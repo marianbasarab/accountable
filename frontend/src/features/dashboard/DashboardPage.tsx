@@ -17,7 +17,10 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" accent={data ? format(toDate(data.today), 'EEEE, MMMM d, yyyy') : undefined} />
+      <PageHeader
+        title="Dashboard"
+        accent={data ? format(toDate(data.today), 'EEEE, MMMM d, yyyy') : undefined}
+      />
       {dashboard.isError ? (
         <ErrorPanel what="the dashboard" onRetry={() => dashboard.refetch()} />
       ) : !data ? (
@@ -40,7 +43,11 @@ export function DashboardPage() {
         <div className="grid grid-cols-12 gap-6">
           <RevenuePanel data={data} />
           <div className="col-span-12 lg:col-span-5 lg:row-span-2">
-            <FollowUps followUps={data.follow_ups} today={data.today} onDone={(a) => markDone.mutateAsync(a.id)} />
+            <FollowUps
+              followUps={data.follow_ups}
+              today={data.today}
+              onDone={(a) => markDone.mutateAsync(a.id)}
+            />
           </div>
           <DealsWonChart data={data} />
           <PipelineBar data={data} />

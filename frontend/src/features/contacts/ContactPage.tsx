@@ -1,14 +1,21 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { isNotFound } from '../../api/client'
+import { isNotFound, type ContactDetail } from '../../api/client'
 import { Button } from '../../components/Button'
 import { Chip } from '../../components/Chip'
 import { ConfirmDelete } from '../../components/ConfirmDelete'
 import { Modal } from '../../components/Modal'
 import { Panel } from '../../components/Panel'
-import { DetailList, Muted, RecordColumns, RecordHeader, RecordLink, RecordSkeleton } from '../../components/Record'
+import {
+  DetailList,
+  Muted,
+  RecordColumns,
+  RecordHeader,
+  RecordLink,
+  RecordSkeleton,
+} from '../../components/Record'
 import { ErrorPanel, NotFound, PanelSkeleton } from '../../components/States'
 import { Timeline } from '../../components/Timeline'
 import { plural } from '../../lib/format'
@@ -16,7 +23,13 @@ import { useActivityActions } from '../activities/ActivityDialog'
 import { useDealDialog } from '../deals/DealDialog'
 import { DealList } from '../deals/DealList'
 import { useOrganizations } from '../organizations/api'
-import { contactDeletePreview, useContact, useContactTimeline, useDeleteContact, useSaveContact } from './api'
+import {
+  contactDeletePreview,
+  useContact,
+  useContactTimeline,
+  useDeleteContact,
+  useSaveContact,
+} from './api'
 import { ContactForm } from './ContactForm'
 
 export function ContactPage() {
@@ -43,56 +56,25 @@ export function ContactPage() {
         kind="Contact"
         name={person.name}
         chips={<Chip status={person.status} />}
-        subtitle={
-          <>
-            {person.job_title && <span>{person.job_title}</span>}
-            {person.job_title && <span aria-hidden="true" className="mx-1.5">·</span>}
-            {person.organization_id ? (
-              <RecordLink to={`/organizations/${person.organization_id}`}>{person.organization_name}</RecordLink>
-            ) : (
-              <span>No organization</span>
-            )}
-          </>
-        }
+        subtitle={<ContactSubtitle person={person} />}
         onEdit={() => setEditing(true)}
         onDelete={() => setDeleting(true)}
       />
       <RecordColumns
         left={
           <>
-            <Panel title="Details">
-              <DetailList
-                items={[
-                  {
-                    label: 'Email',
-                    value: person.email ? (
-                      <a href={`mailto:${person.email}`} className="text-cerulean-ink hover:underline">
-                        {person.email}
-                      </a>
-                    ) : (
-                      <Muted>Not set</Muted>
-                    ),
-                  },
-                  { label: 'Phone', value: person.phone ? <span className="num">{person.phone}</span> : <Muted>Not set</Muted> },
-                  { label: 'Job title', value: person.job_title ?? <Muted>Not set</Muted> },
-                  {
-                    label: 'Organization',
-                    value: person.organization_id ? (
-                      <RecordLink to={`/organizations/${person.organization_id}`}>{person.organization_name}</RecordLink>
-                    ) : (
-                      <Muted>No organization</Muted>
-                    ),
-                  },
-                  { label: 'Status', value: <Chip status={person.status} /> },
-                ]}
-              />
-            </Panel>
+            <ContactDetails person={person} />
             <Panel
               title="Deals"
               subtitle={`Main contact on ${plural(person.deals.length, 'deal')}`}
               actions={
                 person.organization_id ? (
-                  <Button size="sm" onClick={() => openDealForm({ organizationId: person.organization_id!, contactId: id })}>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      openDealForm({ organizationId: person.organization_id!, contactId: id })
+                    }
+                  >
                     <Plus size={14} aria-hidden="true" />
                     Add deal
                   </Button>
@@ -159,5 +141,62 @@ export function ContactPage() {
         }}
       />
     </>
+  )
+}
+
+function ContactSubtitle({ person }: { person: ContactDetail }) {
+  return (
+    <>
+      {person.job_title && (
+        <>
+          <span>{person.job_title}</span>
+          <span aria-hidden="true" className="mx-1.5">
+            ·
+          </span>
+        </>
+      )}
+      <OrganizationLink person={person} empty={<span>No organization</span>} />
+    </>
+  )
+}
+
+function ContactDetails({ person }: { person: ContactDetail }) {
+  const notSet = <Muted>Not set</Muted>
+  return (
+    <Panel title="Details">
+      <DetailList
+        items={[
+          {
+            label: 'Email',
+            value: person.email ? (
+              <a href={`mailto:${person.email}`} className="text-cerulean-ink hover:underline">
+                {person.email}
+              </a>
+            ) : (
+              notSet
+            ),
+          },
+          {
+            label: 'Phone',
+            value: person.phone ? <span className="num">{person.phone}</span> : notSet,
+          },
+          { label: 'Job title', value: person.job_title ?? notSet },
+          {
+            label: 'Organization',
+            value: <OrganizationLink person={person} empty={<Muted>No organization</Muted>} />,
+          },
+          { label: 'Status', value: <Chip status={person.status} /> },
+        ]}
+      />
+    </Panel>
+  )
+}
+
+function OrganizationLink({ person, empty }: { person: ContactDetail; empty: ReactNode }) {
+  if (!person.organization_id) return empty
+  return (
+    <RecordLink to={`/organizations/${person.organization_id}`}>
+      {person.organization_name}
+    </RecordLink>
   )
 }

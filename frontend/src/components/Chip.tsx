@@ -6,12 +6,17 @@ type ChipProps =
   | { status: ContactStatus; stage?: never; late?: never; children?: never }
   | { late: true; stage?: never; status?: never; children?: string }
 
-const base = 'inline-flex h-5 shrink-0 items-center rounded-[6px] px-[7px] text-[11px] font-semibold whitespace-nowrap'
+const base =
+  'inline-flex h-5 shrink-0 items-center rounded-[6px] px-[7px] text-[11px] font-semibold whitespace-nowrap'
 
 /** A tinted chip with dark text, for a stage, a status or "Late". */
 export function Chip(props: ChipProps) {
   if ('late' in props && props.late) {
-    return <span className={`${base} bg-raspberry-tint text-raspberry-ink`}>{props.children ?? 'Late'}</span>
+    return (
+      <span className={`${base} bg-raspberry-tint text-raspberry-ink`}>
+        {props.children ?? 'Late'}
+      </span>
+    )
   }
   const info = props.stage ? stageInfo(props.stage) : statusInfo(props.status!)
   return (

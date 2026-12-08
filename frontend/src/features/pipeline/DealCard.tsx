@@ -1,21 +1,30 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { CalendarDays, User } from 'lucide-react'
-import type { MouseEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import type { Deal } from '../../api/client'
 import { Chip } from '../../components/Chip'
 import { formatDate, formatMoney, formatPercent } from '../../lib/format'
 import { isOpen, stageInfo } from '../../lib/stages'
 
-/** A card's contents (P2): name, organization, value, probability, close date and main contact. */
-export function DealCardBody({ deal }: { deal: Deal }) {
+// Stretches the name link over its whole card, keeping the card's grab cursor.
+const coverCard = 'after:absolute after:inset-0 after:cursor-grab active:after:cursor-grabbing'
+
+/** A card's contents (P2): name, organization, value, probability, close date and main contact.
+ * With `linkCoversCard`, a click anywhere on the card follows the name's link. */
+export function DealCardBody({
+  deal,
+  linkCoversCard = false,
+}: {
+  deal: Deal
+  linkCoversCard?: boolean
+}) {
   const open = isOpen(deal.stage)
   return (
     <>
       <Link
         to={`/deals/${deal.id}`}
-        className="text-[13.5px] leading-[1.3] font-semibold hover:underline"
+        className={`text-[13.5px] leading-[1.3] font-semibold hover:underline ${linkCoversCard ? coverCard : ''}`}
         draggable={false}
       >
         {deal.name}
@@ -59,19 +68,28 @@ export function DealCardBody({ deal }: { deal: Deal }) {
 
 const cardClass = 'flex flex-col gap-1.5 rounded-card bg-white p-3 text-left'
 
-/** A sortable card. Clicking it, without dragging, opens the deal (P8). */
+/** A sortable card. Its name's link covers the card, so clicking it without dragging opens the deal
+ * (P8); with the keyboard, Tab reaches that link and Space or Enter on the card picks it up. */
 export function DealCard({ deal }: { deal: Deal }) {
-  const navigate = useNavigate()
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id })
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: deal.id })
 
-  const open = (event: MouseEvent) => {
-    if ((event.target as HTMLElement).closest('a')) return
-    navigate(`/deals/${deal.id}`)
+  // The card is also the drag's activator, so Enter on the link inside opens the deal, not a drag.
+  const setCardRef = (node: HTMLElement | null) => {
+    setNodeRef(node)
+    setActivatorNodeRef(node)
   }
 
   return (
     <div
-      ref={setNodeRef}
+      ref={setCardRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...attributes}
       {...listeners}
@@ -79,12 +97,11 @@ export function DealCard({ deal }: { deal: Deal }) {
       aria-roledescription="deal card"
       data-testid="deal-card"
       data-deal-id={deal.id}
-      onClick={open}
-      className={`${cardClass} shrink-0 cursor-grab shadow-card outline-none focus-visible:outline-2 focus-visible:outline-cerulean active:cursor-grabbing ${
+      className={`${cardClass} relative shrink-0 cursor-grab shadow-card outline-none focus-visible:outline-2 focus-visible:outline-cerulean active:cursor-grabbing ${
         isDragging ? 'opacity-0' : ''
       }`}
     >
-      <DealCardBody deal={deal} />
+      <DealCardBody deal={deal} linkCoversCard />
     </div>
   )
 }

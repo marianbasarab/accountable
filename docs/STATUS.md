@@ -29,11 +29,20 @@
 
 Done. `docs/spec.md` now describes the whole product as it stands today, with the problem statement, users and constraints brought in from the MVP intent, and the six review fixes written into its requirements (G8, T7, DL2, P4, A4, R2, decision 10). Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. AGENTS.md says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. AGENTS.md points to `docs/STANDARDS.md`, and the review checks every change against it. No code changed.
 
+## Checks
+
+Done. `npm run check` runs Prettier and ESLint (recommended TypeScript, React Hooks and jsx-a11y rules, complexity 15, no warnings allowed) on the frontend and `e2e/`, ruff format and ruff check (ruff's default rules plus C901 at 15) on the backend, tsc, ty, gitleaks over the working tree and the git history (`.gitleaks.toml` allows the git-ignored `.env`, installed packages and build output; checked with a planted token), then pytest and Vitest each with at least 80% coverage, then Playwright. It runs every check even after one fails and ends with a pass/fail list. `npm run check:quick` skips Playwright; `npm run format` fixes the formatting. ESLint is on 9 because eslint-plugin-jsx-a11y doesn't support ESLint 10 yet. The unused oxlint config was removed.
+
+No rule was weakened. To pass: the whole frontend was formatted; FastAPI dependencies use `Annotated` (B008); `seed.py`'s `build` was split into small typed functions with the sample data proved byte-for-byte unchanged; inserts read their id with `RETURNING`; ConfirmDelete and DataTable no longer set state in effects; Money's tooltip trigger is a button; RecordPicker's combobox has `aria-controls`; the forms focus their first field with react-hook-form's `setFocus` instead of `autoFocus`; ContactPage was split up; a pipeline card opens its deal through the name's link stretched over the card, so dragging with the keyboard still works. Vitest coverage went from 34% to 99% (265 tests, with a shared `mockApi` fetch stub in `frontend/src/test/api.ts`); pytest is at 97%. `npm run check`: all 11 checks pass, with 108 pytest, 265 Vitest and 34 Playwright tests.
+
+Small things found while testing, not fixed: a record page opened with a non-numeric id (such as `/deals/abc`) asks the API for `/deals/NaN` before showing "Page not found"; the two sample-record builder files in `frontend/src/test/` (`records-people.ts`, `records-deals.ts`) overlap and could be merged.
+
 ## Running it
 
 Needs Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome (for the end-to-end tests).
 
 - `npm run dev`: installs whatever is missing, then starts the backend on port 8000 and the app on port 5173. Open the address Vite prints. The data lives in `data/accountable.db`; an empty database gets the sample data on start.
+- `npm run check`: every check (formatting, lint, complexity, types, secrets, tests with coverage) with a pass/fail list at the end; `check:quick` skips the end-to-end tests and `npm run format` fixes the formatting. Needs gitleaks (`brew install gitleaks`).
 - `npm test`: pytest, then Vitest, then the Playwright tests in Chrome. It stops at the first suite that fails and exits non-zero, and a leftover `test.only` fails the run (checked by adding a failing test to each suite in turn). The Playwright tests run their own backend (port 8100, `e2e/.data/e2e.db`, today fixed to 2026-06-15) and app (port 5174), so they never touch your data and can run while the app is open. `npm run test:api`, `test:web` and `test:e2e` run one part.
 - `npm run seed`: replaces everything in `data/accountable.db` with fresh sample data dated around today. Stop `npm run dev` first or refresh the browser after.
 - `npm run api:types`: after changing the API, regenerates `frontend/src/api/openapi.json` and its TypeScript types. A pytest fails if they're out of date.

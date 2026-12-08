@@ -1,15 +1,36 @@
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceDot,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import type { Dashboard } from '../../api/client'
 import { formatMoney, formatMoneyShort, formatPercent, plural } from '../../lib/format'
 import { AXIS_TICK, ChartTooltip, GRID_STROKE, monthLabel, niceTicks } from './chartParts'
 
-function Mini({ label, value, note, testId }: { label: string; value: string; note?: string; testId: string }) {
+function Mini({
+  label,
+  value,
+  note,
+  testId,
+}: {
+  label: string
+  value: string
+  note?: string
+  testId: string
+}) {
   return (
     <div className="rounded-card bg-well px-3.5 py-3">
       <p className="text-[12px] font-medium text-slate">{label}</p>
       <p className="num text-[20px] font-semibold tracking-[-0.02em]" data-testid={testId}>
         {value}
-        {note && <span className="ml-2 text-[12px] font-medium tracking-normal text-slate">{note}</span>}
+        {note && (
+          <span className="ml-2 text-[12px] font-medium tracking-normal text-slate">{note}</span>
+        )}
       </p>
     </div>
   )
@@ -36,10 +57,16 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
   const ticks = niceTicks(peak?.won_value ?? 0)
 
   return (
-    <section className="panel col-span-12 grid grid-cols-[300px_1fr] gap-7 px-7 py-[26px]" aria-label="Revenue won">
+    <section
+      className="panel col-span-12 grid grid-cols-[300px_1fr] gap-7 px-7 py-[26px]"
+      aria-label="Revenue won"
+    >
       <div>
         <p className="text-[13px] font-semibold text-slate">Revenue won, last 12 months</p>
-        <p className="num mt-1.5 mb-1 text-[48px] leading-[1.1] font-semibold tracking-[-0.04em]" data-testid="won-value">
+        <p
+          className="num mt-1.5 mb-1 text-[48px] leading-[1.1] font-semibold tracking-[-0.04em]"
+          data-testid="won-value"
+        >
           {formatMoney(figures.won_value)}
         </p>
         <p className="text-[13px] font-semibold text-sea-green-ink" data-testid="won-count">
@@ -52,7 +79,11 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
             note={plural(figures.open_deal_count, 'deal')}
             testId="open-pipeline"
           />
-          <Mini label="Expected revenue" value={formatMoney(figures.expected_revenue)} testId="expected-revenue" />
+          <Mini
+            label="Expected revenue"
+            value={formatMoney(figures.expected_revenue)}
+            testId="expected-revenue"
+          />
           <Mini
             label="Win rate"
             value={figures.win_rate == null ? 'No closed deals' : formatPercent(figures.win_rate)}
@@ -62,7 +93,12 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
         </div>
       </div>
       <div className="min-w-0" data-testid="revenue-chart">
-        <ComposedChart responsive style={{ width: '100%', height: 330 }} data={points} margin={{ top: 24, right: 12, bottom: 0, left: 0 }}>
+        <ComposedChart
+          responsive
+          style={{ width: '100%', height: 330 }}
+          data={points}
+          margin={{ top: 24, right: 12, bottom: 0, left: 0 }}
+        >
           <defs>
             <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#06D6A0" stopOpacity={0.22} />
@@ -70,7 +106,14 @@ export function RevenuePanel({ data }: { data: Dashboard }) {
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke={GRID_STROKE} />
-          <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={8} interval={0} />
+          <XAxis
+            dataKey="label"
+            tick={AXIS_TICK}
+            axisLine={false}
+            tickLine={false}
+            dy={8}
+            interval={0}
+          />
           <YAxis
             tick={AXIS_TICK}
             axisLine={false}

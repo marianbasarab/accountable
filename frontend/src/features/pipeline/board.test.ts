@@ -45,9 +45,22 @@ describe('reorder (R7)', () => {
 })
 
 test('grouping by stage, in position order', () => {
-  const deals = [deal('new', 2), deal('qualified', 0), deal('new', 0), deal('new', 1), deal('won', 0)]
+  const deals = [
+    deal('new', 2),
+    deal('qualified', 0),
+    deal('new', 0),
+    deal('new', 1),
+    deal('won', 0),
+  ]
   const columns = groupByStage(deals)
-  expect(Object.keys(columns)).toEqual(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'])
+  expect(Object.keys(columns)).toEqual([
+    'new',
+    'qualified',
+    'proposal',
+    'negotiation',
+    'won',
+    'lost',
+  ])
   expect(columns.new.map((d) => d.position)).toEqual([0, 1, 2])
   expect(columns.qualified).toHaveLength(1)
   expect(columns.proposal).toEqual([])
@@ -78,8 +91,13 @@ describe('moveDeal', () => {
     expect(moved.qualified[1].expected_revenue).toBe(2_500)
   })
 
-  test('to Won is no longer late, and keeps its close date until the server sends today\'s', () => {
-    const late = { ...deal('negotiation', 0), is_late: true, days_late: 3, close_date: '2026-03-01' }
+  test("to Won is no longer late, and keeps its close date until the server sends today's", () => {
+    const late = {
+      ...deal('negotiation', 0),
+      is_late: true,
+      days_late: 3,
+      close_date: '2026-03-01',
+    }
     const [won] = moveDeal([late], late.id, 'won', 0)
     expect(won.stage).toBe('won')
     expect(won.probability).toBe(100)

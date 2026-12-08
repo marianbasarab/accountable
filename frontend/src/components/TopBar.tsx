@@ -1,4 +1,12 @@
-import { Briefcase, Building, LayoutDashboard, Plus, SquareKanban, Users, type LucideIcon } from 'lucide-react'
+import {
+  Briefcase,
+  Building,
+  LayoutDashboard,
+  Plus,
+  SquareKanban,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { NavLink } from 'react-router'
 import { useDealDialog } from '../features/deals/DealDialog'
 import { Button } from './Button'
@@ -15,7 +23,14 @@ export function Logo() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
       <rect width="28" height="28" rx="8" fill="#06D6A0" />
-      <path d="M8 14.5l4 4 8-9" fill="none" stroke="#073B4C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M8 14.5l4 4 8-9"
+        fill="none"
+        stroke="#073B4C"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
@@ -25,7 +40,11 @@ export function TopBar() {
   const { openDealForm } = useDealDialog()
   return (
     <header className="panel mx-4 mt-4 flex h-16 items-center gap-7 pr-4 pl-5">
-      <NavLink to="/" className="flex items-center gap-2.5 text-[18px] font-bold" aria-label="Accountable, go to the dashboard">
+      <NavLink
+        to="/"
+        className="flex items-center gap-2.5 text-[18px] font-bold"
+        aria-label="Accountable, go to the dashboard"
+      >
         <Logo />
         Accountable
       </NavLink>
@@ -43,7 +62,11 @@ export function TopBar() {
           >
             {({ isActive }) => (
               <>
-                <Icon size={18} aria-hidden="true" className={isActive ? 'text-sea-green' : 'text-slate'} />
+                <Icon
+                  size={18}
+                  aria-hidden="true"
+                  className={isActive ? 'text-sea-green' : 'text-slate'}
+                />
                 <span>{label}</span>
               </>
             )}

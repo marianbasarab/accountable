@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type Activity, type Deal, type DealCreate, type DealUpdate, type DeletePreview } from '../../api/client'
+import {
+  api,
+  type Activity,
+  type Deal,
+  type DealCreate,
+  type DealUpdate,
+  type DeletePreview,
+} from '../../api/client'
 import { refresh } from '../../lib/queries'
 
 export function useDeals() {
@@ -35,4 +42,5 @@ export function useDeleteDeal() {
   })
 }
 
-export const dealDeletePreview = (id: number) => api.get<DeletePreview>(`/deals/${id}/delete-preview`)
+export const dealDeletePreview = (id: number) =>
+  api.get<DeletePreview>(`/deals/${id}/delete-preview`)

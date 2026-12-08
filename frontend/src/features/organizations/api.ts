@@ -11,7 +11,11 @@ import {
 import { refresh } from '../../lib/queries'
 
 export function useOrganizations(enabled = true) {
-  return useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations'), enabled })
+  return useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => api.get<Organization[]>('/organizations'),
+    enabled,
+  })
 }
 
 export function useOrganization(id: number) {
@@ -31,7 +35,13 @@ export function useOrganizationTimeline(id: number) {
 export function useSaveOrganization() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, values }: { id?: number; values: OrganizationCreate | OrganizationUpdate }) =>
+    mutationFn: ({
+      id,
+      values,
+    }: {
+      id?: number
+      values: OrganizationCreate | OrganizationUpdate
+    }) =>
       id
         ? api.patch<Organization>(`/organizations/${id}`, values)
         : api.post<Organization>('/organizations', values),

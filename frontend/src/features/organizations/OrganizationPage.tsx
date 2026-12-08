@@ -8,7 +8,14 @@ import { Chip } from '../../components/Chip'
 import { ConfirmDelete } from '../../components/ConfirmDelete'
 import { Modal } from '../../components/Modal'
 import { Panel } from '../../components/Panel'
-import { DetailList, Muted, RecordColumns, RecordHeader, RecordLink, RecordSkeleton } from '../../components/Record'
+import {
+  DetailList,
+  Muted,
+  RecordColumns,
+  RecordHeader,
+  RecordLink,
+  RecordSkeleton,
+} from '../../components/Record'
 import { ErrorPanel, NotFound, PanelSkeleton } from '../../components/States'
 import { Timeline } from '../../components/Timeline'
 import { formatMoney, plural } from '../../lib/format'
@@ -38,7 +45,8 @@ export function OrganizationPage() {
 
   if (Number.isNaN(id) || isNotFound(organization.error)) return <NotFound />
   if (organization.isPending) return <RecordSkeleton />
-  if (organization.isError) return <ErrorPanel what="this organization" onRetry={() => organization.refetch()} />
+  if (organization.isError)
+    return <ErrorPanel what="this organization" onRetry={() => organization.refetch()} />
   const org = organization.data
 
   return (
@@ -46,10 +54,21 @@ export function OrganizationPage() {
       <RecordHeader
         kind="Organization"
         name={org.name}
-        chips={org.industry && <span className="rounded-[6px] bg-page px-2 py-0.5 text-[12px] font-medium text-slate">{org.industry}</span>}
+        chips={
+          org.industry && (
+            <span className="rounded-[6px] bg-page px-2 py-0.5 text-[12px] font-medium text-slate">
+              {org.industry}
+            </span>
+          )
+        }
         subtitle={
           org.website ? (
-            <a href={org.website} target="_blank" rel="noreferrer" className="text-cerulean-ink hover:underline">
+            <a
+              href={org.website}
+              target="_blank"
+              rel="noreferrer"
+              className="text-cerulean-ink hover:underline"
+            >
               {org.website.replace(/^https?:\/\//, '')}
             </a>
           ) : null
@@ -65,8 +84,18 @@ export function OrganizationPage() {
                 items={[
                   { label: 'Industry', value: org.industry ?? <Muted>Not set</Muted> },
                   { label: 'Website', value: org.website ?? <Muted>Not set</Muted> },
-                  { label: 'Open pipeline', value: <span className="num">{formatMoney(org.open_pipeline)}</span> },
-                  { label: 'Notes', value: org.notes ? <span className="whitespace-pre-line">{org.notes}</span> : <Muted>No notes</Muted> },
+                  {
+                    label: 'Open pipeline',
+                    value: <span className="num">{formatMoney(org.open_pipeline)}</span>,
+                  },
+                  {
+                    label: 'Notes',
+                    value: org.notes ? (
+                      <span className="whitespace-pre-line">{org.notes}</span>
+                    ) : (
+                      <Muted>No notes</Muted>
+                    ),
+                  },
                 ]}
               />
             </Panel>
@@ -76,10 +105,15 @@ export function OrganizationPage() {
               ) : (
                 <ul className="flex flex-col">
                   {org.contacts.map((contact) => (
-                    <li key={contact.id} className="flex items-center justify-between gap-3 border-b border-faint py-2.5 last:border-b-0">
+                    <li
+                      key={contact.id}
+                      className="flex items-center justify-between gap-3 border-b border-faint py-2.5 last:border-b-0"
+                    >
                       <div className="min-w-0">
                         <RecordLink to={`/contacts/${contact.id}`}>{contact.name}</RecordLink>
-                        {contact.job_title && <p className="text-[12px] text-slate">{contact.job_title}</p>}
+                        {contact.job_title && (
+                          <p className="text-[12px] text-slate">{contact.job_title}</p>
+                        )}
                       </div>
                       <Chip status={contact.status} />
                     </li>
@@ -102,7 +136,10 @@ export function OrganizationPage() {
           </>
         }
         right={
-          <Panel title="Timeline" subtitle="Everything logged on its contacts and deals, newest first">
+          <Panel
+            title="Timeline"
+            subtitle="Everything logged on its contacts and deals, newest first"
+          >
             {timeline.isPending ? (
               <PanelSkeleton className="shadow-none" />
             ) : timeline.isError ? (

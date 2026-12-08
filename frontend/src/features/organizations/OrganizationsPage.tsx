@@ -7,7 +7,12 @@ import { columnHelper, DataTable } from '../../components/DataTable'
 import { Modal } from '../../components/Modal'
 import { ErrorPanel, TableSkeleton } from '../../components/States'
 import { formatMoney, plural } from '../../lib/format'
-import { organizationDeletePreview, useDeleteOrganization, useOrganizations, useSaveOrganization } from './api'
+import {
+  organizationDeletePreview,
+  useDeleteOrganization,
+  useOrganizations,
+  useSaveOrganization,
+} from './api'
 import { OrganizationForm } from './OrganizationForm'
 
 const helper = columnHelper<Organization>()
@@ -22,7 +27,11 @@ const columns = [
       </Link>
     ),
   }),
-  helper.accessor((row) => row.industry ?? '', { id: 'industry', header: 'Industry', sortFn: 'text' }),
+  helper.accessor((row) => row.industry ?? '', {
+    id: 'industry',
+    header: 'Industry',
+    sortFn: 'text',
+  }),
   helper.accessor((row) => (row.website ?? '').replace(/^https?:\/\//, ''), {
     id: 'website',
     header: 'Website',
@@ -65,7 +74,8 @@ export function OrganizationsPage() {
   const rows = useMemo(() => organizations.data ?? [], [organizations.data])
 
   if (organizations.isPending) return <TableSkeleton />
-  if (organizations.isError) return <ErrorPanel what="organizations" onRetry={() => organizations.refetch()} />
+  if (organizations.isError)
+    return <ErrorPanel what="organizations" onRetry={() => organizations.refetch()} />
 
   return (
     <>
@@ -91,7 +101,10 @@ export function OrganizationsPage() {
             organization={editing === 'new' ? null : editing}
             onCancel={() => setEditing(null)}
             onSubmit={async (values) => {
-              const saved = await save.mutateAsync({ id: editing === 'new' ? undefined : editing.id, values })
+              const saved = await save.mutateAsync({
+                id: editing === 'new' ? undefined : editing.id,
+                values,
+              })
               toast.success(editing === 'new' ? 'Organization added' : 'Organization saved')
               if (editing === 'new') setFocusId(saved.id)
               setEditing(null)

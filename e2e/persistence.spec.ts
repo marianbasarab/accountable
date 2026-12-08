@@ -8,10 +8,14 @@ const RESTART_URL = `http://127.0.0.1:${RESTART_PORT}`
 
 /** A fresh backend process on the same test database, as after stopping and starting the app. */
 async function startBackend(): Promise<ChildProcess> {
-  const server = spawn('uv', ['run', 'uvicorn', 'backend.main:app', '--host', '127.0.0.1', '--port', String(RESTART_PORT)], {
-    env: { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_TODAY: E2E_TODAY },
-    stdio: 'ignore',
-  })
+  const server = spawn(
+    'uv',
+    ['run', 'uvicorn', 'backend.main:app', '--host', '127.0.0.1', '--port', String(RESTART_PORT)],
+    {
+      env: { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_TODAY: E2E_TODAY },
+      stdio: 'ignore',
+    },
+  )
   for (let tries = 0; tries < 100; tries++) {
     try {
       if ((await fetch(`${RESTART_URL}/api/health`)).ok) return server
@@ -24,7 +28,10 @@ async function startBackend(): Promise<ChildProcess> {
   throw new Error(`The restarted backend didn't answer on port ${RESTART_PORT}`)
 }
 
-test('changes survive a refresh and a backend restart, and the reset brings back the sample data (G2)', async ({ page, request }) => {
+test('changes survive a refresh and a backend restart, and the reset brings back the sample data (G2)', async ({
+  page,
+  request,
+}) => {
   const deals = await api<Deal[]>(page, '/deals')
   const deal = deals.find((d) => d.stage === 'qualified')!
 
