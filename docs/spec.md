@@ -1,10 +1,37 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-This spec turns `docs/intent.md` into requirements and a design that the build can follow. Where it settles something the intent leaves open, it says so. The look follows the brand skill (`.claude/skills/brand`), and the stack follows `docs/TECH_STACK.md`.
+This spec describes Accountable as it stands today: what it's for, what it does, and how it's built. It's the authority on how the product behaves. Each change has its own intent and plan in `docs/changes/<branch name>/`, and when a change is done, this spec is updated so it describes the product with that change in. The look follows the brand skill (`.claude/skills/brand`), and the stack follows `docs/TECH_STACK.md`.
+
+## Problem
+
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+
+## The product
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
+
+It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), four kinds of record (Organization, Contact, Deal, Activity), realistic sample data so every screen looks alive the first time it starts, and four commands (`npm run dev`, `npm test`, `npm run seed`, `npm run api:types`).
+
+### Users and systems
+
+- One salesperson, using Accountable on their own computer every day. The rest of the sales team joins later.
+- No other systems are involved yet.
+
+### Constraints
+
+- The technology in `docs/TECH_STACK.md`.
+- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
+- The supported browser is the current Google Chrome on desktop, in light mode, on a laptop or desktop screen. Other browsers may work but aren't checked.
+- Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
+- One documented command resets the data to the sample data, to start again from scratch.
+
+### Not in the product yet
+
+Sign-in, user accounts or several users sharing the same data, and a record of who did what; making Accountable available beyond the computer it runs on; dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Decisions
 
-The intent left these points open. Each was reviewed and approved, keeping the MVP simple.
+Points of behavior that were settled on purpose, each reviewed and approved, keeping the product simple.
 
 1. **The sales funnel leaves lost deals out.** The app keeps only a deal's current stage, not the furthest stage it reached, so the funnel counts open deals and deals won in the last 12 months (DB5). Storing the furthest stage can come later.
 2. **A deal's activities follow its current main contact.** If a deal's main contact changes, the deal's activities, including its earlier ones, show in the new contact's timeline and no longer in the old one (R10).
@@ -15,21 +42,16 @@ The intent left these points open. Each was reviewed and approved, keeping the M
 7. **A contact has one name field**, not separate first and last names. Tables sort by the full name.
 8. **Tables show 25 rows a page** (T8). Search, filter and sort work on every row, and the page then shows its 25.
 9. **White text on Cerulean and Raspberry only at 14px semibold or larger.** It's below the usual contrast target for small text (3.96:1 and 3.62:1 against 4.5:1), so small labels use tinted chips with dark text instead (see "Colors").
-
-## Scope
-
-In the MVP: the five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), the four kinds of record (Organization, Contact, Deal, Activity), sample data, and the three commands (`npm run dev`, `npm test`, `npm run seed`). One person uses it on their own computer in the current desktop Google Chrome, in light mode, on a laptop or desktop screen.
-
-Not in the MVP, as the intent says: sign-in or several users, dark mode, a phone layout, AI features, integrations, other currencies, reports beyond the dashboard, tags or custom fields, editable stages, and import or export.
+10. **A deal's value is capped at $1,000,000,000.** Larger values are refused by the form and by the API, so no value can overflow the database.
 
 ## Requirements
 
-Each requirement has an ID so the plan and the tests can refer to it.
+Each requirement has an ID so plans and tests can refer to it.
 
 ### General
 
 - **G1** The app opens on the Dashboard. A top bar links to the five sections and shows which one is open.
-- **G8** The top bar has an "Add deal" button on every page, which opens the deal form.
+- **G8** The top bar has an "Add deal" button on every page, which opens the deal form. A deal added through the deal form, from anywhere, takes the Deals table to the page it lands on (T8).
 - **G2** Every change is saved to the database at once. It's still there after a browser refresh and after the app restarts.
 - **G3** The app works with no internet connection: fonts and every library are bundled, with nothing loaded from a CDN.
 - **G4** Money is shown in US dollars with the currency, such as `$48,500`. Large totals on the dashboard can be shortened, such as `$1.2M`, with the full figure in a tooltip.
@@ -45,7 +67,7 @@ Each requirement has an ID so the plan and the tests can refer to it.
 - **T4** Each row has Edit and Delete. Edit opens the same form, filled in.
 - **T5** Delete opens a confirmation that names the record and says what happens to its linked records, with counts (see D1 to D3). Nothing is deleted until it's confirmed.
 - **T6** Clicking a row, outside its buttons, opens the record's page.
-- **T7** When nothing matches the search or filter, the table says so: "No contacts match "smith"."
+- **T7** When nothing matches the search or filter, the table says so and names what left nothing: "No contacts match "smith".", "No contacts match the Customers filter." or "No contacts match "smith" in Customers.". A table with no rows at all says "No contacts yet."
 - **T8** Tables show 25 rows a page. Search, filter and sort apply to every row before the rows are split into pages. Under the table, "26 to 50 of 60" and Previous and Next buttons, with Previous disabled on the first page and Next on the last. A change to the search, filter or sort goes back to the first page. A new record goes to its place in the current sort, and the table shows the page it lands on.
 - **T9** The heading row stays in place when the page scrolls.
 
@@ -68,7 +90,7 @@ Each requirement has an ID so the plan and the tests can refer to it.
 ### Deals
 
 - **DL1** Columns: Name, Organization, Main contact, Stage, Value, Probability, Expected revenue, Close date.
-- **DL2** Form fields: Name (required), Organization (required, chosen from a searchable list), Main contact (optional, chosen from a searchable list), Stage (required, defaults to New), Value in dollars (required, 0 or more, whole dollars), Probability (required, 0 to 100), Close date (required).
+- **DL2** Form fields: Name (required), Organization (required, chosen from a searchable list), Main contact (optional, chosen from a searchable list), Stage (required, defaults to New), Value in dollars (required, whole dollars, from 0 to 1,000,000,000, decision 10), Probability (required, 0 to 100), Close date (required).
 - **DL3** In the form, choosing a stage fills in that stage's usual probability. It can then be changed by hand before saving.
 - **DL4** A deal is late when its stage is not Won or Lost and its close date is before today. A late deal's row shows a "Late" chip beside its close date, in Raspberry.
 - **DL5** The deal page shows its details, its organization and main contact as links, its expected revenue, and its timeline. A late deal shows how many days late it is.
@@ -80,7 +102,7 @@ Each requirement has an ID so the plan and the tests can refer to it.
 - **P1** Six columns, in order: New, Qualified, Proposal, Negotiation, Won, Lost. Each holds the cards of the deals at that stage, in their saved order.
 - **P2** A card shows the deal's name, organization, value, probability, close date, and the main contact if there is one. A late card shows the "Late" chip.
 - **P3** Dragging a card to another column changes the deal's stage. Dragging within a column changes its place. A card can be dropped anywhere in a column, and stays where it was dropped, also after a refresh.
-- **P4** The card moves at once, before the server answers. If the server refuses the move, the card goes back and a message says the move wasn't saved.
+- **P4** The card moves at once, before the server answers. If the server refuses the move, the card goes back and a message says the move wasn't saved. A card moved to Won or Lost keeps its close date until the server's answer brings today's, since only the backend decides what today is.
 - **P5** The board header shows the total value and the total expected revenue of the open deals (New to Negotiation). Each column header shows its stage name, its number of deals, its total value and its expected revenue. All of these change as soon as a card moves.
 - **P6** Won and Lost columns show their count and total value, which aren't part of the board's totals.
 - **P7** Each column has an "Add deal" button that opens the deal form with the stage set to that column. The new card goes to the top of the column.
@@ -92,7 +114,7 @@ Each requirement has an ID so the plan and the tests can refer to it.
 - **A1** An activity has a type (Note, Call or Email), a description (required), when it happened (required, defaults to now), and optionally a follow-up date. A follow-up has a done mark.
 - **A2** Activities are logged from a contact's or a deal's page, in a dialog. They can be edited and deleted from the timeline. Deleting one asks first.
 - **A3** Timelines are newest first, by when the activity happened. Each entry shows its type's icon, its description, its date and time, and the record it was logged on when that isn't the page you're on (such as "on Acme renewal").
-- **A4** An entry with a follow-up shows its date and a checkbox. Ticking it marks it done. An overdue follow-up shows its date in Raspberry, and a done one shows it struck through.
+- **A4** An entry with a follow-up shows its date and a checkbox. Ticking it marks it done. An overdue follow-up shows its date in Raspberry, and a done one shows it struck through. A follow-up moved to a new date, or removed, is no longer done, unless the same change says it is.
 - **A5** System entries are written by the app, with a distinct look and no edit or delete:
   - "Moved from Proposal to Negotiation" on the deal, whenever its stage changes, from the board or the form.
   - "Became a customer" on the contact, when a deal they're the main contact of moves to Won and they weren't already a customer.
@@ -138,7 +160,7 @@ These rules live in the backend, so they hold however a change is made: from the
 | Lost | 0% | no |
 
 - **R1** When a deal's stage changes and the request doesn't give a probability, the deal takes the new stage's usual probability. When the request gives one, that one is kept. A probability changed by hand without a stage change is kept.
-- **R2** When a deal moves to Won or Lost from another stage, its close date becomes today, unless the same request sets a close date. It can be edited later.
+- **R2** When a deal moves to Won or Lost from another stage, its close date becomes today, unless the same request sends a close date, which is then kept. It can be edited later. The deal form sends only the fields that changed, so a move to Won or Lost from the form gets today.
 - **R3** When a deal moves to Won and has a main contact whose status isn't Customer, the contact becomes a Customer and a "Became a customer" entry is added to their timeline.
 - **R4** Every stage change adds a "Moved from X to Y" system entry to the deal's timeline, timed now.
 - **R5** Expected revenue is value times probability, divided by 100, rounded to the nearest dollar for display.
@@ -188,7 +210,7 @@ SQLite, through SQLAlchemy Core table definitions in the backend, with foreign k
 | organization_id | integer | required, references organizations, deleted with it |
 | contact_id | integer | optional, the main contact, references contacts, set to null when it's deleted |
 | stage | text | `new`, `qualified`, `proposal`, `negotiation`, `won` or `lost`, required |
-| value | integer | whole US dollars, 0 or more |
+| value | integer | whole US dollars, 0 to 1,000,000,000 |
 | probability | integer | 0 to 100 |
 | close_date | date | required, expected or actual |
 | position | integer | order within its stage, from 0 |
@@ -230,6 +252,8 @@ A JSON API under `/api`, served by FastAPI. Requests and responses are checked w
 | `POST /api/contacts/{id}/activities`, `POST /api/deals/{id}/activities` | logs an activity |
 | `PATCH /api/activities/{id}`, `DELETE /api/activities/{id}` | edits or deletes an activity; refused for system entries, except for marking a follow-up done |
 | `GET /api/dashboard` | every dashboard figure in one response: tiles, the 12 months, stages, funnel, follow-ups and recent activity |
+| `GET /api/health` | `{"status": "ok"}`, to check the backend is up |
+| `POST /api/test/reset` | reloads the sample data; only exists when `ACCOUNTABLE_TEST=1`, for the end-to-end tests |
 
 The backend decides what "today" is (decision 5) and sends it in the dashboard response, so the frontend never works out late or overdue on its own clock. List responses include `is_late` for deals and `is_overdue` for follow-ups.
 
@@ -238,8 +262,10 @@ The backend decides what "today" is (decision 5) and sends it in the dashboard r
 ### Backend (`backend/`)
 
 - FastAPI app, run by Uvicorn on port 8000 in development.
-- Code is grouped by business area, so a later area (such as ERP) sits beside the CRM without touching it: a small shared `core/` (settings, today's date, the database connection) and one package per area, `crm/` for the MVP.
-- `core/db.py`: the one shared SQLAlchemy metadata every area's tables join, the engine and a connection per request. The database file is `data/accountable.db` by default, git-ignored, and the `ACCOUNTABLE_DB` environment variable points it elsewhere (the tests use their own file).
+- Code is grouped by business area, so a later area (such as ERP) sits beside the CRM without touching it: a small shared `core/` (settings, today's date, the database connection) and one package per area. Today there's one area, `crm/`.
+- `core/config.py`: settings from the environment. `ACCOUNTABLE_DB` points the database elsewhere (the tests use their own file), `ACCOUNTABLE_TODAY` fixes today's date as `YYYY-MM-DD` for tests, and `ACCOUNTABLE_TEST=1` turns on the reset endpoint. `today()` is the only place the app reads the date.
+- `core/db.py`: the one shared SQLAlchemy metadata every area's tables join, the engine and a connection per request. The database file is `data/accountable.db` by default, git-ignored.
+- `main.py` mounts each area's routers under `/api` and turns validation errors into plain sentences, such as "Name is required". `openapi.py` writes the OpenAPI document for `npm run api:types`, and `testing.py` holds the reset endpoint.
 - In `crm/`, one module per kind of record holds its routes, its queries and its delete rules; the business rules shared across records are plain functions in `crm/rules.py`, so pytest can test them directly. No service, repository or base classes.
 - On start, if the database file is new or empty, the backend creates the tables and loads the sample data.
 - `crm/seed.py`: builds the sample data, deterministic from a fixed random seed with dates relative to today. `npm run seed` drops every table, creates them again and loads it.
@@ -255,7 +281,8 @@ The backend decides what "today" is (decision 5) and sends it in the dashboard r
   - **TanStack Table** for search, sorting, pages and the table columns. Every row is loaded once, and search, sort and pages are worked out in the browser.
   - **dnd-kit** (`@dnd-kit/core` and `@dnd-kit/sortable`) for the pipeline.
   - **Recharts** for the line and bar charts. The funnel and the open pipeline bar are plain styled elements, as in the mockup.
-  - **Radix UI** primitives for dialogs, confirmation dialogs, menus, selects and tooltips, which handle focus and the keyboard.
+  - **Radix UI** primitives for dialogs, confirmation dialogs, menus, popovers, checkboxes and tooltips, which handle focus and the keyboard. Stage, status and activity type use a native select or radio buttons.
+  - **cmdk** for the searchable organization and contact pickers.
   - **React Hook Form** with **Zod** for forms and their checks.
   - **date-fns** for dates, **lucide-react** for icons, **Sonner** for short confirmations ("Deal saved").
   - **Tailwind CSS** with the brand's colors, fonts and radii as theme tokens.
@@ -276,8 +303,9 @@ An unknown route shows a short "Page not found" with a link to the dashboard, an
 | Command | Does |
 |---|---|
 | `npm run dev` | installs whatever is missing, then starts the backend and the frontend together, using `concurrently`, and prints the address to open |
-| `npm test` | runs pytest, Vitest and Playwright Test in turn, and fails if any test fails |
+| `npm test` | runs pytest, Vitest and Playwright Test in turn, stops at the first suite that fails and exits non-zero; `npm run test:api`, `test:web` and `test:e2e` run one part |
 | `npm run seed` | resets the database to the sample data |
+| `npm run api:types` | after an API change, regenerates `frontend/src/api/openapi.json` and its TypeScript types; a pytest fails if they're out of date |
 
 `docs/STATUS.md` says how to run the app.
 
@@ -297,7 +325,7 @@ The brand skill takes priority over anything here.
 
 ### Chosen mockup
 
-Mockup B, "Top bar and stage tints": `docs/mockups/mockup-b.html`, with its screenshot in `docs/mockups/mockup-b.png`. The build follows its layout and styles, and the Test stage compares the app with it. Mockups A (Midnight sidebar) and C (light sidebar and compact board) were also made and were not chosen.
+Mockup B, "Top bar and stage tints": `docs/mockups/mockup-b.html`, with its screenshot in `docs/mockups/mockup-b.png`. The app follows its layout and styles, and `e2e/mockup.spec.ts` writes screenshots of the dashboard and pipeline to `test-results/mockup/` to compare with it by eye.
 
 What it brings:
 
@@ -307,7 +335,7 @@ What it brings:
 
 Where the mockup and this spec differ, this spec wins:
 
-- The mockup's top bar has a "Search records" box. Searching across every record isn't in the MVP; each table has its own search (T1). The top bar keeps the "Add deal" button (G8).
+- The mockup's top bar has a "Search records" box. There's no search across every record; each table has its own search (T1). The top bar keeps the "Add deal" button (G8).
 - The mockup shows 5 entries in recent activity; the app shows 10 (DB7).
 - The mockup loads its fonts from Google Fonts; the app bundles them (G3).
 - The mockup's charts show their hover text with the browser's plain tooltip; the app uses styled tooltips (DB9).
@@ -389,8 +417,8 @@ Plain business English, short labels, no jargon and no exclamation marks. Button
 
 - **pytest** (backend): the business rules R1 to R12, the delete rules D1 to D3 and their preview counts, the dashboard figures against a small known data set, the board's ordering, the checks on each endpoint, and that the sample data meets the counts and spreads above.
 - **Vitest** (frontend): money and date formatting, the late and due-state labels, the pipeline's totals as cards move, the table search, sort and pages, and the form checks.
-- **Playwright Test** (`e2e/`, in the installed Google Chrome): starts the backend on its own test database and the frontend, then covers each success criterion in `docs/intent.md`: adding, searching, sorting, paging, editing and deleting in each table; the status filter; dragging a deal between and within columns and the result after a refresh; Won making the contact a customer; logging and completing follow-ups; the dashboard reflecting changes; and no console errors on any page.
+- **Playwright Test** (`e2e/`, in the installed Google Chrome): starts its own backend (port 8100, `e2e/.data/e2e.db`, today fixed to 2026-06-15) and frontend (port 5174), so it never touches `data/`, and resets the data before each test. It covers adding, searching, sorting, paging, editing and deleting in each table; the status filter; dragging a deal between and within columns and the result after a refresh; Won making the contact a customer; logging and completing follow-ups; the dashboard reflecting changes; changes surviving a backend restart; and no console errors or warnings on any page, which fail the test.
 
 ## Definition of done
 
-The MVP is done when every requirement above is met, `npm test` passes, the app matches the chosen mockup, and someone has used it end to end in Google Chrome as success criterion 8 in `docs/intent.md` describes.
+A change is done when the product meets every requirement in this spec, with the spec updated for the change, `npm test` passes, the app still matches the chosen mockup, and someone has used it end to end in Google Chrome the way a salesperson would: every section and action the change touches, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.

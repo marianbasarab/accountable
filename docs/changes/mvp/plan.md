@@ -1,6 +1,6 @@
 # Plan: building the Accountable MVP
 
-This plan builds what `docs/spec.md` describes, to meet the intent in `docs/intent.md`. It follows the spec's requirement IDs (G, T, O, C, DL, P, A, DB, D) and business rule IDs (R1 to R12), and the chosen mockup, `docs/mockups/mockup-b.html`. The repo has no app code yet, so almost every file below is new. "Traceability" at the end of Proof maps every one of the spec's 74 IDs to the phase that builds it and the test that proves it.
+This plan builds what `docs/spec.md` describes, to meet the intent in `docs/changes/mvp/intent.md`. It follows the spec's requirement IDs (G, T, O, C, DL, P, A, DB, D) and business rule IDs (R1 to R12), and the chosen mockup, `docs/mockups/mockup-b.html`. The repo has no app code yet, so almost every file below is new. "Traceability" at the end of Proof maps every one of the spec's 74 IDs to the phase that builds it and the test that proves it.
 
 ## Files that change
 

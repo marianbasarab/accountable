@@ -4,10 +4,13 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/intent.md`: what we're building
+- `docs/spec.md`: read this first. What the product is and does today, and how it's built. It's the authority on how the product behaves.
+- `docs/changes/<branch name>/`: one folder per change, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). Read only the current change's folder, the one for `git branch --show-current`; the other folders are past changes and aren't read.
 - `docs/TECH_STACK.md`: the stack
-- `docs/BRAND.md`: the look, for UI work
+- `.claude/skills/brand`: the look, for UI work
 - `docs/STATUS.md`: what's done so far
+
+When a change is done, update `docs/spec.md` so it describes the product with the change in.
 
 - Use `uv` as Python package manager. Always `uv run xxx` never `python3 xxx`, always use `uv add xxx` never `pip install xxx`
 - Never use emojis in code or in print statements or logging

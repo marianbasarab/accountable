@@ -2,9 +2,9 @@
 
 ## MVP
 
-- Plan: done. `docs/intent.md` was updated after an interview that settled the rules for deleting linked records, which fields are required, stage probabilities, how Won and Lost work on the pipeline, the dashboard's time range and follow-up window, the amount of sample data, organization timelines and browser support.
+- Plan: done. `docs/changes/mvp/intent.md` was updated after an interview that settled the rules for deleting linked records, which fields are required, stage probabilities, how Won and Lost work on the pipeline, the dashboard's time range and follow-up window, the amount of sample data, organization timelines and browser support.
 - Design: done. `docs/spec.md` holds the requirements, business rules, data model, API, architecture, sample data, visual design and tests, with nine decisions at the top, each reviewed and approved. Tables show 25 rows a page. Mockup B (top bar and stage tints) was chosen from three and is in `docs/mockups/mockup-b.html` with its screenshot; the spec records the choice and where the spec overrides the mockup. Mockups A and C were removed.
-- Build: done. `docs/plan.md` lists the files that change, the order of work in eight phases (0 to 7), the risks and the proof (unit and end-to-end tests).
+- Build: done. `docs/changes/mvp/plan.md` lists the files that change, the order of work in eight phases (0 to 7), the risks and the proof (unit and end-to-end tests).
   - Phase 0, skeleton and commands: done. FastAPI backend with `/api/health`, Vite React frontend with Tailwind, the bundled fonts and the brand tokens, generated API types (`npm run api:types`), and pytest, Vitest and Playwright each with a first test. `npm run dev` and `npm test` work. TypeScript is pinned to 5.9 because openapi-typescript doesn't support TypeScript 7 yet.
   - Phase 1, data, rules and sample data: done. The four tables with their checks and indexes (`backend/crm/tables.py`), the business rules R1 to R8 and R12 (`backend/crm/rules.py`), and deterministic sample data relative to today (`backend/crm/seed.py`): 20 organizations, 60 contacts, 50 deals, 150 notes, calls and emails plus the stage-change entries. It loads on start into an empty database, and `npm run seed` resets it.
   - Phase 2, the API: done. Every endpoint in the spec's API table, in `backend/crm/` (one module per record, plus `dashboard.py`), with field checks and plain error messages, the delete rules D1 to D3 with previews, the three timelines, the board move and the dashboard figures. `POST /api/test/reset` exists only with `ACCOUNTABLE_TEST=1`. 105 pytest tests, including the dashboard against a hand-made data set and a check that the committed OpenAPI document is current.
@@ -24,6 +24,10 @@
 
   All six are fixed: (1) deal values are capped at $1,000,000,000 in the API (422 with a message) and in the form; (2) the no-match line names the search and the filter, such as "No contacts match the Customers filter."; (3) a follow-up moved to a new date is no longer done, unless the same request says it is; (4) a close date sent with a move to Won or Lost is always kept (the form sends only changed fields, so it still gets today); (5) every deal added through the deal form, from anywhere, takes the Deals table to its page; (6) the board keeps the card's close date until the server's answer brings today's. `npm test`: 108 pytest, 71 Vitest and 34 Playwright tests pass.
 - Deploy: not started.
+
+## Docs layout
+
+Done. `docs/spec.md` now describes the whole product as it stands today, with the problem statement, users and constraints brought in from the MVP intent, and the six review fixes written into its requirements (G8, T7, DL2, P4, A4, R2, decision 10). Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. AGENTS.md says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed.
 
 ## Running it
 
