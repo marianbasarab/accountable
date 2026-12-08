@@ -1,4 +1,4 @@
-# Scans the working tree and the git history with gitleaks' default rules.
+# Scans the working tree and the git history with gitleaks' default rules, plus the rules below.
 [extend]
 useDefault = true
 
@@ -16,4 +16,50 @@ paths = [
   '''(^|/)playwright-report/''',
   '''(^|/)\.playwright-mcp/''',
   '''(^|/)(\.pytest_cache|\.ruff_cache|__pycache__)/''',
+]
+
+# The default rules skip a value that doesn't look random enough, so a key typed by hand gets
+# through. A known vendor prefix is enough to be sure it's a key, so these rules have no
+# randomness threshold.
+
+[[rules]]
+id = "openai-api-key-any"
+description = "An OpenAI API key, however random it looks"
+regex = '''\bsk-(?:(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{32,})'''
+keywords = ["sk-"]
+
+[[rules]]
+id = "anthropic-api-key-any"
+description = "An Anthropic API key, however random it looks"
+regex = '''\bsk-ant-(?:api|admin|oat|ort)\d{2}-[A-Za-z0-9_-]{20,}'''
+keywords = ["sk-ant-"]
+
+[[rules]]
+id = "github-token-any"
+description = "A GitHub token, however random it looks"
+regex = '''\b(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,})\b'''
+keywords = ["ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"]
+
+[[rules]]
+id = "aws-access-key-id-any"
+description = "An AWS access key ID, however random it looks"
+regex = '''\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\b'''
+keywords = ["akia", "asia", "abia", "acca"]
+
+# A connection string with the password in it, such as postgres://admin:secret@db.example.com.
+[[rules]]
+id = "url-with-password"
+description = "A URL with a password in it"
+regex = '''\b[a-z][a-z0-9+.-]*://[^\s:/@'"`]+:([^\s:/@'"`]{3,})@[^\s/'"`]+'''
+secretGroup = 1
+keywords = ["://"]
+
+# Placeholders name a password without holding one: a reference such as ${DB_PASSWORD},
+# ${env.GH_TOKEN} or <password>, a mask such as *** or xxx, or a stand-in word such as
+# password, secret-password or your-database-password (the course's examples and test data).
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = [
+  '''^(?:\$\{?[\w.]+\}?|<[^>]+>|\*+|x+)$''',
+  '''(?i)^(?:your[-_])?(?:database[-_]|db[-_]|secret[-_])?(?:password|passwd|pass|secret|pwd)$''',
 ]

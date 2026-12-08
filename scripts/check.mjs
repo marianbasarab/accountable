@@ -9,8 +9,14 @@ const checks = [
   ['ruff check', 'uv run ruff check'],
   ['tsc', 'npm run typecheck --workspace frontend'],
   ['ty', 'uv run ty check'],
-  ['gitleaks (working tree)', 'gitleaks dir . --config .gitleaks.toml --redact --no-banner'],
-  ['gitleaks (git history)', 'gitleaks git . --config .gitleaks.toml --redact --no-banner'],
+  [
+    'gitleaks (working tree)',
+    'gitleaks dir . --config .gitleaks.toml --redact --verbose --no-banner',
+  ],
+  [
+    'gitleaks (git history)',
+    'gitleaks git . --log-opts="--full-history HEAD" --config .gitleaks.toml --redact --verbose --no-banner',
+  ],
   ['pytest with coverage', 'npm run test:api'],
   ['Vitest with coverage', 'npm run test:web'],
   ['Playwright', 'npm run test:e2e', { e2e: true }],
