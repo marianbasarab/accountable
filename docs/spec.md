@@ -10,7 +10,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
 
-It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), four kinds of record (Organization, Contact, Deal, Activity), realistic sample data so every screen looks alive the first time it starts, and commands to run it, test it, check it and reset its data (`npm run dev`, `npm test`, `npm run check`, `npm run seed`, `npm run api:types`).
+It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), a light mode and a dark mode, four kinds of record (Organization, Contact, Deal, Activity), realistic sample data so every screen looks alive the first time it starts, and commands to run it, test it, check it and reset its data (`npm run dev`, `npm test`, `npm run check`, `npm run seed`, `npm run api:types`).
 
 ### Users and systems
 
@@ -21,13 +21,13 @@ It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), four
 
 - The technology in `docs/TECH_STACK.md`.
 - It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
-- The supported browser is the current Google Chrome on desktop, in light mode, on a laptop or desktop screen. Other browsers may work but aren't checked.
+- The supported browser is the current Google Chrome on desktop, on a laptop or desktop screen, in the app's light or dark mode. Other browsers may work but aren't checked.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
 
 ### Not in the product yet
 
-Sign-in, user accounts or several users sharing the same data, and a record of who did what; making Accountable available beyond the computer it runs on; dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+Sign-in, user accounts or several users sharing the same data, and a record of who did what; making Accountable available beyond the computer it runs on; following the device's own dark mode setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Decisions
 
@@ -41,8 +41,10 @@ Points of behavior that were settled on purpose, each reviewed and approved, kee
 6. **Sample data is dated from the day it's created.** The charts are full on that day. Months later the older months empty out, and `npm run seed` brings the dates up to today.
 7. **A contact has one name field**, not separate first and last names. Tables sort by the full name.
 8. **Tables show 25 rows a page** (T8). Search, filter and sort work on every row, and the page then shows its 25.
-9. **White text on Cerulean and Raspberry only at 14px semibold or larger.** It's below the usual contrast target for small text (3.96:1 and 3.62:1 against 4.5:1), so small labels use tinted chips with dark text instead (see "Colors").
+9. **White text on Cerulean and Raspberry only at 14px semibold or larger.** It's below the usual contrast target for small text (3.96:1 and 3.62:1 against 4.5:1), so small labels use tinted chips with dark text instead (see "Colors"). It holds in both modes, as the solid fills are the same in each.
 10. **A deal's value is capped at $1,000,000,000.** Larger values are refused by the form and by the API, so no value can overflow the database.
+11. **The mode is remembered by the browser, not the database.** It's a display preference, not business data, so it lives in the browser's local storage. It needs no API, it's known before the page first draws so the screen never flashes light, and `npm run seed` leaves it alone. Another browser on the same computer starts in light mode.
+12. **Light mode is the default, and the device's setting is ignored.** The app opens in light mode until dark is chosen, whatever the computer's own dark mode is set to. Following the device can come later.
 
 ## Requirements
 
@@ -58,6 +60,9 @@ Each requirement has an ID so plans and tests can refer to it.
 - **G5** Dates are shown as `Mar 4, 2026`. Timeline times are shown as `Mar 4, 2026, 2:30 PM`.
 - **G6** The browser's console shows no errors or warnings during normal use.
 - **G7** Every record name in a table, a timeline or a card links to that record's page.
+- **G9** The top bar has a mode toggle on every page: a round icon button just left of "Add deal", showing a moon in light mode and a sun in dark mode. Its tooltip and accessible label say what it does: "Switch to dark mode" or "Switch to light mode". Clicking it, or pressing Enter or Space on it, switches the whole app at once, with no reload, and keeps the page, its scroll position and any typed text as they were.
+- **G10** The app opens in light mode (decision 12). The chosen mode is remembered (decision 11): it's still in place after a refresh, on every page, and after the app restarts. The page draws in the remembered mode from the first frame, with no flash of the other one. If the browser's storage is unavailable or holds something unexpected, the app opens in light mode with no error.
+- **G11** Everything follows the mode: the top bar, panels, tables, cards, the pipeline board, forms, dialogs and confirmations, menus, pickers, tooltips, short confirmations, the loading placeholders, the charts and their tooltips, and the browser's own controls (scrollbars, native selects and date inputs).
 
 ### Tables (Organizations, Contacts, Deals)
 
@@ -288,6 +293,9 @@ The backend decides what "today" is (decision 5) and sends it in the dashboard r
   - **Tailwind CSS** with the brand's colors, fonts and radii as theme tokens.
   - **Fontsource** packages for Instrument Sans, Instrument Serif and JetBrains Mono, so the fonts work offline.
 
+- **Colors live in one place**, `src/styles.css`, as tokens named for their role (page, panel, raised, ink, secondary ink, divider, each brand color with its tint and its text shade, each stage and status color). The light values are the theme's defaults, and the dark values redefine the same tokens under `html[data-theme="dark"]`, in the same file. Components, charts, the stage and status lists and the logo use the tokens only: no color values in TypeScript, no Tailwind `dark:` classes, no per-component overrides. The page sets `color-scheme` to match the mode, so the browser's own controls follow it.
+- **The mode** is the `data-theme` attribute on `<html>`, `light` or `dark`. A few lines of script in `index.html`, before the app loads, read it from local storage (key `accountable-theme`) and set it, so the first frame is drawn in the right mode (G10). `src/lib/theme.ts` reads, switches and saves the mode, and the toggle in the top bar uses it. Dark mode adds no dependency.
+
 | Route | Page |
 |---|---|
 | `/` | Dashboard |
@@ -306,12 +314,12 @@ An unknown route shows a short "Page not found" with a link to the dashboard, an
 | `npm test` | runs pytest, Vitest and Playwright Test in turn, stops at the first suite that fails and exits non-zero; pytest and Vitest each fail below 80% unit test coverage; `npm run test:api`, `test:web` and `test:e2e` run one part |
 | `npm run check` | runs every check in turn and exits non-zero if any fails, listing which passed and which failed: Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) on the frontend and its end-to-end tests, ruff format and ruff check on the backend, a cyclomatic complexity of at most 15 per function (ESLint's `complexity`, ruff's C901), tsc and ty, gitleaks over the working tree and the git history (the git-ignored `.env`, installed packages and build output are allowed), then `npm test`. `npm run check:quick` does the same without the end-to-end tests |
 | `npm run format` | fixes the formatting with Prettier and ruff format |
+| `npm run seed` | resets the database to the sample data |
+| `npm run api:types` | after an API change, regenerates `frontend/src/api/openapi.json` and its TypeScript types; a pytest fails if they're out of date |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs one job, `check`, on every push to any branch: it installs gitleaks (checked against the release's checksums) and scans the working tree and the whole history first, so a leaked secret fails the run straight away, then installs Node 26 and the latest uv and runs `npm run check`, with the Google Chrome already on the runner. In CI, Playwright also writes an HTML report with the failed tests' traces, uploaded as the `playwright-report` artifact when the run fails. It needs no secrets.
 
 `npm install` also installs a lefthook pre-commit hook (`lefthook.yml`): it formats the staged files and stages the result, then runs ESLint and ruff check on them, tsc or ty when frontend or backend files are staged, and gitleaks on the staged changes. It leaves the tests to `npm run check`, so a commit takes a few seconds.
-| `npm run seed` | resets the database to the sample data |
-| `npm run api:types` | after an API change, regenerates `frontend/src/api/openapi.json` and its TypeScript types; a pytest fails if they're out of date |
 
 `docs/STATUS.md` says how to run the app.
 
@@ -327,11 +335,11 @@ Created by `crm/seed.py`, the same every time for a given day.
 
 ## Visual design
 
-The brand skill takes priority over anything here.
+The brand skill takes priority over anything here. There are two modes, light and dark. They share every layout, size, font and shape below and differ only in color.
 
 ### Chosen mockup
 
-Mockup B, "Top bar and stage tints": `docs/mockups/mockup-b.html`, with its screenshot in `docs/mockups/mockup-b.png`. The app follows its layout and styles, and `e2e/mockup.spec.ts` writes screenshots of the dashboard and pipeline to `test-results/mockup/` to compare with it by eye.
+Mockup B, "Top bar and stage tints": `docs/mockups/mockup-b.html`, with its screenshot in `docs/mockups/mockup-b.png`. The app follows its layout and styles. The mockup is light, and light mode matches it; dark mode keeps its layout with the dark colors below. `e2e/mockup.spec.ts` writes screenshots of the dashboard and pipeline in both modes to `test-results/mockup/` to compare by eye.
 
 What it brings:
 
@@ -348,9 +356,10 @@ Where the mockup and this spec differ, this spec wins:
 
 ### Surfaces and shape
 
-- Light mode only: page background `#F0F4F5`, white panels and cards.
-- Panels and cards are rounded (16px for panels, 12px for cards, 8px for inputs and buttons) with no outline. A soft shadow (`0 1px 2px rgba(7,59,76,0.06), 0 4px 16px rgba(7,59,76,0.06)`) lifts them off the page.
-- No border on one edge of a panel and no line across the top of the page. Rows in a table are separated by spacing and a light row tint on hover rather than heavy lines; a faint divider (`#E3EAEC`) is allowed between rows.
+- Light mode: page background `#F0F4F5`, white panels and cards.
+- Dark mode, from the brand: page background `#04232E`, black (`#000000`) panels and cards. Things that float above a panel (dialogs, menus, pickers, tooltips, short confirmations and a card being dragged) use a raised surface, `#0B2E3A`, so their edge shows without an outline. Dialogs dim the page behind them with Midnight at 30% in light mode and black at 60% in dark mode.
+- Panels and cards are rounded (16px for panels, 12px for cards, 8px for inputs and buttons) with no outline. In light mode a soft shadow (`0 1px 2px rgba(7,59,76,0.06), 0 4px 16px rgba(7,59,76,0.06)`) lifts them off the page. In dark mode the shadows are black and barely show, so panels stand out by being darker than the page.
+- No border on one edge of a panel and no line across the top of the page. Rows in a table are separated by spacing and a light row tint on hover rather than heavy lines; a faint divider (`#E3EAEC`, `#17323C` in dark mode) is allowed between rows.
 - Gradients are used sparingly, at most a faint fill under the revenue line.
 - Content is laid out on a 12-column grid with 24px gaps, below the top bar, for screens from 1280px to 1920px wide.
 
@@ -362,6 +371,8 @@ Where the mockup and this spec differ, this spec wins:
 
 ### Colors
 
+The brand colors fill buttons, chips' markers, chart lines and bars, stage markers and probability bars the same way in both modes:
+
 | Role | Color | Text on it |
 |---|---|---|
 | Primary action, Won, positive figures | Sea Green `#06D6A0` | Midnight |
@@ -369,40 +380,48 @@ Where the mockup and this spec differ, this spec wins:
 | Tertiary | Coral `#F78C6B` | Midnight |
 | Information | Cerulean `#118AB2` | white |
 | Late, overdue, delete | Raspberry `#EF476F` | white |
-| Ink | Midnight `#073B4C` | |
-| Secondary ink, on white panels | Slate `#5A7680` (4.8:1 on white) | |
 
-Sea Green, Marigold and Coral are too bright for text on light backgrounds. For text and icons in those hues, use the darker shades, each at least 4.5:1 on white:
+Ink, the color of text, changes with the mode. Each dark mode ink is at least 4.5:1 on every dark surface: the page, black panels, the raised surface and the grey boxes.
 
-| Base | Darker shade for text |
-|---|---|
-| Sea Green | `#047A5C` |
-| Marigold | `#8F5F00` |
-| Coral | `#B5482A` |
-| Cerulean | `#0E7699` |
+| Role | Light mode | Dark mode |
+|---|---|---|
+| Ink | Midnight `#073B4C` | Sea Mist `#CDD8DB` (11.2:1 on the page, 14.4:1 on black) |
+| Secondary ink | Slate `#5A7680` (4.8:1 on white) | `#8BA3AB` (5.4:1 on the raised surface, 7.9:1 on black) |
 
-Chips (status, stage, Late) use a light tint of their color as the background with the darker shade as text. Solid fills with white text, such as the Delete button, are 14px semibold or larger (decision 9).
+The bright brand colors don't work as text on light backgrounds, and the brand asks for them lightened on dark ones. For text and icons in those hues, use the shade for the mode:
+
+| Base | Light mode: darker shade | Dark mode: lighter shade |
+|---|---|---|
+| Sea Green | `#047A5C` | `#5BE6C0` |
+| Marigold | `#8F5F00` | `#FFD37A` |
+| Coral | `#B5482A` | `#FAAB92` |
+| Cerulean | `#0E7699` | `#5CC0E0` |
+| Raspberry | `#B8183F` | `#F67C98` |
+
+Chips (status, stage, Late) use a tint of their color as the background with the mode's text shade on it: a light tint in light mode, and in dark mode a dark tint, the color at 16% over black (for example `#01221A` for Sea Green, `#260B12` for Raspberry), each at least 7:1 with its shade. Solid fills with white text, such as the Delete button, are 14px semibold or larger in both modes (decision 9). The open section's Midnight pill with white text and a Sea Green icon is the same in both modes. The focus outline is Cerulean in light mode and the lighter Cerulean shade in dark mode.
 
 **Stage colors**, used on chips, board columns and charts, so a stage looks the same everywhere:
 
 | Stage | Color |
 |---|---|
-| New | Sea Mist, darkened to `#A9BCC2` as in the mockup, as plain Sea Mist `#CDD8DB` is too faint on white and on its tint |
+| New | Light mode: Sea Mist, darkened to `#A9BCC2` as in the mockup, as plain Sea Mist `#CDD8DB` is too faint on white and on its tint. Dark mode: plain Sea Mist |
 | Qualified | Cerulean |
 | Proposal | Marigold |
 | Negotiation | Coral |
 | Won | Sea Green |
-| Lost | Slate, muted |
+| Lost | Slate, muted; in dark mode `#6B8790`, as Slate is too dim on black, with `#9AAFB6` as its text shade |
+
+A board column's tint and a stage chip's background are the stage's tint for the mode, as for chips above.
 
 Raspberry is kept for late deals, overdue follow-ups and deleting, so it always means "needs attention".
 
 **Contact status colors**: Lead Marigold, Qualified Cerulean, Customer Sea Green.
 
-**Charts**: revenue won is a Sea Green line; the last part of the line, the month in progress, is dashed; deals won are Cerulean bars with rounded tops; the pipeline and funnel use the stage colors. Gridlines are faint, axes carry plain labels, and every series is named.
+**Charts**: revenue won is a Sea Green line; the last part of the line, the month in progress, is dashed; deals won are Cerulean bars with rounded tops; the pipeline and funnel use the stage colors. Gridlines are faint, axes carry plain labels, and every series is named. In dark mode the lines, bars and stage colors stay the same; gridlines use the divider color, axis labels the secondary ink, the hover band the grey-box color, the line's dots are filled with the panel color, and tooltips sit on the raised surface with the mode's ink.
 
 ### Layout of each screen
 
-- **Top bar**: a white panel floating 16px from the edges of the window, 64px high. The Accountable logo and name on the left, then the five sections as pill-shaped links with an icon and a label. The open section is a Midnight pill with white text and a Sea Green icon. "Add deal" sits on the right.
+- **Top bar**: a panel (white, or black in dark mode) floating 16px from the edges of the window, 64px high. The Accountable logo and name on the left, then the five sections as pill-shaped links with an icon and a label. The open section is a Midnight pill with white text and a Sea Green icon. The mode toggle (G9) and "Add deal" sit on the right, the toggle first.
 - **Page header**: the page title, with a short accent in Instrument Serif italic beside it (the date on the dashboard, "25 open deals" on the pipeline). The page's main action on the right ("Add contact"), with the search box and filters on a row beneath it.
 - **Dashboard**: first, a full-width revenue panel: on the left, "Revenue won, last 12 months" as a large figure with its number of deals, and the open pipeline, expected revenue and win rate in small grey boxes beneath it; on the right, the line chart. Then follow-ups on the left (5 of 12 columns, as tall as the two panels beside it), with deals won and the open pipeline bar stacked on the right. Then the sales funnel and recent activity side by side. The follow-ups panel sits high on the page, as it's what the salesperson acts on.
 - **Record pages**: a header panel with the name, its chips and Edit and Delete; a left column with details and linked records; a right column, wider, with "Log activity" and the timeline.
@@ -413,6 +432,7 @@ Raspberry is kept for late deals, overdue follow-ups and deleting, so it always 
 - Loading: grey placeholder shapes in the layout of the content, not a spinner in the middle of the page.
 - Empty: a short plain sentence and, where it makes sense, the button to add the first record.
 - Errors: a message in the panel that failed ("Couldn't load deals. Try again.") with a retry button. Form errors show under their field.
+- Loading placeholders and the grey boxes use the well color: `#F0F4F5` in light mode, `#0B222A` in dark mode.
 - Focus is visible on every control, and every action can be done with the keyboard except dragging on the board, where editing the deal's stage in its form does the same job.
 
 ### Tone
@@ -422,9 +442,9 @@ Plain business English, short labels, no jargon and no exclamation marks. Button
 ## Tests
 
 - **pytest** (backend): the business rules R1 to R12, the delete rules D1 to D3 and their preview counts, the dashboard figures against a small known data set, the board's ordering, the checks on each endpoint, and that the sample data meets the counts and spreads above.
-- **Vitest** (frontend): money and date formatting, the late and due-state labels, the pipeline's totals as cards move, the table search, sort and pages, and the form checks.
-- **Playwright Test** (`e2e/`, in the installed Google Chrome): starts its own backend (port 8100, `e2e/.data/e2e.db`, today fixed to 2026-06-15) and frontend (port 5174), so it never touches `data/`, and resets the data before each test. It covers adding, searching, sorting, paging, editing and deleting in each table; the status filter; dragging a deal between and within columns and the result after a refresh; Won making the contact a customer; logging and completing follow-ups; the dashboard reflecting changes; changes surviving a backend restart; and no console errors or warnings on any page, which fail the test.
+- **Vitest** (frontend): money and date formatting, the late and due-state labels, the pipeline's totals as cards move, the table search, sort and pages, the form checks, and reading, switching and saving the mode, including storage that's missing, unavailable or holds an unexpected value.
+- **Playwright Test** (`e2e/`, in the installed Google Chrome): starts its own backend (port 8100, `e2e/.data/e2e.db`, today fixed to 2026-06-15) and frontend (port 5174), so it never touches `data/`, and resets the data before each test. It covers adding, searching, sorting, paging, editing and deleting in each table; the status filter; dragging a deal between and within columns and the result after a refresh; Won making the contact a customer; logging and completing follow-ups; the dashboard reflecting changes; changes surviving a backend restart; the mode toggle switching to dark and back, the choice kept after a reload and across sections, and light mode on a fresh browser; and no console errors or warnings on any page, in either mode, which fail the test.
 
 ## Definition of done
 
-A change is done when the product meets every requirement in this spec, with the spec updated for the change, `npm run check` passes, the app still matches the chosen mockup, and someone has used it end to end in Google Chrome the way a salesperson would: every section and action the change touches, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.
+A change is done when the product meets every requirement in this spec, with the spec updated for the change, `npm run check` passes, light mode still matches the chosen mockup and dark mode follows the dark colors above, and someone has used it end to end in Google Chrome the way a salesperson would: every section and action the change touches, each screen checked by eye in both modes, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.
