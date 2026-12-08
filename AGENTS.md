@@ -10,6 +10,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STANDARDS.md`: the coding standards every change follows
 - `.claude/skills/brand`: the look, for UI work
 - `docs/STATUS.md`: what's done so far
+- `docs/IMPROVE.md`: follow it at Deploy, after the review fixes and before the merge
 
 When a change is done, update `docs/spec.md` so it describes the product with the change in.
 

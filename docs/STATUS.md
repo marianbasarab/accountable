@@ -52,6 +52,10 @@ Done, not yet run on GitHub. `.github/workflows/ci.yml` has one job, `check`, on
 
 Done. A commented-out fake OpenAI key (`sk-proj-` plus typed letters) was committed through the pre-commit hook: gitleaks' default rules only match OpenAI's real key format and skip values that don't look random enough (this one has 3.1 bits of entropy per character, under the 3.5 threshold). `.gitleaks.toml` now adds rules with no randomness threshold for OpenAI, Anthropic, GitHub and AWS key prefixes, and a rule for URLs with a password in them (placeholders such as `${DB_PASSWORD}`, `password` or `your-database-password` are allowed, which keeps the course's examples and test data on Ed's branches passing). gitleaks now prints each finding, redacted, in the hook, `npm run check` and CI. Tested with real `git commit` attempts in a throwaway copy: before, 12 of 20 kinds of credential were blocked; after, all 21 were (OpenAI, Anthropic, GitHub, AWS, Stripe, Slack, Google, private keys, JWTs, generic keys and passwords, database URLs, real-format and typed by hand), while a placeholder URL and ordinary code still commit. `git commit --no-verify` skips any local hook; CI's scan step then fails the run (exit 1). The history scan covers the checked-out branch only (`--log-opts="--full-history HEAD"`), because CI's checkout fetches every branch: the two fake-key commits (`44df995`, `f0366b8`) on the `make-it-fail` branch fail that branch's run, and nothing else's.
 
+## Improve the harness
+
+Done. `docs/IMPROVE.md` is a four-step routine for Deploy, after the review fixes and before the merge: look at what went wrong on the change, turn a mistake that happened twice into a rule in AGENTS.md or `docs/REVIEW.md` (or a check, or a suggested change to `docs/STANDARDS.md`), remove what's out of date, and improve the file itself last. AGENTS.md points to it.
+
 ## Running it
 
 Needs Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome (for the end-to-end tests).
