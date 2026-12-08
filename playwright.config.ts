@@ -15,7 +15,8 @@ export default defineConfig({
   // A stray test.only would quietly skip every other test, so it fails the run instead.
   forbidOnly: true,
   retries: 0,
-  reporter: [['list']],
+  // CI also writes an HTML report, with the traces of failed tests, to upload when a run fails.
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   timeout: 30_000,
   expect: { timeout: 5_000 },
   use: {
