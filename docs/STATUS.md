@@ -69,3 +69,9 @@ Needs Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome (for 
 When a port is taken: Vite moves to the next free port and prints it. If port 8000 is taken, the backend stops with "address already in use"; close whatever holds it (often an earlier `npm run dev`, found with `lsof -i :8000`) and start again. The tests need 8100, 8101 and 5174 free.
 
 The tables are created from their definitions, so a change to a table means running `npm run seed`, which removes your data. Migrations come with the move to Supabase.
+
+## Dark mode
+
+- Plan: done. `docs/changes/dark-mode/intent.md` was agreed after three questions: the mode is saved in the browser, the toggle is an icon button in the top bar, and the dark look is approved from screenshots.
+- Design: done. `docs/spec.md` describes the product with dark mode in (decisions 11 and 12, G9 to G11, the dark colors).
+- Build: planned. `docs/changes/dark-mode/plan.md` lists the files that change, five phases (0 to 4), the risks and the proof. No code changed yet.
