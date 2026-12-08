@@ -27,7 +27,7 @@
 
 ## Docs layout
 
-Done. `docs/spec.md` now describes the whole product as it stands today, with the problem statement, users and constraints brought in from the MVP intent, and the six review fixes written into its requirements (G8, T7, DL2, P4, A4, R2, decision 10). Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. AGENTS.md says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed.
+Done. `docs/spec.md` now describes the whole product as it stands today, with the problem statement, users and constraints brought in from the MVP intent, and the six review fixes written into its requirements (G8, T7, DL2, P4, A4, R2, decision 10). Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. AGENTS.md says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. AGENTS.md points to `docs/STANDARDS.md`, and the review checks every change against it. No code changed.
 
 ## Running it
 
