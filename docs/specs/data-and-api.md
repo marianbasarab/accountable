@@ -4,7 +4,30 @@ Part of the Accountable spec. The summary and the index of every area are in [do
 
 ## Data model
 
-SQLite, through SQLAlchemy Core table definitions in the backend, with foreign keys turned on for every connection. Every table has an integer `id` primary key and `created_at` and `updated_at` timestamps.
+Postgres on Supabase, or a SQLite file in local mode and in the tests (decision 15), through SQLAlchemy Core table definitions in the backend. The same definitions and queries work on both, and SQLite connections turn foreign keys on. Every table has `created_at` and `updated_at` timestamps, and every table except `users` has an integer `id` primary key.
+
+Numbered migrations create and change the tables. They run in order when the backend starts, and the database records which ones have run, so none runs twice and a change to a table keeps the data.
+
+On Postgres, row-level security is on for every table, with no policies, so Supabase's own data API, which anyone with the publishable key can call, returns nothing from them. The backend connects as the owner of the tables, through `DATABASE_URL`, and row-level security doesn't limit the owner.
+
+**users**
+
+| Column | Type | Rules |
+|---|---|---|
+| id | text | primary key: the person's id in Supabase (the token's `sub`), or a stand-in person's fixed id in local mode |
+| email | text | required, from the token |
+| name | text | optional, the display name from the token |
+
+A row is added the first time a person makes a request, and its email and name are brought up to date whenever the token's differ (decision 14). Rows are never deleted.
+
+**Who added and changed it**: organizations, contacts, deals and activities each also have these two columns (AU8, AU9):
+
+| Column | Type | Rules |
+|---|---|---|
+| created_by | text | references users, the person who added it; null for the sample data |
+| updated_by | text | references users, the person who last changed it; the same as `created_by` when it's added |
+
+`updated_at` and `updated_by` change together, and only for the changes AU9 lists, so renumbering a column on the board leaves both as they were (decision 17). A record has been changed since it was added when its `updated_at` is later than its `created_at`.
 
 **organizations**
 
@@ -59,6 +82,10 @@ Indexes on every foreign key, on `deals(stage, position)`, on `activities(occurr
 
 A JSON API under `/api`, served by FastAPI. Requests and responses are checked with Pydantic models, and errors come back as `{"detail": "..."}` with a 4xx status. Dates are `YYYY-MM-DD` and times are ISO 8601.
 
+Every route except `GET /api/health` and `GET /api/config` needs a valid token in an `Authorization: Bearer` header, and answers 401 with "Sign in to continue." without one (AU6). Every organization, contact, deal and activity in a response includes `created_at`, `updated_at`, `created_by` and `updated_by`; each of the last two is the person's name, or their email when they have no name, or null for the sample data.
+
+The built app serves the frontend from the same address: any path outside `/api` returns the page, so links and refreshes work, and an unknown `/api` path is a 404.
+
 | Method and path | Does |
 |---|---|
 | `GET /api/organizations` | lists every organization, with contact count, open deal count and open pipeline value |
@@ -76,7 +103,11 @@ A JSON API under `/api`, served by FastAPI. Requests and responses are checked w
 | `POST /api/contacts/{id}/activities`, `POST /api/deals/{id}/activities` | logs an activity |
 | `PATCH /api/activities/{id}`, `DELETE /api/activities/{id}` | edits or deletes an activity; refused for system entries, except for marking a follow-up done |
 | `GET /api/dashboard` | every dashboard figure in one response: tiles, the 12 months, stages, funnel, follow-ups and recent activity |
-| `GET /api/health` | `{"status": "ok"}`, to check the backend is up |
+| `GET /api/search?q=` | `{organizations, contacts, deals}`: up to 5 of each whose name matches, in the order S3 gives, with what each result's second line needs; fewer than two characters after trimming gives three empty lists (S2) |
+| `GET /api/me` | the person signed in: `{id, name, email}`, with `name` null when Supabase has no display name |
+| `GET /api/config` | what the browser needs to sign in: `{"mode": "supabase", "supabase_url": ..., "supabase_publishable_key": ...}`, or `{"mode": "local"}`; needs no sign-in |
+| `POST /api/local/sign-in` | `{email, password}`: signs in a stand-in person and returns their token; only exists in local mode (decision 15) |
+| `GET /api/health` | `{"status": "ok"}`, to check the backend is up; needs no sign-in |
 | `POST /api/test/reset` | reloads the sample data; only exists when `ACCOUNTABLE_TEST=1`, for the end-to-end tests |
 
 The backend decides what "today" is (decision 5) and sends it in the dashboard response, so the frontend never works out late or overdue on its own clock. List responses include `is_late` for deals and `is_overdue` for follow-ups.

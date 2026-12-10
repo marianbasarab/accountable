@@ -13,7 +13,7 @@ Part of the Accountable spec. The summary and the index of every area are in [do
 
 - **A1** An activity has a type (Note, Call or Email), a description (required), when it happened (required, defaults to now), and optionally a follow-up date. A follow-up has a done mark.
 - **A2** Activities are logged from a contact's or a deal's page, in a dialog. They can be edited and deleted from the timeline. Deleting one asks first.
-- **A3** Timelines are newest first, by when the activity happened. Each entry shows its type's icon, its description, its date and time, and the record it was logged on when that isn't the page you're on (such as "on Acme renewal").
+- **A3** Timelines are newest first, by when the activity happened. Each entry shows its type's icon, its description, its date and time, who added it (AU8), and the record it was logged on when that isn't the page you're on (such as "on Acme renewal").
 - **A4** An entry with a follow-up shows its date and a checkbox. Ticking it marks it done. An overdue follow-up shows its date in Raspberry, and a done one shows it struck through. A follow-up moved to a new date, or removed, is no longer done, unless the same change says it is.
 - **A5** System entries are written by the app, with a distinct look and no edit or delete:
   - "Moved from Proposal to Negotiation" on the deal, whenever its stage changes, from the board or the form.

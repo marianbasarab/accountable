@@ -8,7 +8,7 @@ Part of the Accountable spec. The summary and the index of every area are in [do
 
 ## Visual design
 
-The brand skill takes priority over anything here. There are two modes, light and dark. They share every layout, size, font and shape below and differ only in color.
+The brand skill takes priority over anything here. There are two modes, light and dark, and the System theme shows whichever one the device is set to (G10). The two modes share every layout, size, font and shape below and differ only in color.
 
 ### Chosen mockup
 
@@ -22,7 +22,7 @@ What it brings:
 
 Where the mockup and this spec differ, this spec wins:
 
-- The mockup's top bar has a "Search records" box. There's no search across every record; each table has its own search (T1). The top bar keeps the "Add deal" button (G8).
+- The mockup's "Search records" box is only a picture. In the app it finds organizations, contacts and deals by name (S1 to S6), and each table keeps its own search too (T1). The top bar also has the initials button at its right end (G9), which the mockup doesn't show.
 - The mockup shows 5 entries in recent activity; the app shows 10 (DB7).
 - The mockup loads its fonts from Google Fonts; the app bundles them (G3).
 - The mockup's charts show their hover text with the browser's plain tooltip; the app uses styled tooltips (DB9).
@@ -30,7 +30,7 @@ Where the mockup and this spec differ, this spec wins:
 ### Surfaces and shape
 
 - Light mode: page background `#F0F4F5`, white panels and cards.
-- Dark mode, from the brand: page background `#04232E`, black (`#000000`) panels and cards. Things that float above a panel (dialogs, menus, tooltips, short confirmations and a card being dragged) use a raised surface, `#0B2E3A`, so their edge shows without an outline. A picker's list opens over a dialog, so it sits a step higher, on `#12313B`. Dialogs dim the page behind them with Midnight at 30% in light mode and black at 60% in dark mode.
+- Dark mode, from the brand: page background `#04232E`, black (`#000000`) panels and cards. Things that float above a panel (dialogs, menus, the search results, tooltips, short confirmations and a card being dragged) use a raised surface, `#0B2E3A`, so their edge shows without an outline. A picker's list opens over a dialog, so it sits a step higher, on `#12313B`. Dialogs dim the page behind them with Midnight at 30% in light mode and black at 60% in dark mode.
 - Panels and cards are rounded (16px for panels, 12px for cards, 8px for inputs and buttons) with no outline. In light mode a soft shadow (`0 1px 2px rgba(7,59,76,0.06), 0 4px 16px rgba(7,59,76,0.06)`) lifts them off the page. In dark mode the shadows are black and barely show, so panels stand out by being darker than the page.
 - No border on one edge of a panel and no line across the top of the page. Rows in a table are separated by spacing and a light row tint on hover rather than heavy lines; a faint divider (`#E3EAEC`, `#17323C` in dark mode) is allowed between rows.
 - Gradients are used sparingly, at most a faint fill under the revenue line.
@@ -94,11 +94,12 @@ Raspberry is kept for late deals, overdue follow-ups and deleting, so it always 
 
 ### Layout of each screen
 
-- **Top bar**: a panel (white, or black in dark mode) floating 16px from the edges of the window, 64px high. The Accountable logo and name on the left, then the five sections as pill-shaped links with an icon and a label. The open section is a Midnight pill with white text and a Sea Green icon. The mode toggle (G9) and "Add deal" sit on the right, the toggle first.
+- **Top bar**: a panel (white, or black in dark mode) floating 16px from the edges of the window, 64px high. The Accountable logo and name on the left, then the five sections as pill-shaped links with an icon and a label. The open section is a Midnight pill with white text and a Sea Green icon. On the right, in order: the search box (S1), "Add deal" and the initials button (G9). The search box is a rounded input in the field color, 36px high with an 8px radius, a search icon and the placeholder in secondary ink. It takes the space left over, from 200px to 320px wide, so the top bar fits a 1280px screen. The initials button is a 36px circle in Sea Green with the initials in Midnight, 14px semibold, the same in both modes. The menu opens under it, right-aligned, on the raised surface: the name in ink and the email in secondary ink at the top, then the theme choices with a sun, a moon and a monitor icon and a check beside the current one, then "Sign out". Faint dividers separate the three parts. The search results open under the search box on the raised surface, 400px wide: each group's name is a 12px medium label in secondary ink, and the highlighted result has the row tint.
 - **Page header**: the page title, with a short accent in Instrument Serif italic beside it (the date on the dashboard, "25 open deals" on the pipeline). The page's main action on the right ("Add contact"), with the search box and filters on a row beneath it.
 - **Dashboard**: first, a full-width revenue panel: on the left, "Revenue won, last 12 months" as a large figure with its number of deals, and the open pipeline, expected revenue and win rate in small grey boxes beneath it; on the right, the line chart. Then follow-ups on the left (5 of 12 columns, as tall as the two panels beside it), with deals won and the open pipeline bar stacked on the right. Then the sales funnel and recent activity side by side. The follow-ups panel sits high on the page, as it's what the salesperson acts on.
-- **Record pages**: a header panel with the name, its chips and Edit and Delete; a left column with details and linked records; a right column, wider, with "Log activity" and the timeline.
+- **Record pages**: a header panel with the name, its chips and Edit and Delete; a left column with details and linked records, the details ending with "Added by" and "Last changed by" (AU8), labels in secondary ink and each name followed by its date; a right column, wider, with "Log activity" and the timeline. In a timeline, and in the dashboard's recent activity, each entry's date and time is followed by a middle dot and the name of who added it, in secondary ink, such as "Mar 4, 2026, 2:30 PM · Sam Rivera".
 - **Pipeline**: the board's figures (open value, expected revenue, open deals and late deals, the last in a Raspberry tint) as small white boxes on the right of the header, then six columns of equal width. Each column is a rounded panel with a light tint of its stage color, with its stage marker, name, count, total and expected revenue at the top and an "Add deal" button. Open cards show a thin probability bar in the stage color. A dragged card lifts with a stronger shadow, and the place it will land is shown as a gap.
+- **Sign-in screen**: no top bar. The page background, with one panel centered on it, 400px wide with 32px of padding: the Accountable logo and name at the top, then "Sign in" as the page title (28px semibold), the Email and Password fields at full width, and the "Sign in" button at full width in Sea Green with Midnight text. A wrong password or an unreachable service shows its message above the button in the Raspberry text shade, and an ended session shows its message (AU4) at the top of the panel in a Cerulean tint. The line about getting an account sits under the button in 12px secondary ink. In local mode, a Cerulean-tinted box under the title names the stand-in people and their password, in JetBrains Mono. The screen follows the theme like every other page (G10, G11).
 
 ### States
 

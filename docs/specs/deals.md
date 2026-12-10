@@ -15,7 +15,7 @@ Part of the Accountable spec. The summary and the index of every area are in [do
 - **DL2** Form fields: Name (required), Organization (required, chosen from a searchable list), Main contact (optional, chosen from a searchable list), Stage (required, defaults to New), Value in dollars (required, whole dollars, from 0 to 1,000,000,000, decision 10), Probability (required, 0 to 100), Close date (required).
 - **DL3** In the form, choosing a stage fills in that stage's usual probability. It can then be changed by hand before saving.
 - **DL4** A deal is late when its stage is not Won or Lost and its close date is before today. A late deal's row shows a "Late" chip beside its close date, in Raspberry.
-- **DL5** The deal page shows its details, its organization and main contact as links, its expected revenue, and its timeline. A late deal shows how many days late it is.
+- **DL5** The deal page shows its details, who added it and who last changed it (AU8), its organization and main contact as links, its expected revenue, and its timeline. A late deal shows how many days late it is.
 - **DL6** "Log activity" on the deal page logs an activity on that deal.
 - **DL7** The close date's label reads "Expected close" for open deals and "Closed" for Won and Lost deals.
 
