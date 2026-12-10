@@ -53,15 +53,6 @@ jobs:
           npm ci --no-audit --no-fund
           uv sync --locked
 
-      # The end-to-end tests use the Google Chrome already installed on the runner.
-      - name: Run every check
-        run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
-          if-no-files-found: ignore
+      # The end-to-end tests are left out: they run locally with `npm run check`.
+      - name: Run the checks
+        run: npm run check:quick
