@@ -4,7 +4,7 @@ import { sampleActivity } from '../../test/records-deals'
 import { renderWithApp } from '../../test/render'
 import { RecentActivity } from './RecentActivity'
 
-test('DB7: each entry, system entries included, linked to its record with its time', () => {
+test('DB7, AU8: each entry, system entries included, linked to its record with its time and who added it', () => {
   renderWithApp(
     <RecentActivity
       entries={[
@@ -17,6 +17,8 @@ test('DB7: each entry, system entries included, linked to its record with its ti
           contact_name: null,
           deal_id: 3,
           deal_name: 'Acme renewal',
+          created_by: 'Sam Rivera',
+          updated_by: 'Sam Rivera',
         }),
         sampleActivity({ id: 1, occurred_at: '2026-03-04T14:30:00' }),
       ]}
@@ -28,13 +30,13 @@ test('DB7: each entry, system entries included, linked to its record with its ti
     'href',
     '/deals/3',
   )
-  expect(moved).toHaveTextContent('Jun 12, 2026, 9:05 AM')
+  expect(moved).toHaveTextContent('Jun 12, 2026, 9:05 AM·Sam Rivera')
   expect(call).toHaveTextContent('Discussed pricing')
   expect(within(call).getByRole('link', { name: 'Grace Okafor' })).toHaveAttribute(
     'href',
     '/contacts/7',
   )
-  expect(call).toHaveTextContent('Mar 4, 2026, 2:30 PM')
+  expect(call).toHaveTextContent('Mar 4, 2026, 2:30 PM·Sample data')
 })
 
 test('DB7: nothing yet', () => {

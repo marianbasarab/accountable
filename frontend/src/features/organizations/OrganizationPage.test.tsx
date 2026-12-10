@@ -119,6 +119,34 @@ test('O3: an organization with nothing filled in and nothing linked', async () =
   expect(within(panel('Deals')).getByText('No deals yet.')).toBeInTheDocument()
 })
 
+test('O3, AU8: who added it, ending the details, and who added each timeline entry', async () => {
+  setup()
+  await screen.findByRole('heading', { name: 'Acme Corp' })
+  const value = (label: string) =>
+    within(panel('Details')).getByText(label, { selector: 'dt' }).nextElementSibling
+  expect(value('Added by')).toHaveTextContent('Sample data·Mar 1, 2026')
+  expect(within(panel('Details')).queryByText('Last changed by')).not.toBeInTheDocument()
+  const terms = within(panel('Details')).getAllByRole('term')
+  expect(terms.at(-1)).toHaveTextContent('Added by')
+  const items = await screen.findAllByTestId('timeline-entry')
+  expect(items[0]).toHaveTextContent('Sam Rivera')
+})
+
+test('O3, AU8: an organization changed since it was added shows who last changed it', async () => {
+  setup({
+    organization: sampleOrganizationDetail({
+      created_by: 'Sam Rivera',
+      updated_by: 'Jo Park',
+      updated_at: '2026-04-02T11:00:00',
+    }),
+  })
+  await screen.findByRole('heading', { name: 'Acme Corp' })
+  const value = (label: string) =>
+    within(panel('Details')).getByText(label, { selector: 'dt' }).nextElementSibling
+  expect(value('Added by')).toHaveTextContent('Sam Rivera·Mar 1, 2026')
+  expect(value('Last changed by')).toHaveTextContent('Jo Park·Apr 2, 2026')
+})
+
 test('O4: the timeline holds what was logged on its contacts and deals, naming each', async () => {
   setup()
   const items = await screen.findAllByTestId('timeline-entry')

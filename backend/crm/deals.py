@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, Select, case, delete, func, insert, select, update
 
 from backend.core import config
+from backend.core.auth import CurrentUser
 from backend.core.db import Conn
 from backend.crm import rules
 from backend.crm.activities import log_activity, timeline
@@ -16,6 +17,7 @@ from backend.crm.schemas import (
     DealUpdate,
     DeletePreview,
 )
+from backend.crm.stamps import added, changed, with_authors
 from backend.crm.tables import activities, contacts, deals, organizations
 
 router = APIRouter(tags=["deals"])
@@ -26,18 +28,20 @@ STAGE_ORDER = case(
 
 
 def deal_select() -> Select:
-    """Deals with their organization's and main contact's names."""
+    """Deals with their organization's and main contact's names, and who added and changed them."""
+    columns, joined = with_authors(
+        deals,
+        deals.join(
+            organizations, deals.c.organization_id == organizations.c.id
+        ).outerjoin(contacts, deals.c.contact_id == contacts.c.id),
+    )
     return (
         select(
-            deals,
+            *columns,
             organizations.c.name.label("organization_name"),
             contacts.c.name.label("contact_name"),
         )
-        .select_from(
-            deals.join(
-                organizations, deals.c.organization_id == organizations.c.id
-            ).outerjoin(contacts, deals.c.contact_id == contacts.c.id)
-        )
+        .select_from(joined)
         .order_by(STAGE_ORDER, deals.c.position, deals.c.id)
     )
 
@@ -85,7 +89,7 @@ def list_deals(conn: Conn) -> list[Deal]:
 
 
 @router.post("/deals", status_code=201)
-def add_deal(body: DealCreate, conn: Conn) -> Deal:
+def add_deal(body: DealCreate, conn: Conn, user: CurrentUser) -> Deal:
     check_links(conn, body.organization_id, body.contact_id)
     probability = (
         body.probability
@@ -98,11 +102,12 @@ def add_deal(body: DealCreate, conn: Conn) -> Deal:
             **body.model_dump(exclude={"probability"}),
             probability=probability,
             position=0,
+            **added(user),
         )
         .returning(deals.c.id)
     ).scalar_one()
     rules.place_deal(conn, new_id, body.stage, 0)  # R8
-    rules.add_created_entry(conn, new_id, body.stage)  # A5
+    rules.add_created_entry(conn, new_id, body.stage, user)  # A5
     return get_deal(conn, new_id)
 
 
@@ -112,7 +117,7 @@ def read_deal(deal_id: int, conn: Conn) -> Deal:
 
 
 @router.patch("/deals/{deal_id}")
-def edit_deal(deal_id: int, body: DealUpdate, conn: Conn) -> Deal:
+def edit_deal(deal_id: int, body: DealUpdate, conn: Conn, user: CurrentUser) -> Deal:
     current = get_deal(conn, deal_id)
     values = body.model_dump(exclude_unset=True)
     check_links(conn, values.get("organization_id"), values.get("contact_id"))
@@ -120,7 +125,11 @@ def edit_deal(deal_id: int, body: DealUpdate, conn: Conn) -> Deal:
 
     if stage == current.stage:
         if values:
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == deal_id)
+                .values(**values, **changed(user))
+            )
         return get_deal(conn, deal_id)
 
     # A stage change goes through the rules (R1 to R4) and to the top of its new column (R8).
@@ -131,18 +140,22 @@ def edit_deal(deal_id: int, body: DealUpdate, conn: Conn) -> Deal:
     if values:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     rules.apply_stage_change(
-        conn, deal_id, stage, probability=probability, close_date=close_date
+        conn, deal_id, stage, user, probability=probability, close_date=close_date
     )
     rules.place_deal(conn, deal_id, stage, 0, from_stage=current.stage)
     return get_deal(conn, deal_id)
 
 
 @router.post("/deals/{deal_id}/move")
-def move_deal(deal_id: int, body: DealMove, conn: Conn) -> Deal:
-    """Move a deal on the board to a stage and an index in its column (P3, R1 to R4, R7)."""
+def move_deal(deal_id: int, body: DealMove, conn: Conn, user: CurrentUser) -> Deal:
+    """Move a deal on the board to a stage and an index in its column (P3, R1 to R4, R7).
+
+    The moved deal is changed by the person even within its column; the others aren't (AU9).
+    """
     current = get_deal(conn, deal_id)
-    rules.apply_stage_change(conn, deal_id, body.stage)
+    rules.apply_stage_change(conn, deal_id, body.stage, user)
     rules.place_deal(conn, deal_id, body.stage, body.index, from_stage=current.stage)
+    conn.execute(update(deals).where(deals.c.id == deal_id).values(**changed(user)))
     return get_deal(conn, deal_id)
 
 
@@ -153,9 +166,11 @@ def deal_timeline(deal_id: int, conn: Conn) -> list[Activity]:
 
 
 @router.post("/deals/{deal_id}/activities", status_code=201)
-def log_deal_activity(deal_id: int, body: ActivityCreate, conn: Conn) -> Activity:
+def log_deal_activity(
+    deal_id: int, body: ActivityCreate, conn: Conn, user: CurrentUser
+) -> Activity:
     get_deal(conn, deal_id)
-    return log_activity(conn, body, deal_id=deal_id)
+    return log_activity(conn, body, user, deal_id=deal_id)
 
 
 @router.get("/deals/{deal_id}/delete-preview")

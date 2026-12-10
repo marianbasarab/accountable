@@ -1,3 +1,4 @@
+import { accessToken, endSession } from '../lib/auth'
 import type { components } from './schema'
 
 type Schemas = components['schemas']
@@ -22,6 +23,8 @@ export type ActivityCreate = Schemas['ActivityCreate']
 export type ActivityUpdate = Schemas['ActivityUpdate']
 export type DeletePreview = Schemas['DeletePreview']
 export type Dashboard = Schemas['Dashboard']
+/** The person signed in (`GET /api/me`). */
+export type Me = Schemas['Person']
 
 /** An error from the API, with the message from its `{"detail": ...}` body. */
 export class ApiError extends Error {
@@ -38,17 +41,28 @@ export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404
 }
 
+async function headersFor(body: unknown): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const token = await accessToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers = await headersFor(body)
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, "Couldn't reach the server")
   }
+  // The token was refused, so the session is over (AU4).
+  if (response.status === 401) void endSession('ended')
   if (!response.ok) {
     let message = `The server answered ${response.status}`
     try {

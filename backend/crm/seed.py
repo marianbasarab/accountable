@@ -1,22 +1,26 @@
 """Builds the sample data: the same records every time for a given day, dated relative to today.
 
-Run as `uv run python -m backend.crm.seed` (or `npm run seed`) to reset the database.
+Run as `uv run python -m backend.crm.seed` (or `npm run seed`) to reset the database. No one
+added the sample data, so its records have no `created_by` or `updated_by` (AU8).
 """
 
+import argparse
 import calendar
 import random
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import TypedDict
 
-from sqlalchemy import Connection, Engine, func, insert, select
+from sqlalchemy import Connection, Engine, Table, func, insert, select
 
 from backend.core import config
-from backend.core.db import create_all, drop_all, make_engine
+from backend.core.db import make_engine
+from backend.core.migrate import reset_schema
 from backend.crm import seed_data
 from backend.crm.rules import STAGE_LABELS, USUAL_PROBABILITY, is_open
 from backend.crm.tables import activities, contacts, deals, organizations
 
+RECORD_TABLES = (organizations, contacts, deals, activities)
 SEED = 2026
 STAGE_COUNTS = {
     "new": 7,
@@ -606,12 +610,31 @@ def load(conn: Connection, today: date | None = None) -> None:
     conn.execute(insert(contacts), data["contacts"])
     conn.execute(insert(deals), data["deals"])
     conn.execute(insert(activities), data["activities"])
+    move_id_counters(conn)
+
+
+def _move_id_counter(conn: Connection, table: Table) -> None:
+    """Point the table's id counter after its highest id, so the next record doesn't collide."""
+    counter = func.pg_get_serial_sequence(table.name, "id")
+    next_id = select(func.coalesce(func.max(table.c.id), 0) + 1).scalar_subquery()
+    conn.execute(select(func.setval(counter, next_id, False)))
+
+
+def move_id_counters(conn: Connection) -> None:
+    """On Postgres, move each id counter past the sample data's ids, which the seed chose itself.
+
+    SQLite gives the next id from the highest one in the table, so it needs nothing.
+    """
+    if conn.dialect.name != "postgresql":
+        return
+    for table in RECORD_TABLES:
+        _move_id_counter(conn, table)
 
 
 def is_empty(conn: Connection) -> bool:
     return all(
         conn.execute(select(func.count()).select_from(table)).scalar_one() == 0
-        for table in (organizations, contacts, deals, activities)
+        for table in RECORD_TABLES
     )
 
 
@@ -625,19 +648,46 @@ def seed_if_empty(engine: Engine) -> bool:
 
 
 def reset(engine: Engine) -> None:
-    """Drop every table, create them again and load the sample data."""
-    drop_all(engine)
-    create_all(engine)
+    """Drop every table, migrate again and load the sample data."""
+    reset_schema(engine)
     with engine.begin() as conn:
         load(conn)
 
 
-def main() -> None:
-    path = config.db_path()
-    engine = make_engine(path)
+SUPABASE_REFUSED = (
+    "The Supabase settings are set, so this would replace the whole team's data on "
+    "Supabase with the sample data. Run `npm run seed -- --supabase` if that's what you mean."
+)
+
+
+def _arguments(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="npm run seed",
+        description="Reset the database to the sample data for today.",
+    )
+    parser.add_argument(
+        "--supabase",
+        action="store_true",
+        help="reset Supabase's database, the whole team's data (decision 19)",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Reset the database. Supabase's only when asked by name (decision 19)."""
+    asked_for_supabase = _arguments(argv).supabase
+    try:
+        on_supabase = not config.local_mode()
+        url = config.database_url()
+    except config.SettingsError as error:
+        raise SystemExit(str(error)) from None
+    if on_supabase and not asked_for_supabase:
+        raise SystemExit(SUPABASE_REFUSED)
+    engine = make_engine(url)
     reset(engine)
     engine.dispose()
-    print(f"Reset {path} to the sample data for {config.today().isoformat()}.")
+    where = "Supabase" if on_supabase else config.db_path()
+    print(f"Reset {where} to the sample data for {config.today().isoformat()}.")
 
 
 if __name__ == "__main__":

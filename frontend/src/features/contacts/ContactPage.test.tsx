@@ -115,6 +115,29 @@ test('C4: a contact with no organization, no deals and details not set', async (
   expect(within(panel('Deals')).queryByRole('button', { name: 'Add deal' })).toBeNull()
 })
 
+test('C4, AU8: who added them and who last changed them, and who added each timeline entry', async () => {
+  setup({
+    contact: sampleContactDetail({
+      updated_by: 'pat@accountable.test',
+      updated_at: '2026-03-02T08:15:00',
+    }),
+  })
+  await screen.findByRole('heading', { name: 'Jane Doe' })
+  const value = (label: string) =>
+    within(panel('Details')).getByText(label, { selector: 'dt' }).nextElementSibling
+  expect(value('Added by')).toHaveTextContent('Sam Rivera·Mar 1, 2026')
+  expect(value('Last changed by')).toHaveTextContent('pat@accountable.test·Mar 2, 2026')
+  const items = await screen.findAllByTestId('timeline-entry')
+  for (const item of items) expect(item).toHaveTextContent('Sam Rivera')
+})
+
+test('C4, AU8: a contact not changed since it was added shows only who added them', async () => {
+  setup()
+  await screen.findByRole('heading', { name: 'Jane Doe' })
+  expect(within(panel('Details')).getByText('Added by')).toBeInTheDocument()
+  expect(within(panel('Details')).queryByText('Last changed by')).not.toBeInTheDocument()
+})
+
 test('C5, A3: the timeline, newest first, naming the deal an entry was logged on', async () => {
   setup()
   const items = await screen.findAllByTestId('timeline-entry')

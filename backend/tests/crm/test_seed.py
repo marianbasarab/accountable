@@ -1,14 +1,18 @@
 from collections import Counter
 from datetime import timedelta
+from types import SimpleNamespace
+from typing import cast
 
+import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, insert, select
+from sqlalchemy import Connection, func, insert, or_, select
+from sqlalchemy.dialects import postgresql
 
-from backend.crm import rules
-from backend.crm.seed import build, load, reset
+from backend.crm import rules, seed
+from backend.crm.seed import RECORD_TABLES, build, load, move_id_counters, reset
 from backend.crm.tables import activities, contacts, deals, organizations
 from backend.main import create_app
-from backend.tests.conftest import TODAY
+from backend.tests.conftest import PAT, TODAY, signed_in_headers
 
 DATA = build(TODAY)
 
@@ -155,22 +159,34 @@ def count(engine, table):
         return conn.execute(select(func.count()).select_from(table)).scalar_one()
 
 
-def test_loads_on_start_into_an_empty_database(db_file):
-    app = create_app(db_file)
+def test_the_sample_data_has_no_authors(bare_engine):
+    """AU8: no one added the sample data."""
+    with bare_engine.begin() as conn:
+        load(conn)
+        for table in RECORD_TABLES:
+            authored = select(func.count()).where(
+                or_(table.c.created_by.is_not(None), table.c.updated_by.is_not(None))
+            )
+            assert conn.execute(authored).scalar_one() == 0
+
+
+def test_loads_on_start_into_an_empty_database(db_url):
+    app = create_app(db_url)
     with TestClient(app):
         assert count(app.state.engine, organizations) == 20
 
 
-def test_does_not_load_into_a_database_that_has_data(db_file):
+def test_does_not_load_into_a_database_that_has_data(db_url):
     """G2: what one app instance writes, a new one on the same file reads back."""
-    with TestClient(create_app(db_file)) as first:
+    signed_in = signed_in_headers(PAT)
+    with TestClient(create_app(db_url), headers=signed_in) as first:
         created = first.post(
             "/api/organizations", json={"name": "Written before the restart"}
         ).json()
         first.patch(
             "/api/contacts/1", json={"status": "customer", "job_title": "Edited"}
         )
-    with TestClient(create_app(db_file)) as second:
+    with TestClient(create_app(db_url), headers=signed_in) as second:
         names = [o["name"] for o in second.get("/api/organizations").json()]
         assert len(names) == 21
         assert "Written before the restart" in names
@@ -185,3 +201,86 @@ def test_reset_brings_back_the_sample_data(bare_engine):
     reset(bare_engine)
     assert count(bare_engine, organizations) == 20
     assert count(bare_engine, activities) == len(DATA["activities"])
+
+
+# The id counters on Postgres (Risk 3)
+
+
+class RecordingConnection:
+    """Stands in for a connection to a database of the given kind, keeping what it's sent."""
+
+    def __init__(self, dialect: str):
+        self.dialect = SimpleNamespace(name=dialect)
+        self.sent: list[str] = []
+
+    def execute(self, statement, *_args):
+        self.sent.append(str(statement.compile(dialect=postgresql.dialect())))
+
+
+def test_id_counters_move_past_the_sample_data_on_postgres():
+    conn = RecordingConnection("postgresql")
+    move_id_counters(cast(Connection, conn))
+    assert len(conn.sent) == len(RECORD_TABLES)
+    for table, sql in zip(RECORD_TABLES, conn.sent):
+        assert "setval(pg_get_serial_sequence" in sql
+        assert f"max({table.name}.id)" in sql
+
+
+def test_id_counters_are_left_alone_on_sqlite():
+    conn = RecordingConnection("sqlite")
+    move_id_counters(cast(Connection, conn))
+    assert conn.sent == []
+
+
+# npm run seed (decision 19)
+
+SUPABASE = {
+    "DATABASE_URL": "postgresql://owner@db.example/postgres",
+    "SUPABASE_URL": "https://project.example",
+    "SUPABASE_PUBLISHABLE_KEY": "publishable",
+}
+
+
+class StandInEngine:
+    def __init__(self, url: str):
+        self.url = url
+
+    def dispose(self) -> None:
+        pass
+
+
+@pytest.fixture
+def resets(monkeypatch):
+    """The databases `npm run seed` resets, with the engine and the reset replaced."""
+    reset_urls: list[str] = []
+    monkeypatch.setattr(seed, "make_engine", StandInEngine)
+    monkeypatch.setattr(seed, "reset", lambda engine: reset_urls.append(engine.url))
+    return reset_urls
+
+
+def test_seed_resets_the_local_file(resets, monkeypatch, tmp_path):
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(tmp_path / "local.db"))
+    seed.main([])
+    assert resets == [f"sqlite:///{tmp_path / 'local.db'}"]
+
+
+def test_seed_refuses_supabase_unless_asked_by_name(resets, monkeypatch):
+    for name, value in SUPABASE.items():
+        monkeypatch.setenv(name, value)
+    with pytest.raises(SystemExit, match="npm run seed -- --supabase"):
+        seed.main([])
+    assert resets == []
+
+
+def test_seed_resets_supabase_when_asked_by_name(resets, monkeypatch):
+    for name, value in SUPABASE.items():
+        monkeypatch.setenv(name, value)
+    seed.main(["--supabase"])
+    assert resets == ["postgresql+psycopg://owner@db.example/postgres"]
+
+
+def test_seed_stops_with_the_settings_error_when_some_are_missing(resets, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", SUPABASE["DATABASE_URL"])
+    with pytest.raises(SystemExit, match="Missing SUPABASE_URL"):
+        seed.main(["--supabase"])
+    assert resets == []

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Activity } from '../api/client'
 import { formatDate, formatDateTime } from '../lib/format'
+import { authorName } from './AddedBy'
 import { ActivityIcon, TYPE_LABELS } from './ActivityIcon'
 import { Button, buttonClass } from './Button'
 
@@ -80,6 +81,10 @@ export function Timeline({ entries, context, onToggleDone, onEdit, onDelete }: T
                   <time className="num" dateTime={entry.occurred_at}>
                     {formatDateTime(entry.occurred_at)}
                   </time>
+                  <span aria-hidden="true" className="mx-1.5">
+                    ·
+                  </span>
+                  {authorName(entry.created_by)}
                 </p>
                 {entry.follow_up_date && (
                   <FollowUp entry={entry} onToggle={(done) => onToggleDone(entry, done)} />

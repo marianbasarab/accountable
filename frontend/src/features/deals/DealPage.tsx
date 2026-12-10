@@ -15,6 +15,7 @@ import {
   RecordLink,
   RecordSkeleton,
 } from '../../components/Record'
+import { addedByItems } from '../../components/AddedBy'
 import { ErrorPanel, NotFound, PanelSkeleton } from '../../components/States'
 import { Timeline } from '../../components/Timeline'
 import { formatDate, formatMoney, formatPercent, plural } from '../../lib/format'
@@ -113,6 +114,7 @@ export function DealPage() {
                       </span>
                     ),
                   },
+                  ...addedByItems(d),
                 ]}
               />
             </Panel>

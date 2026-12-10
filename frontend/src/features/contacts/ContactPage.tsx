@@ -16,6 +16,7 @@ import {
   RecordLink,
   RecordSkeleton,
 } from '../../components/Record'
+import { addedByItems } from '../../components/AddedBy'
 import { ErrorPanel, NotFound, PanelSkeleton } from '../../components/States'
 import { Timeline } from '../../components/Timeline'
 import { plural } from '../../lib/format'
@@ -186,6 +187,7 @@ function ContactDetails({ person }: { person: ContactDetail }) {
             value: <OrganizationLink person={person} empty={<Muted>No organization</Muted>} />,
           },
           { label: 'Status', value: <Chip status={person.status} /> },
+          ...addedByItems(person),
         ]}
       />
     </Panel>

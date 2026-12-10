@@ -1,6 +1,6 @@
 import type { Activity, Dashboard, Deal } from '../api/client'
 
-/** A sample deal for tests: an open deal at New, not late, with a main contact. */
+/** A sample deal for tests: an open deal at New, not late, with a main contact, added by Sam Rivera. */
 export function sampleDeal(overrides: Partial<Deal> = {}): Deal {
   return {
     id: 1,
@@ -19,11 +19,13 @@ export function sampleDeal(overrides: Partial<Deal> = {}): Deal {
     days_late: 0,
     created_at: '2026-01-01T09:00:00',
     updated_at: '2026-01-01T09:00:00',
+    created_by: 'Sam Rivera',
+    updated_by: 'Sam Rivera',
     ...overrides,
   }
 }
 
-/** A sample timeline entry for tests: a call logged on a contact, with no follow-up. */
+/** A sample timeline entry for tests: a call logged on a contact, with no follow-up, from the sample data. */
 export function sampleActivity(overrides: Partial<Activity> = {}): Activity {
   return {
     id: 1,
@@ -37,6 +39,10 @@ export function sampleActivity(overrides: Partial<Activity> = {}): Activity {
     follow_up_date: null,
     follow_up_done: false,
     is_overdue: false,
+    created_at: '2026-06-10T14:30:00',
+    updated_at: '2026-06-10T14:30:00',
+    created_by: null,
+    updated_by: null,
     ...overrides,
   }
 }

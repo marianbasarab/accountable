@@ -1,23 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Activity } from '../api/client'
+import { sampleActivity } from '../test/records-people'
 import { renderWithApp } from '../test/render'
 import { Timeline } from './Timeline'
 
-const entry = (overrides: Partial<Activity>): Activity => ({
-  id: 1,
-  type: 'call',
-  description: 'Called',
-  occurred_at: '2026-03-10T14:30:00',
-  contact_id: 5,
-  contact_name: 'Jane Doe',
-  deal_id: null,
-  deal_name: null,
-  follow_up_date: null,
-  follow_up_done: false,
-  is_overdue: false,
-  ...overrides,
-})
+const entry = (overrides: Partial<Activity>): Activity =>
+  sampleActivity({ description: 'Called', ...overrides })
 
 const entries: Activity[] = [
   entry({
@@ -36,10 +25,14 @@ const entries: Activity[] = [
     type: 'system',
     description: 'Became a customer',
     occurred_at: '2026-03-11T09:00:00',
+    created_by: 'Jo Park',
+    updated_by: 'Jo Park',
   }),
   entry({
     id: 1,
     description: 'Oldest',
+    created_by: null,
+    updated_by: null,
     type: 'note',
     follow_up_date: '2026-03-05',
     follow_up_done: true,
@@ -69,6 +62,14 @@ test('A3: newest first, with "on ..." for entries from another record', () => {
   expect(within(items[0]).getByText(/^on/)).toBeInTheDocument()
   expect(within(items[2]).queryByRole('link')).not.toBeInTheDocument()
   expect(within(items[0]).getByText('Mar 12, 2026, 9:00 AM')).toBeInTheDocument()
+})
+
+test('A3, AU8: each entry shows who added it after its time, or "Sample data"', () => {
+  setup()
+  const [byPerson, system, sample] = screen.getAllByTestId('timeline-entry')
+  expect(byPerson).toHaveTextContent('Mar 12, 2026, 9:00 AM·Sam Rivera')
+  expect(system).toHaveTextContent('Mar 11, 2026, 9:00 AM·Jo Park')
+  expect(sample).toHaveTextContent('Mar 10, 2026, 2:30 PM·Sample data')
 })
 
 test('A4: overdue in Raspberry, done struck through, ticking marks it done', async () => {

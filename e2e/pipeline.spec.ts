@@ -170,7 +170,9 @@ test('drag to Won: closed today, out of the totals, and the main contact becomes
 
   await page.goto(`/deals/${deal.id}`)
   await expect(page.getByText('Closed', { exact: true })).toBeVisible()
-  await expect(page.getByRole('main').getByText('Jun 15, 2026', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('dt', { hasText: 'Closed' }).locator('xpath=following-sibling::dd[1]'),
+  ).toHaveText('Jun 15, 2026')
   await page.goto(`/contacts/${deal.contact_id}`)
   await expect(page.getByRole('main').getByText('Customer').first()).toBeVisible()
   await expect(

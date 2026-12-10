@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, Select, delete, func, insert, or_, select, update
 
+from backend.core.auth import CurrentUser
 from backend.core.db import Conn
 from backend.crm import rules
 from backend.crm.activities import timeline
@@ -16,6 +17,7 @@ from backend.crm.schemas import (
     OrganizationDetail,
     OrganizationUpdate,
 )
+from backend.crm.stamps import added, changed, with_authors
 from backend.crm.tables import activities, contacts, deals, organizations
 
 router = APIRouter(tags=["organizations"])
@@ -38,18 +40,20 @@ def organization_select() -> Select:
         .group_by(deals.c.organization_id)
         .subquery()
     )
+    columns, joined = with_authors(
+        organizations,
+        organizations.outerjoin(
+            contact_counts, contact_counts.c.organization_id == organizations.c.id
+        ).outerjoin(open_deals, open_deals.c.organization_id == organizations.c.id),
+    )
     return (
         select(
-            organizations,
+            *columns,
             func.coalesce(contact_counts.c.n, 0).label("contact_count"),
             func.coalesce(open_deals.c.n, 0).label("open_deal_count"),
             func.coalesce(open_deals.c.value, 0).label("open_pipeline"),
         )
-        .select_from(
-            organizations.outerjoin(
-                contact_counts, contact_counts.c.organization_id == organizations.c.id
-            ).outerjoin(open_deals, open_deals.c.organization_id == organizations.c.id)
-        )
+        .select_from(joined)
         .order_by(organizations.c.name, organizations.c.id)
     )
 
@@ -69,9 +73,13 @@ def list_organizations(conn: Conn) -> list[Organization]:
 
 
 @router.post("/organizations", status_code=201)
-def add_organization(body: OrganizationCreate, conn: Conn) -> Organization:
+def add_organization(
+    body: OrganizationCreate, conn: Conn, user: CurrentUser
+) -> Organization:
     new_id = conn.execute(
-        insert(organizations).values(**body.model_dump()).returning(organizations.c.id)
+        insert(organizations)
+        .values(**body.model_dump(), **added(user))
+        .returning(organizations.c.id)
     ).scalar_one()
     return get_organization(conn, new_id)
 
@@ -94,7 +102,7 @@ def read_organization(organization_id: int, conn: Conn) -> OrganizationDetail:
 
 @router.patch("/organizations/{organization_id}")
 def edit_organization(
-    organization_id: int, body: OrganizationUpdate, conn: Conn
+    organization_id: int, body: OrganizationUpdate, conn: Conn, user: CurrentUser
 ) -> Organization:
     get_organization(conn, organization_id)
     values = body.model_dump(exclude_unset=True)
@@ -102,7 +110,7 @@ def edit_organization(
         conn.execute(
             update(organizations)
             .where(organizations.c.id == organization_id)
-            .values(**values)
+            .values(**values, **changed(user))
         )
     return get_organization(conn, organization_id)
 
@@ -145,8 +153,13 @@ def organization_delete_preview(organization_id: int, conn: Conn) -> DeletePrevi
 
 
 @router.delete("/organizations/{organization_id}", status_code=204)
-def delete_organization(organization_id: int, conn: Conn) -> Response:
-    """D1: its deals and their activities go; its contacts stay, with no organization."""
+def delete_organization(
+    organization_id: int, conn: Conn, user: CurrentUser
+) -> Response:
+    """D1: its deals and their activities go; its contacts stay, with no organization.
+
+    Losing their organization is a change to those contacts by the person deleting (AU9).
+    """
     get_organization(conn, organization_id)
     its_deals = select(deals.c.id).where(deals.c.organization_id == organization_id)
     stages = set(
@@ -159,7 +172,7 @@ def delete_organization(organization_id: int, conn: Conn) -> Response:
     conn.execute(
         update(contacts)
         .where(contacts.c.organization_id == organization_id)
-        .values(organization_id=None)
+        .values(organization_id=None, **changed(user))
     )
     conn.execute(delete(organizations).where(organizations.c.id == organization_id))
     for stage in stages:

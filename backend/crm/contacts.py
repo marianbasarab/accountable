@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, Select, delete, func, insert, or_, select, update
 
+from backend.core.auth import CurrentUser
 from backend.core.db import Conn
 from backend.crm.activities import log_activity, timeline
 from backend.crm.deals import deal_select, to_deal
@@ -16,20 +17,23 @@ from backend.crm.schemas import (
     ContactUpdate,
     DeletePreview,
 )
+from backend.crm.stamps import added, changed, with_authors
 from backend.crm.tables import activities, contacts, deals, organizations
 
 router = APIRouter(tags=["contacts"])
 
 
 def contact_select() -> Select:
-    """Contacts with their organization's name."""
+    """Contacts with their organization's name, and who added and changed them."""
+    columns, joined = with_authors(
+        contacts,
+        contacts.outerjoin(
+            organizations, contacts.c.organization_id == organizations.c.id
+        ),
+    )
     return (
-        select(contacts, organizations.c.name.label("organization_name"))
-        .select_from(
-            contacts.outerjoin(
-                organizations, contacts.c.organization_id == organizations.c.id
-            )
-        )
+        select(*columns, organizations.c.name.label("organization_name"))
+        .select_from(joined)
         .order_by(contacts.c.name, contacts.c.id)
     )
 
@@ -66,10 +70,12 @@ def list_contacts(conn: Conn, status: ContactStatus | None = None) -> list[Conta
 
 
 @router.post("/contacts", status_code=201)
-def add_contact(body: ContactCreate, conn: Conn) -> Contact:
+def add_contact(body: ContactCreate, conn: Conn, user: CurrentUser) -> Contact:
     check_organization(conn, body.organization_id)
     new_id = conn.execute(
-        insert(contacts).values(**body.model_dump()).returning(contacts.c.id)
+        insert(contacts)
+        .values(**body.model_dump(), **added(user))
+        .returning(contacts.c.id)
     ).scalar_one()
     return get_contact(conn, new_id)
 
@@ -85,13 +91,17 @@ def read_contact(contact_id: int, conn: Conn) -> ContactDetail:
 
 
 @router.patch("/contacts/{contact_id}")
-def edit_contact(contact_id: int, body: ContactUpdate, conn: Conn) -> Contact:
+def edit_contact(
+    contact_id: int, body: ContactUpdate, conn: Conn, user: CurrentUser
+) -> Contact:
     get_contact(conn, contact_id)
     values = body.model_dump(exclude_unset=True)
     check_organization(conn, values.get("organization_id"))
     if values:
         conn.execute(
-            update(contacts).where(contacts.c.id == contact_id).values(**values)
+            update(contacts)
+            .where(contacts.c.id == contact_id)
+            .values(**values, **changed(user))
         )
     return get_contact(conn, contact_id)
 
@@ -110,9 +120,11 @@ def contact_timeline(contact_id: int, conn: Conn) -> list[Activity]:
 
 
 @router.post("/contacts/{contact_id}/activities", status_code=201)
-def log_contact_activity(contact_id: int, body: ActivityCreate, conn: Conn) -> Activity:
+def log_contact_activity(
+    contact_id: int, body: ActivityCreate, conn: Conn, user: CurrentUser
+) -> Activity:
     get_contact(conn, contact_id)
-    return log_activity(conn, body, contact_id=contact_id)
+    return log_activity(conn, body, user, contact_id=contact_id)
 
 
 @router.get("/contacts/{contact_id}/delete-preview")
@@ -132,12 +144,17 @@ def contact_delete_preview(contact_id: int, conn: Conn) -> DeletePreview:
 
 
 @router.delete("/contacts/{contact_id}", status_code=204)
-def delete_contact(contact_id: int, conn: Conn) -> Response:
-    """D2: the contact and their activities; their deals stay, with no main contact."""
+def delete_contact(contact_id: int, conn: Conn, user: CurrentUser) -> Response:
+    """D2: the contact and their activities; their deals stay, with no main contact.
+
+    Losing their main contact is a change to those deals by the person deleting (AU9).
+    """
     get_contact(conn, contact_id)
     conn.execute(delete(activities).where(activities.c.contact_id == contact_id))
     conn.execute(
-        update(deals).where(deals.c.contact_id == contact_id).values(contact_id=None)
+        update(deals)
+        .where(deals.c.contact_id == contact_id)
+        .values(contact_id=None, **changed(user))
     )
     conn.execute(delete(contacts).where(contacts.c.id == contact_id))
     return Response(status_code=204)

@@ -1,7 +1,6 @@
 """The shared database pieces: one metadata for every area's tables, the engine and connections."""
 
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -10,28 +9,28 @@ from sqlalchemy import Connection, Engine, MetaData, create_engine, event
 metadata = MetaData()
 
 
-def make_engine(path: str) -> Engine:
-    """An engine on the SQLite file at `path`, with foreign keys turned on for every connection."""
-    engine = create_engine(f"sqlite:///{path}")
+def _lower(value):
+    """Python's lower(), which folds accented letters as Postgres does, unlike SQLite's (S2)."""
+    return value.lower() if isinstance(value, str) else value
+
+
+def make_engine(url: str) -> Engine:
+    """An engine on the database at `url`.
+
+    On SQLite, every connection turns foreign keys on and gets Postgres's `lower()`.
+    """
+    engine = create_engine(url, pool_pre_ping=not url.startswith("sqlite"))
+    if engine.dialect.name != "sqlite":
+        return engine
 
     @event.listens_for(engine, "connect")
-    def _turn_on_foreign_keys(dbapi_connection, _record):
+    def _set_up_sqlite(dbapi_connection, _record):
+        dbapi_connection.create_function("lower", 1, _lower, deterministic=True)
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
 
     return engine
-
-
-def create_all(engine: Engine) -> None:
-    """Create the database file's folder and every table that doesn't exist yet."""
-    if engine.url.database:
-        Path(engine.url.database).parent.mkdir(parents=True, exist_ok=True)
-    metadata.create_all(engine)
-
-
-def drop_all(engine: Engine) -> None:
-    metadata.drop_all(engine)
 
 
 def get_conn(request: Request) -> Iterator[Connection]:

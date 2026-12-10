@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { expectSignInScreen } from './helpers'
 
 const SECTIONS = [
   { name: 'Dashboard', path: '/' },
@@ -51,4 +52,16 @@ test('an unknown address shows "Page not found"', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   await page.getByRole('link', { name: 'Go to the dashboard', exact: true }).click()
   await expect(page).toHaveURL('/')
+})
+
+test.describe('signed out', () => {
+  test.use({ signedOut: true })
+
+  test('the sign-in screen loads with no console errors or warnings (G6, AU1)', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expectSignInScreen(page)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  })
 })

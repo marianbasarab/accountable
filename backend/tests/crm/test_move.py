@@ -1,4 +1,4 @@
-from backend.tests.conftest import TODAY, api_contact, api_deal, api_org
+from backend.tests.conftest import KIM, PAT, TODAY, api_contact, api_deal, api_org
 
 
 def board(client, stage):
@@ -93,3 +93,21 @@ def test_invalid_stage_is_refused_with_nothing_changed(client):
     )
     assert client.get(f"/api/deals/{deal['id']}").json() == before
     assert len(client.get(f"/api/deals/{deal['id']}/timeline").json()) == 1
+
+
+def test_move_is_a_change_by_the_mover_and_renumbering_stamps_no_one(
+    client, other_client
+):
+    """AU9 and decision 17: only the moved deal records who moved it."""
+    org = api_org(client)
+    moving = api_deal(client, org["id"], "Moving", stage="new")
+    api_deal(client, org["id"], "Left behind", stage="new")
+    api_deal(client, org["id"], "Pushed down", stage="qualified")
+    other_client.post(
+        f"/api/deals/{moving['id']}/move", json={"stage": "qualified", "index": 0}
+    )
+    rows = {d["name"]: d for d in client.get("/api/deals").json()}
+    assert rows["Moving"]["updated_by"] == KIM.email
+    assert rows["Left behind"]["updated_by"] == PAT.name
+    assert rows["Pushed down"]["updated_by"] == PAT.name
+    assert [rows["Left behind"]["position"], rows["Pushed down"]["position"]] == [0, 1]

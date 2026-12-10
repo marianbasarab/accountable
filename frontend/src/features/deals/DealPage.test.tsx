@@ -77,6 +77,26 @@ describe('DealPage', () => {
     expect(within(timeline).getByText('Moved from Proposal to Negotiation')).toBeInTheDocument()
   })
 
+  test('DL5, AU8: who added it and who last changed it, and who added each timeline entry', async () => {
+    mockApi(answer())
+    renderPage()
+    await screen.findByRole('heading', { name: 'Acme renewal' })
+    expect(detail('Added by')).toHaveTextContent('Sam Rivera·Jan 1, 2026')
+    expect(screen.queryByText('Last changed by')).not.toBeInTheDocument()
+    const timeline = await screen.findByRole('list', { name: 'Timeline' })
+    expect(within(timeline).getByTestId('timeline-entry')).toHaveTextContent('Sample data')
+  })
+
+  test('DL5, AU8: a deal moved by someone else shows both names', async () => {
+    mockApi(
+      answer(sampleDeal({ ...deal, updated_by: 'Jo Park', updated_at: '2026-06-12T16:45:00' })),
+    )
+    renderPage()
+    await screen.findByRole('heading', { name: 'Acme renewal' })
+    expect(detail('Added by')).toHaveTextContent('Sam Rivera·Jan 1, 2026')
+    expect(detail('Last changed by')).toHaveTextContent('Jo Park·Jun 12, 2026')
+  })
+
   test('DL5, DL7: a late open deal shows how late, under "Expected close"', async () => {
     mockApi(answer())
     renderPage()

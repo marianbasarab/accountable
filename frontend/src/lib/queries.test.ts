@@ -1,7 +1,10 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { focusManager, QueryObserver, type QueryClient } from '@tanstack/react-query'
 import { describe, expect, test, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { makeQueryClient, refresh } from './queries'
+import { mockApi } from '../test/api'
+import { storeSession } from '../test/render'
+import { signOut, startSession } from './auth'
+import { clearOnSessionEnd, makeQueryClient, refresh } from './queries'
 
 describe('makeQueryClient', () => {
   const failingFetch = (client: QueryClient, error: Error) => {
@@ -18,11 +21,49 @@ describe('makeQueryClient', () => {
     expect(queryFn).toHaveBeenCalledTimes(1)
   })
 
+  test('an ended session is not asked for again', async () => {
+    const { queryFn, result } = failingFetch(makeQueryClient(), new ApiError(401, 'Sign in'))
+    await expect(result).rejects.toThrow('Sign in')
+    expect(queryFn).toHaveBeenCalledTimes(1)
+  })
+
   test('any other failure is tried once more', async () => {
     const { queryFn, result } = failingFetch(makeQueryClient(), new ApiError(0, 'Unreachable'))
     await expect(result).rejects.toThrow('Unreachable')
     expect(queryFn).toHaveBeenCalledTimes(2)
   })
+})
+
+test("decision 16: a page loads again when the window comes back into focus, to show teammates' changes", async () => {
+  const queryFn = vi.fn(async () => [])
+  // Stale at once, as the page is after its ten seconds.
+  const options = { queryKey: ['deals'], queryFn, staleTime: 0 }
+  const client = makeQueryClient()
+  client.mount()
+  const stop = new QueryObserver(client, options).subscribe(() => {})
+  try {
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(1))
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2))
+  } finally {
+    stop()
+    client.unmount()
+    focusManager.setFocused(undefined)
+  }
+})
+
+test('AU5: signing out forgets every record loaded', async () => {
+  storeSession()
+  mockApi({})
+  await startSession()
+  const client = makeQueryClient()
+  const stop = clearOnSessionEnd(client)
+  client.setQueryData(['deals'], [{ id: 1 }])
+  client.setQueryData(['me'], { id: 'local-sam' })
+  await signOut()
+  expect(client.getQueryCache().getAll()).toEqual([])
+  stop()
 })
 
 describe('refresh', () => {

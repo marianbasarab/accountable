@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { E2E_DB, E2E_TODAY } from '../playwright.config'
-import { expect, test } from './fixtures'
-import { api, row, search, type Deal, type Org } from './helpers'
+import { expect, SAM, test } from './fixtures'
+import { api, authorization, row, search, type Deal, type Org } from './helpers'
 
 const RESTART_PORT = 8101
 const RESTART_URL = `http://127.0.0.1:${RESTART_PORT}`
@@ -12,7 +12,13 @@ async function startBackend(): Promise<ChildProcess> {
     'uv',
     ['run', 'uvicorn', 'backend.main:app', '--host', '127.0.0.1', '--port', String(RESTART_PORT)],
     {
-      env: { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_TODAY: E2E_TODAY },
+      // Local mode, as for the backend Playwright starts, whatever settings the shell holds.
+      env: {
+        ...process.env,
+        ACCOUNTABLE_DB: E2E_DB,
+        ACCOUNTABLE_TEST: '1',
+        ACCOUNTABLE_TODAY: E2E_TODAY,
+      },
       stdio: 'ignore',
     },
   )
@@ -28,7 +34,7 @@ async function startBackend(): Promise<ChildProcess> {
   throw new Error(`The restarted backend didn't answer on port ${RESTART_PORT}`)
 }
 
-test('changes survive a refresh and a backend restart, and the reset brings back the sample data (G2)', async ({
+test('changes and the session survive a refresh and a backend restart, and the reset brings back the sample data (G2, AU3)', async ({
   page,
   request,
 }) => {
@@ -57,17 +63,29 @@ test('changes survive a refresh and a backend restart, and the reset brings back
   await search(page, 'Zephyr')
   await expect(row(page, 'Zephyr Robotics')).toBeVisible()
 
-  // A backend started afresh on the same database still has both.
+  // A backend started afresh on the same database still has both, and takes the same session.
+  const headers = authorization(page)
   const server = await startBackend()
   try {
-    const orgs = (await (await fetch(`${RESTART_URL}/api/organizations`)).json()) as Org[]
+    const me = await fetch(`${RESTART_URL}/api/me`, { headers })
+    expect(me.ok, 'the session after a restart').toBeTruthy()
+    expect(((await me.json()) as { name: string }).name).toBe(SAM.name)
+    const orgs = (await (
+      await fetch(`${RESTART_URL}/api/organizations`, { headers })
+    ).json()) as Org[]
     expect(orgs.map((o) => o.name)).toContain('Zephyr Robotics')
-    const restarted = (await (await fetch(`${RESTART_URL}/api/deals/${deal.id}`)).json()) as Deal
+    const restarted = (await (
+      await fetch(`${RESTART_URL}/api/deals/${deal.id}`, { headers })
+    ).json()) as Deal
     expect(restarted.stage).toBe('won')
     expect(restarted.close_date).toBe(E2E_TODAY)
   } finally {
     server.kill()
   }
+
+  // Still signed in on a reload after the restart.
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible()
 
   // The reset brings back the sample data.
   expect((await request.post('http://127.0.0.1:8100/api/test/reset')).ok()).toBeTruthy()

@@ -26,6 +26,16 @@ def test_log_on_a_contact(client):
     assert entry["is_overdue"] is False
 
 
+def test_a_time_with_a_zone_is_kept_in_the_teams_time_zone(client, monkeypatch):
+    """Decision 5: times are stored without a zone, in the team's time."""
+    monkeypatch.setenv("ACCOUNTABLE_TIMEZONE", "Pacific/Auckland")
+    contact = api_contact(client)
+    entry = api_activity(
+        client, "contacts", contact["id"], occurred_at="2026-03-17T14:30:00Z"
+    )
+    assert entry["occurred_at"] == "2026-03-18T03:30:00"
+
+
 def test_log_on_a_deal_defaults_to_now(client):
     deal = api_deal(client, api_org(client)["id"])
     entry = api_activity(client, "deals", deal["id"], "Intro call")

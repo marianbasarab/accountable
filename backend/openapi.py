@@ -11,7 +11,7 @@ OUTPUT = (
 def document() -> str:
     from backend.main import create_app
 
-    app = create_app(":memory:", seed_on_start=False, test_mode=False)
+    app = create_app("sqlite://", seed_on_start=False, test_mode=False, local_mode=True)
     return json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n"
 
 

@@ -6,25 +6,29 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import ColumnElement, Connection, Select, delete, insert, select, update
 
 from backend.core import config
+from backend.core.auth import CurrentUser, User
 from backend.core.db import Conn
 from backend.crm import rules
 from backend.crm.schemas import Activity, ActivityCreate, ActivityUpdate
+from backend.crm.stamps import added, changed, with_authors
 from backend.crm.tables import activities, contacts, deals
 
 router = APIRouter(tags=["activities"])
 
 
 def activity_select() -> Select:
-    """Activities with the name of the record each was logged on."""
-    return select(
+    """Activities with the name of the record each was logged on, and who added and changed them."""
+    columns, joined = with_authors(
         activities,
-        contacts.c.name.label("contact_name"),
-        deals.c.name.label("deal_name"),
-    ).select_from(
         activities.outerjoin(
             contacts, activities.c.contact_id == contacts.c.id
-        ).outerjoin(deals, activities.c.deal_id == deals.c.id)
+        ).outerjoin(deals, activities.c.deal_id == deals.c.id),
     )
+    return select(
+        *columns,
+        contacts.c.name.label("contact_name"),
+        deals.c.name.label("deal_name"),
+    ).select_from(joined)
 
 
 def newest_first(query: Select) -> Select:
@@ -57,30 +61,35 @@ def get_activity(conn: Connection, activity_id: int) -> Activity:
 
 
 def _local(moment: datetime) -> datetime:
-    """Times are stored as local times without a zone."""
+    """Times are stored without a zone, in the team's time zone (decision 5)."""
     if moment.tzinfo is not None:
-        moment = moment.astimezone().replace(tzinfo=None)
+        moment = moment.astimezone(config.timezone()).replace(tzinfo=None)
     return moment.replace(microsecond=0)
 
 
 def log_activity(
     conn: Connection,
     body: ActivityCreate,
+    user: User,
     *,
     contact_id: int | None = None,
     deal_id: int | None = None,
 ) -> Activity:
-    """Log a note, call or email on one record, a contact or a deal (A1, R9)."""
+    """Log a note, call or email on one record, a contact or a deal (A1, R9), as `user`."""
+    stamp = added(user)
     new_id = conn.execute(
         insert(activities)
         .values(
             type=body.type,
             description=body.description,
-            occurred_at=_local(body.occurred_at) if body.occurred_at else config.now(),
+            occurred_at=_local(body.occurred_at)
+            if body.occurred_at
+            else stamp["created_at"],
             follow_up_date=body.follow_up_date,
             follow_up_done=False,
             contact_id=contact_id,
             deal_id=deal_id,
+            **stamp,
         )
         .returning(activities.c.id)
     ).scalar_one()
@@ -88,7 +97,10 @@ def log_activity(
 
 
 @router.patch("/activities/{activity_id}")
-def edit_activity(activity_id: int, body: ActivityUpdate, conn: Conn) -> Activity:
+def edit_activity(
+    activity_id: int, body: ActivityUpdate, conn: Conn, user: CurrentUser
+) -> Activity:
+    """Edit an activity, or tick its follow-up, as `user` (AU9)."""
     current = get_activity(conn, activity_id)
     values = body.model_dump(exclude_unset=True)
     if current.type == "system" and set(values) - {"follow_up_done"}:
@@ -103,7 +115,9 @@ def edit_activity(activity_id: int, body: ActivityUpdate, conn: Conn) -> Activit
         values.setdefault("follow_up_done", False)
     if values:
         conn.execute(
-            update(activities).where(activities.c.id == activity_id).values(**values)
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**values, **changed(user))
         )
     return get_activity(conn, activity_id)
 

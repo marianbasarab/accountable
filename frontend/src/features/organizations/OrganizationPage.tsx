@@ -16,6 +16,7 @@ import {
   RecordLink,
   RecordSkeleton,
 } from '../../components/Record'
+import { addedByItems } from '../../components/AddedBy'
 import { ErrorPanel, NotFound, PanelSkeleton } from '../../components/States'
 import { Timeline } from '../../components/Timeline'
 import { formatMoney, plural } from '../../lib/format'
@@ -96,6 +97,7 @@ export function OrganizationPage() {
                       <Muted>No notes</Muted>
                     ),
                   },
+                  ...addedByItems(org),
                 ]}
               />
             </Panel>

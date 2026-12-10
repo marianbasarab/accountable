@@ -1,7 +1,5 @@
 """The CRM's four tables, on the shared metadata."""
 
-from datetime import datetime
-
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -19,6 +17,7 @@ from sqlalchemy import (
     or_,
 )
 
+from backend.core import config
 from backend.core.db import metadata
 
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
@@ -26,15 +25,24 @@ CONTACT_STATUSES = ("lead", "qualified", "customer")
 ACTIVITY_TYPES = ("note", "call", "email", "system")
 
 
-def _timestamps() -> list[Column]:
+def _stamps(table: str) -> list[Column]:
+    """When the record was added and last changed, and by whom (AU8).
+
+    `updated_at` has no `onupdate`: only the changes AU9 lists move it, through `stamps.py`,
+    so renumbering a column on the board leaves the other deals as they were (decision 17).
+    The defaults are for rows written without a person, such as the tests' builders.
+    """
     return [
-        Column("created_at", DateTime, nullable=False, default=datetime.now),
-        Column(
-            "updated_at",
-            DateTime,
-            nullable=False,
-            default=datetime.now,
-            onupdate=datetime.now,
+        Column("created_at", DateTime, nullable=False, default=config.now),
+        Column("updated_at", DateTime, nullable=False, default=config.now),
+        *(
+            Column(
+                name,
+                Text,
+                ForeignKey("users.id", name=f"fk_{table}_{name}_users"),
+                index=True,
+            )
+            for name in ("created_by", "updated_by")
         ),
     ]
 
@@ -47,7 +55,7 @@ organizations = Table(
     Column("website", String),
     Column("industry", String),
     Column("notes", Text),
-    *_timestamps(),
+    *_stamps("organizations"),
     CheckConstraint(column("name") != "", name="organization_name_required"),
 )
 
@@ -66,7 +74,7 @@ contacts = Table(
         index=True,
     ),
     Column("status", String, nullable=False, default="lead"),
-    *_timestamps(),
+    *_stamps("contacts"),
     CheckConstraint(column("name") != "", name="contact_name_required"),
     CheckConstraint(
         column("status").in_(CONTACT_STATUSES), name="contact_status_valid"
@@ -96,7 +104,7 @@ deals = Table(
     Column("probability", Integer, nullable=False),
     Column("close_date", Date, nullable=False),
     Column("position", Integer, nullable=False, default=0),
-    *_timestamps(),
+    *_stamps("deals"),
     CheckConstraint(column("name") != "", name="deal_name_required"),
     CheckConstraint(column("stage").in_(STAGES), name="deal_stage_valid"),
     CheckConstraint(column("value") >= 0, name="deal_value_not_negative"),
@@ -120,7 +128,7 @@ activities = Table(
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="CASCADE"), index=True),
     Column("follow_up_date", Date, index=True),
     Column("follow_up_done", Boolean, nullable=False, default=False),
-    *_timestamps(),
+    *_stamps("activities"),
     CheckConstraint(column("description") != "", name="activity_description_required"),
     CheckConstraint(column("type").in_(ACTIVITY_TYPES), name="activity_type_valid"),
     # R9: logged on exactly one record, a contact or a deal.

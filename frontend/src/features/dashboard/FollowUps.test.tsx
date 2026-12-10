@@ -1,25 +1,27 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Activity } from '../../api/client'
+import { sampleActivity } from '../../test/records-deals'
 import { renderWithApp } from '../../test/render'
 import { FollowUps } from './FollowUps'
 
 const today = '2026-03-10' // a Tuesday
 
-const followUp = (id: number, date: string, overrides: Partial<Activity> = {}): Activity => ({
-  id,
-  type: 'call',
-  description: `Follow-up ${id}`,
-  occurred_at: '2026-03-01T10:00:00',
-  contact_id: 7,
-  contact_name: 'Grace Okafor',
-  deal_id: null,
-  deal_name: null,
-  follow_up_date: date,
-  follow_up_done: false,
-  is_overdue: date < today,
-  ...overrides,
-})
+const followUp = (id: number, date: string, overrides: Partial<Activity> = {}): Activity =>
+  sampleActivity({
+    id,
+    type: 'call',
+    description: `Follow-up ${id}`,
+    occurred_at: '2026-03-01T10:00:00',
+    contact_id: 7,
+    contact_name: 'Grace Okafor',
+    deal_id: null,
+    deal_name: null,
+    follow_up_date: date,
+    follow_up_done: false,
+    is_overdue: date < today,
+    ...overrides,
+  })
 
 const rows = () => screen.getAllByRole('listitem')
 

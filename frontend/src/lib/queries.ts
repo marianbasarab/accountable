@@ -1,16 +1,23 @@
 import { QueryClient } from '@tanstack/react-query'
-import { isNotFound } from '../api/client'
+import { ApiError, isNotFound } from '../api/client'
+import { onSessionEnd } from './auth'
 
 /** Every query key starts with its feature's name; timelines live under "activities". */
 export const PREFIXES = ['organizations', 'contacts', 'deals', 'activities', 'dashboard'] as const
 export type Prefix = (typeof PREFIXES)[number]
 
+/** A record that no longer exists, or a session that has ended, won't change on a second try. */
+function isWorthRetrying(error: unknown) {
+  return !isNotFound(error) && !(error instanceof ApiError && error.status === 401)
+}
+
 export function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        retry: (failureCount, error) => !isNotFound(error) && failureCount < 1,
-        refetchOnWindowFocus: false,
+        retry: (failureCount, error) => isWorthRetrying(error) && failureCount < 1,
+        // A teammate's changes show when the window comes back into focus (decision 16).
+        refetchOnWindowFocus: true,
         staleTime: 10_000,
       },
     },
@@ -34,4 +41,10 @@ export function refresh(
       return true
     },
   })
+}
+
+/** Forget every record loaded when the session ends, so the next person to sign in on this
+ * browser sees nothing from before (AU5). Returns a function that stops it. */
+export function clearOnSessionEnd(client: QueryClient): () => void {
+  return onSessionEnd(() => client.clear())
 }

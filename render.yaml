@@ -1,0 +1,28 @@
+# One web service on Render's free plan: FastAPI serves the API and the built frontend on one port.
+# Create it from this file in Render's dashboard (New, Blueprint), then enter the three
+# settings marked sync: false there. They never go in this file.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # Render's Python runtime has Node. uv goes in with pip, and --inexact keeps it when uv
+    # syncs into the same environment. The Python version comes from .python-version.
+    buildCommand: pip install uv && uv sync --frozen --no-dev --inexact && npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      # Supabase's session pooler connection string: the direct one needs IPv6, and Render
+      # connects over IPv4.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The team's time zone, for today's date (decision 5).
+      - key: ACCOUNTABLE_TIMEZONE
+        value: Europe/London
+      # uv uses Render's own Python, which stays at runtime, rather than one it downloads.
+      - key: UV_PYTHON_DOWNLOADS
+        value: never

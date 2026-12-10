@@ -5,6 +5,8 @@ from datetime import date, timedelta
 from sqlalchemy import Connection, insert, select, update
 
 from backend.core import config
+from backend.core.auth import User
+from backend.crm.stamps import added, changed
 from backend.crm.tables import STAGES, activities, contacts, deals
 
 __all__ = ["STAGES"]
@@ -61,34 +63,43 @@ def is_due_soon(follow_up_date: date | None, done: bool, today: date) -> bool:
 def add_system_entry(
     conn: Connection,
     description: str,
+    user: User,
     *,
     deal_id: int | None = None,
     contact_id: int | None = None,
 ) -> None:
-    """A read-only timeline entry written by the app (A5), timed now."""
+    """A read-only timeline entry written by the app (A5), timed now.
+
+    It's added by `user`, the person whose change wrote it (AU9).
+    """
+    stamp = added(user)
     conn.execute(
         insert(activities).values(
             type="system",
             description=description,
-            occurred_at=config.now(),
+            occurred_at=stamp["created_at"],
             deal_id=deal_id,
             contact_id=contact_id,
+            **stamp,
         )
     )
 
 
-def add_created_entry(conn: Connection, deal_id: int, stage: str) -> None:
-    add_system_entry(conn, f"Deal created at {STAGE_LABELS[stage]}", deal_id=deal_id)
+def add_created_entry(conn: Connection, deal_id: int, stage: str, user: User) -> None:
+    add_system_entry(
+        conn, f"Deal created at {STAGE_LABELS[stage]}", user, deal_id=deal_id
+    )
 
 
 def apply_stage_change(
     conn: Connection,
     deal_id: int,
     new_stage: str,
+    user: User,
     probability: int | None = None,
     close_date: date | None = None,
 ) -> None:
-    """Move a deal to `new_stage` with R1 to R4. The board order is set apart, by `place_deal`.
+    """Move a deal to `new_stage` with R1 to R4, as `user`. `place_deal` sets the board order.
 
     `probability` and `close_date` are what the same request gave, or None when it gave none.
     """
@@ -99,7 +110,7 @@ def apply_stage_change(
             conn.execute(
                 update(deals)
                 .where(deals.c.id == deal_id)
-                .values(probability=probability)
+                .values(probability=probability, **changed(user))
             )
         return
 
@@ -115,12 +126,15 @@ def apply_stage_change(
         values["close_date"] = close_date
     elif new_stage in CLOSED_STAGES:
         values["close_date"] = config.today()
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+    conn.execute(
+        update(deals).where(deals.c.id == deal_id).values(**values, **changed(user))
+    )
 
     # R4
     add_system_entry(
         conn,
         f"Moved from {STAGE_LABELS[old_stage]} to {STAGE_LABELS[new_stage]}",
+        user,
         deal_id=deal_id,
     )
 
@@ -133,9 +147,11 @@ def apply_stage_change(
             conn.execute(
                 update(contacts)
                 .where(contacts.c.id == deal.contact_id)
-                .values(status="customer")
+                .values(status="customer", **changed(user))
             )
-            add_system_entry(conn, "Became a customer", contact_id=deal.contact_id)
+            add_system_entry(
+                conn, "Became a customer", user, contact_id=deal.contact_id
+            )
 
 
 def reorder(column: list[int], deal_id: int, index: int) -> list[int]:
@@ -156,7 +172,10 @@ def _column(conn: Connection, stage: str) -> list[int]:
 
 
 def renumber(conn: Connection, stage: str, order: list[int] | None = None) -> None:
-    """Number a column's deals from 0 with no gaps, in `order` or their current order."""
+    """Number a column's deals from 0 with no gaps, in `order` or their current order.
+
+    It stamps no one: renumbering isn't a change to the other deals (decision 17).
+    """
     for position, deal_id in enumerate(
         order if order is not None else _column(conn, stage)
     ):

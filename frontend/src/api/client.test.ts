@@ -1,6 +1,11 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
+import { STORAGE_KEY, useSession } from '../lib/auth'
 import { mockApi } from '../test/api'
+import { storeSession } from '../test/render'
 import { api, ApiError, isNotFound } from './client'
+
+const sentHeaders = (call = 0) => vi.mocked(fetch).mock.calls[call][1]?.headers
 
 describe('api', () => {
   test('reads the JSON the server sends back', async () => {
@@ -59,4 +64,44 @@ test('isNotFound is true only for a 404 from the API', () => {
   expect(isNotFound(new ApiError(500, 'Broken'))).toBe(false)
   expect(isNotFound(new Error('Contact not found'))).toBe(false)
   expect(isNotFound(undefined)).toBe(false)
+})
+
+describe('signed in', () => {
+  test('every request sends the token', async () => {
+    storeSession({ token: 'abc' })
+    mockApi({ 'GET /contacts': { body: [] }, 'POST /contacts': { status: 201, body: {} } })
+    await api.get('/contacts')
+    await api.post('/contacts', { name: 'Jane Doe' })
+    expect(sentHeaders(0)).toEqual({ Authorization: 'Bearer abc' })
+    expect(sentHeaders(1)).toEqual({
+      Authorization: 'Bearer abc',
+      'Content-Type': 'application/json',
+    })
+  })
+
+  test('signed out, no token is sent', async () => {
+    mockApi({ 'GET /contacts': { body: [] } })
+    await api.get('/contacts')
+    expect(sentHeaders()).toEqual({})
+  })
+
+  test('AU4: a 401 ends the session, saying it has ended', async () => {
+    storeSession()
+    mockApi({ 'GET /deals': { status: 401, body: { detail: 'Sign in to continue.' } } })
+    const session = renderHook(() => useSession()).result
+    await waitFor(() => expect(session.current).toMatchObject({ status: 'signed-in' }))
+    const error = await act(() => api.get('/deals').catch((reason: unknown) => reason))
+    expect(error).toMatchObject({ status: 401, message: 'Sign in to continue.' })
+    expect(session.current).toEqual({ status: 'signed-out', mode: 'local', reason: 'ended' })
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  test('other errors leave the session alone', async () => {
+    storeSession()
+    mockApi({ 'GET /deals': { status: 500 } })
+    const session = renderHook(() => useSession()).result
+    await waitFor(() => expect(session.current).toMatchObject({ status: 'signed-in' }))
+    await act(() => api.get('/deals').catch(() => undefined))
+    expect(session.current).toEqual({ status: 'signed-in', mode: 'local' })
+  })
 })

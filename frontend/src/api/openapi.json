@@ -26,6 +26,23 @@
             ],
             "title": "Contact Name"
           },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Created By"
+          },
           "deal_id": {
             "anyOf": [
               {
@@ -90,6 +107,23 @@
             ],
             "title": "Type",
             "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Updated By"
           }
         },
         "required": [
@@ -103,7 +137,11 @@
           "deal_name",
           "follow_up_date",
           "follow_up_done",
-          "is_overdue"
+          "is_overdue",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "title": "Activity",
         "type": "object"
@@ -233,6 +271,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Created By"
+          },
           "email": {
             "anyOf": [
               {
@@ -309,6 +359,18 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Updated By"
           }
         },
         "required": [
@@ -321,7 +383,9 @@
           "organization_name",
           "status",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "title": "Contact",
         "type": "object"
@@ -401,6 +465,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Created By"
           },
           "deals": {
             "items": {
@@ -485,6 +561,18 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Updated By"
           }
         },
         "required": [
@@ -498,6 +586,8 @@
           "status",
           "created_at",
           "updated_at",
+          "created_by",
+          "updated_by",
           "deals"
         ],
         "title": "ContactDetail",
@@ -778,6 +868,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Created By"
+          },
           "days_late": {
             "title": "Days Late",
             "type": "integer"
@@ -831,6 +933,18 @@
             "title": "Updated At",
             "type": "string"
           },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Updated By"
+          },
           "value": {
             "title": "Value",
             "type": "integer"
@@ -852,7 +966,9 @@
           "is_late",
           "days_late",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "title": "Deal",
         "type": "object"
@@ -1131,6 +1247,58 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "LocalConfig": {
+        "properties": {
+          "mode": {
+            "const": "local",
+            "default": "local",
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "title": "LocalConfig",
+        "type": "object"
+      },
+      "LocalSession": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Person"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_at",
+          "user"
+        ],
+        "title": "LocalSession",
+        "type": "object"
+      },
+      "LocalSignIn": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LocalSignIn",
+        "type": "object"
+      },
       "Organization": {
         "properties": {
           "contact_count": {
@@ -1141,6 +1309,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Created By"
           },
           "id": {
             "title": "Id",
@@ -1185,6 +1365,18 @@
             "title": "Updated At",
             "type": "string"
           },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Updated By"
+          },
           "website": {
             "anyOf": [
               {
@@ -1207,7 +1399,9 @@
           "open_deal_count",
           "open_pipeline",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "created_by",
+          "updated_by"
         ],
         "title": "Organization",
         "type": "object"
@@ -1277,6 +1471,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Created By"
+          },
           "deals": {
             "items": {
               "$ref": "#/components/schemas/Deal"
@@ -1327,6 +1533,18 @@
             "title": "Updated At",
             "type": "string"
           },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's name, or their email when they have no name; null for the sample data (AU8)",
+            "title": "Updated By"
+          },
           "website": {
             "anyOf": [
               {
@@ -1350,6 +1568,8 @@
           "open_pipeline",
           "created_at",
           "updated_at",
+          "created_by",
+          "updated_by",
           "contacts",
           "deals"
         ],
@@ -1407,6 +1627,60 @@
         "title": "OrganizationUpdate",
         "type": "object"
       },
+      "Person": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
+        ],
+        "title": "Person",
+        "type": "object"
+      },
+      "SupabaseConfig": {
+        "properties": {
+          "mode": {
+            "const": "supabase",
+            "default": "supabase",
+            "title": "Mode",
+            "type": "string"
+          },
+          "supabase_publishable_key": {
+            "title": "Supabase Publishable Key",
+            "type": "string"
+          },
+          "supabase_url": {
+            "title": "Supabase Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "supabase_url",
+          "supabase_publishable_key"
+        ],
+        "title": "SupabaseConfig",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1447,6 +1721,12 @@
         "title": "ValidationError",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -1484,12 +1764,18 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Delete Activity",
         "tags": [
           "activities"
         ]
       },
       "patch": {
+        "description": "Edit an activity, or tick its follow-up, as `user` (AU9).",
         "operationId": "edit_activity_api_activities__activity_id__patch",
         "parameters": [
           {
@@ -1534,10 +1820,49 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Activity",
         "tags": [
           "activities"
         ]
+      }
+    },
+    "/api/config": {
+      "get": {
+        "description": "What the browser needs to sign in, and nothing else: never a secret.",
+        "operationId": "get_config_api_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "local": "#/components/schemas/LocalConfig",
+                      "supabase": "#/components/schemas/SupabaseConfig"
+                    },
+                    "propertyName": "mode"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/LocalConfig"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SupabaseConfig"
+                    }
+                  ],
+                  "title": "Response Get Config Api Config Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Config"
       }
     },
     "/api/contacts": {
@@ -1592,6 +1917,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Contacts",
         "tags": [
           "contacts"
@@ -1631,6 +1961,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Add Contact",
         "tags": [
           "contacts"
@@ -1639,7 +1974,7 @@
     },
     "/api/contacts/{contact_id}": {
       "delete": {
-        "description": "D2: the contact and their activities; their deals stay, with no main contact.",
+        "description": "D2: the contact and their activities; their deals stay, with no main contact.\n\nLosing their main contact is a change to those deals by the person deleting (AU9).",
         "operationId": "delete_contact_api_contacts__contact_id__delete",
         "parameters": [
           {
@@ -1667,6 +2002,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Delete Contact",
         "tags": [
           "contacts"
@@ -1707,6 +2047,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Read Contact",
         "tags": [
           "contacts"
@@ -1757,6 +2102,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Contact",
         "tags": [
           "contacts"
@@ -1809,6 +2159,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Log Contact Activity",
         "tags": [
           "contacts"
@@ -1851,6 +2206,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Contact Delete Preview",
         "tags": [
           "contacts"
@@ -1898,6 +2258,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Contact Timeline",
         "tags": [
           "contacts"
@@ -1919,6 +2284,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Read Dashboard",
         "tags": [
           "dashboard"
@@ -1944,6 +2314,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Deals",
         "tags": [
           "deals"
@@ -1983,6 +2358,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Add Deal",
         "tags": [
           "deals"
@@ -2019,6 +2399,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Delete Deal",
         "tags": [
           "deals"
@@ -2059,6 +2444,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Read Deal",
         "tags": [
           "deals"
@@ -2109,6 +2499,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Deal",
         "tags": [
           "deals"
@@ -2161,6 +2556,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Log Deal Activity",
         "tags": [
           "deals"
@@ -2203,6 +2603,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Deal Delete Preview",
         "tags": [
           "deals"
@@ -2211,7 +2616,7 @@
     },
     "/api/deals/{deal_id}/move": {
       "post": {
-        "description": "Move a deal on the board to a stage and an index in its column (P3, R1 to R4, R7).",
+        "description": "Move a deal on the board to a stage and an index in its column (P3, R1 to R4, R7).\n\nThe moved deal is changed by the person even within its column; the others aren't (AU9).",
         "operationId": "move_deal_api_deals__deal_id__move_post",
         "parameters": [
           {
@@ -2256,6 +2661,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Move Deal",
         "tags": [
           "deals"
@@ -2302,6 +2712,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Deal Timeline",
         "tags": [
           "deals"
@@ -2330,6 +2745,67 @@
         "summary": "Get Health"
       }
     },
+    "/api/local/sign-in": {
+      "post": {
+        "operationId": "local_sign_in_api_local_sign_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalSignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Local Sign In"
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "get_me_api_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Me"
+      }
+    },
     "/api/organizations": {
       "get": {
         "operationId": "list_organizations_api_organizations_get",
@@ -2349,6 +2825,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Organizations",
         "tags": [
           "organizations"
@@ -2388,6 +2869,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Add Organization",
         "tags": [
           "organizations"
@@ -2396,7 +2882,7 @@
     },
     "/api/organizations/{organization_id}": {
       "delete": {
-        "description": "D1: its deals and their activities go; its contacts stay, with no organization.",
+        "description": "D1: its deals and their activities go; its contacts stay, with no organization.\n\nLosing their organization is a change to those contacts by the person deleting (AU9).",
         "operationId": "delete_organization_api_organizations__organization_id__delete",
         "parameters": [
           {
@@ -2424,6 +2910,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Delete Organization",
         "tags": [
           "organizations"
@@ -2464,6 +2955,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Read Organization",
         "tags": [
           "organizations"
@@ -2514,6 +3010,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Organization",
         "tags": [
           "organizations"
@@ -2556,6 +3057,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Organization Delete Preview",
         "tags": [
           "organizations"
@@ -2603,6 +3109,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Organization Timeline",
         "tags": [
           "organizations"

@@ -18,8 +18,31 @@ export interface paths {
         delete: operations["delete_activity_api_activities__activity_id__delete"];
         options?: never;
         head?: never;
-        /** Edit Activity */
+        /**
+         * Edit Activity
+         * @description Edit an activity, or tick its follow-up, as `user` (AU9).
+         */
         patch: operations["edit_activity_api_activities__activity_id__patch"];
+        trace?: never;
+    };
+    "/api/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Config
+         * @description What the browser needs to sign in, and nothing else: never a secret.
+         */
+        get: operations["get_config_api_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/contacts": {
@@ -54,6 +77,8 @@ export interface paths {
         /**
          * Delete Contact
          * @description D2: the contact and their activities; their deals stay, with no main contact.
+         *
+         *     Losing their main contact is a change to those deals by the person deleting (AU9).
          */
         delete: operations["delete_contact_api_contacts__contact_id__delete"];
         options?: never;
@@ -219,6 +244,8 @@ export interface paths {
         /**
          * Move Deal
          * @description Move a deal on the board to a stage and an index in its column (P3, R1 to R4, R7).
+         *
+         *     The moved deal is changed by the person even within its column; the others aren't (AU9).
          */
         post: operations["move_deal_api_deals__deal_id__move_post"];
         delete?: never;
@@ -261,6 +288,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/local/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Local Sign In */
+        post: operations["local_sign_in_api_local_sign_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me_api_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations": {
         parameters: {
             query?: never;
@@ -293,6 +354,8 @@ export interface paths {
         /**
          * Delete Organization
          * @description D1: its deals and their activities go; its contacts stay, with no organization.
+         *
+         *     Losing their organization is a change to those contacts by the person deleting (AU9).
          */
         delete: operations["delete_organization_api_organizations__organization_id__delete"];
         options?: never;
@@ -351,6 +414,16 @@ export interface components {
             contact_id: number | null;
             /** Contact Name */
             contact_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            created_by: string | null;
             /** Deal Id */
             deal_id: number | null;
             /** Deal Name */
@@ -375,6 +448,16 @@ export interface components {
              * @enum {string}
              */
             type: "note" | "call" | "email" | "system";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            updated_by: string | null;
         };
         /** ActivityCreate */
         ActivityCreate: {
@@ -413,6 +496,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Created By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            created_by: string | null;
             /** Email */
             email: string | null;
             /** Id */
@@ -437,6 +525,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Updated By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            updated_by: string | null;
         };
         /** ContactCreate */
         ContactCreate: {
@@ -464,6 +557,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Created By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            created_by: string | null;
             /** Deals */
             deals: components["schemas"]["Deal"][];
             /** Email */
@@ -490,6 +588,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Updated By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            updated_by: string | null;
         };
         /** ContactUpdate */
         ContactUpdate: {
@@ -585,6 +688,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Created By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            created_by: string | null;
             /** Days Late */
             days_late: number;
             /** Expected Revenue */
@@ -613,6 +721,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Updated By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            updated_by: string | null;
             /** Value */
             value: number;
         };
@@ -719,6 +832,29 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** LocalConfig */
+        LocalConfig: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "local";
+        };
+        /** LocalSession */
+        LocalSession: {
+            /** Access Token */
+            access_token: string;
+            /** Expires At */
+            expires_at: number;
+            user: components["schemas"]["Person"];
+        };
+        /** LocalSignIn */
+        LocalSignIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
         /** Organization */
         Organization: {
             /** Contact Count */
@@ -728,6 +864,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Created By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            created_by: string | null;
             /** Id */
             id: number;
             /** Industry */
@@ -745,6 +886,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Updated By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            updated_by: string | null;
             /** Website */
             website: string | null;
         };
@@ -770,6 +916,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Created By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            created_by: string | null;
             /** Deals */
             deals: components["schemas"]["Deal"][];
             /** Id */
@@ -789,6 +940,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Updated By
+             * @description The person's name, or their email when they have no name; null for the sample data (AU8)
+             */
+            updated_by: string | null;
             /** Website */
             website: string | null;
         };
@@ -802,6 +958,27 @@ export interface components {
             notes?: string | null;
             /** Website */
             website?: string | null;
+        };
+        /** Person */
+        Person: {
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+        };
+        /** SupabaseConfig */
+        SupabaseConfig: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "supabase";
+            /** Supabase Publishable Key */
+            supabase_publishable_key: string;
+            /** Supabase Url */
+            supabase_url: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -885,6 +1062,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_config_api_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalConfig"] | components["schemas"]["SupabaseConfig"];
                 };
             };
         };
@@ -1463,6 +1660,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    local_sign_in_api_local_sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalSession"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_api_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
                 };
             };
         };

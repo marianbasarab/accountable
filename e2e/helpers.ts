@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { API_URL } from '../playwright.config'
 
 export type Org = { id: number; name: string; contact_count: number; open_deal_count: number }
@@ -26,8 +26,25 @@ export type Deal = {
 }
 export type Preview = { name: string; deals: number; activities: number; contacts: number }
 
+// The token of the person each browser is signed in as, kept by the fixture that signed them in.
+const tokens = new WeakMap<BrowserContext, string>()
+
+export function rememberToken(context: BrowserContext, token: string) {
+  tokens.set(context, token)
+}
+
+/** The Authorization header for whoever this page's browser is signed in as. */
+export function authorization(page: Page): Record<string, string> {
+  const token = tokens.get(page.context())
+  expect(token, 'a signed-in browser').toBeTruthy()
+  return { Authorization: `Bearer ${token}` }
+}
+
+/** A GET from the API, as the person this page's browser is signed in as. */
 export async function api<T>(page: Page, path: string): Promise<T> {
-  const response = await page.request.get(`${API_URL}/api${path}`)
+  const response = await page.request.get(`${API_URL}/api${path}`, {
+    headers: authorization(page),
+  })
   expect(response.ok(), `GET ${path}`).toBeTruthy()
   return (await response.json()) as T
 }
@@ -100,4 +117,20 @@ export async function drag(
   await page.mouse.move(to.x + to.width / 2, y + 1, { steps: 2 })
   await beforeDrop()
   await page.mouse.up()
+}
+
+/** The sign-in screen, shown in place of the page with no top bar (AU1, AU2). */
+export async function expectSignInScreen(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Email')).toBeVisible()
+  await expect(page.getByLabel('Password')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0)
+}
+
+/** Fills in the sign-in screen and presses "Sign in". */
+export async function signInWith(page: Page, email: string, password: string) {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }

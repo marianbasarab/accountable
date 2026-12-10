@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
+import { sampleDeal } from '../../test/records-deals'
 import { renderWithApp } from '../../test/render'
 import { DealForm } from './DealForm'
 
@@ -97,7 +98,7 @@ describe('DealForm', () => {
 
   test('edit fills in the deal', () => {
     setup({
-      deal: {
+      deal: sampleDeal({
         id: 4,
         name: 'Renewal',
         organization_id: 1,
@@ -109,12 +110,7 @@ describe('DealForm', () => {
         probability: 30,
         expected_revenue: 2700,
         close_date: '2026-05-01',
-        position: 0,
-        is_late: false,
-        days_late: 0,
-        created_at: '2026-01-01T00:00:00',
-        updated_at: '2026-01-01T00:00:00',
-      },
+      }),
     })
     expect(screen.getByLabelText('Name')).toHaveValue('Renewal')
     expect(screen.getByRole('combobox', { name: 'Organization' })).toHaveTextContent('Acme Corp')

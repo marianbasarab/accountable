@@ -8,9 +8,15 @@ import type {
   OrganizationDetail,
 } from '../api/client'
 
-/** Sample records for tests of the organizations, contacts and activities screens. */
+/**
+ * Sample records for tests of the organizations, contacts and activities screens. The
+ * organization and the deal come from the sample data; the contact and the activity were
+ * added by Sam Rivera. None has been changed since it was added.
+ */
 
-const stamps = { created_at: '2026-03-01T09:00:00', updated_at: '2026-03-01T09:00:00' }
+const when = { created_at: '2026-03-01T09:00:00', updated_at: '2026-03-01T09:00:00' }
+const fromSampleData = { ...when, created_by: null, updated_by: null }
+const bySam = { ...when, created_by: 'Sam Rivera', updated_by: 'Sam Rivera' }
 
 export const sampleOrganization = (overrides: Partial<Organization> = {}): Organization => ({
   id: 1,
@@ -21,7 +27,7 @@ export const sampleOrganization = (overrides: Partial<Organization> = {}): Organ
   contact_count: 0,
   open_deal_count: 0,
   open_pipeline: 0,
-  ...stamps,
+  ...fromSampleData,
   ...overrides,
 })
 
@@ -43,7 +49,7 @@ export const sampleContact = (overrides: Partial<Contact> = {}): Contact => ({
   organization_id: 1,
   organization_name: 'Acme Corp',
   status: 'lead',
-  ...stamps,
+  ...bySam,
   ...overrides,
 })
 
@@ -68,7 +74,7 @@ export const sampleDeal = (overrides: Partial<Deal> = {}): Deal => ({
   is_late: false,
   days_late: 0,
   position: 0,
-  ...stamps,
+  ...fromSampleData,
   ...overrides,
 })
 
@@ -84,6 +90,7 @@ export const sampleActivity = (overrides: Partial<Activity> = {}): Activity => (
   follow_up_date: null,
   follow_up_done: false,
   is_overdue: false,
+  ...bySam,
   ...overrides,
 })
 

@@ -43,6 +43,13 @@ Money = Annotated[
     int, Field(ge=0, le=MAX_VALUE, description="Whole US dollars, up to $1,000,000,000")
 ]
 Probability = Annotated[int, Field(ge=0, le=100)]
+PersonName = Annotated[
+    str | None,
+    Field(
+        description="The person's name, or their email when they have no name; "
+        "null for the sample data (AU8)"
+    ),
+]
 
 
 class _Input(BaseModel):
@@ -91,6 +98,8 @@ class Organization(BaseModel):
     open_pipeline: int
     created_at: datetime
     updated_at: datetime
+    created_by: PersonName
+    updated_by: PersonName
 
 
 # Contacts
@@ -126,6 +135,8 @@ class Contact(BaseModel):
     status: ContactStatus
     created_at: datetime
     updated_at: datetime
+    created_by: PersonName
+    updated_by: PersonName
 
 
 # Deals
@@ -185,6 +196,8 @@ class Deal(BaseModel):
     days_late: int
     created_at: datetime
     updated_at: datetime
+    created_by: PersonName
+    updated_by: PersonName
 
 
 class OrganizationDetail(Organization):
@@ -234,6 +247,10 @@ class Activity(BaseModel):
     follow_up_date: date | None
     follow_up_done: bool
     is_overdue: bool
+    created_at: datetime
+    updated_at: datetime
+    created_by: PersonName
+    updated_by: PersonName
 
 
 # Deletes

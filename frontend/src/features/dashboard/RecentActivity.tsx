@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Activity } from '../../api/client'
 import { ActivityIcon } from '../../components/ActivityIcon'
+import { authorName } from '../../components/AddedBy'
 import { Panel } from '../../components/Panel'
 import { formatDateTime } from '../../lib/format'
 
@@ -40,6 +41,10 @@ export function RecentActivity({ entries }: { entries: Activity[] }) {
                       ·
                     </span>
                     <span className="num">{formatDateTime(entry.occurred_at)}</span>
+                    <span aria-hidden="true" className="mx-1.5">
+                      ·
+                    </span>
+                    {authorName(entry.created_by)}
                   </p>
                 </div>
               </li>

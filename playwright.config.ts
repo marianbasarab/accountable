@@ -6,6 +6,8 @@ export const E2E_TODAY = '2026-06-15'
 export const API_URL = 'http://127.0.0.1:8100'
 export const WEB_URL = 'http://localhost:5174'
 export const E2E_DB = 'e2e/.data/e2e.db'
+// Local mode's stand-in password for Sam Rivera and Jo Chen. Local mode holds no real data.
+export const LOCAL_PASSWORD = 'local-only'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -33,6 +35,8 @@ export default defineConfig({
       timeout: 60_000,
       env: {
         ACCOUNTABLE_DB: E2E_DB,
+        // Forces local mode and turns on the test endpoints, whatever settings the shell holds,
+        // so the tests never reach Supabase.
         ACCOUNTABLE_TEST: '1',
         ACCOUNTABLE_TODAY: E2E_TODAY,
       },

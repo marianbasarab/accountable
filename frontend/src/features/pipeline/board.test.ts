@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import type { Deal, Stage } from '../../api/client'
+import { sampleDeal } from '../../test/records-deals'
 import { boardTotals, columnTotals, groupByStage, moveDeal, reorder } from './board'
 
 let nextId = 1
 function deal(stage: Stage, position: number, value = 10_000, probability?: number): Deal {
   const id = nextId++
   const usual = { new: 10, qualified: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 }[stage]
-  return {
+  return sampleDeal({
     id,
     name: `Deal ${id}`,
     organization_id: 1,
@@ -19,11 +20,7 @@ function deal(stage: Stage, position: number, value = 10_000, probability?: numb
     expected_revenue: Math.floor((value * (probability ?? usual) + 50) / 100),
     close_date: '2026-04-30',
     position,
-    is_late: false,
-    days_late: 0,
-    created_at: '2026-01-01T00:00:00',
-    updated_at: '2026-01-01T00:00:00',
-  }
+  })
 }
 
 // The same cases as the backend's test_rules.py REORDER_CASES, so both sides agree (R7).
