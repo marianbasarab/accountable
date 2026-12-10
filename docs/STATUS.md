@@ -56,6 +56,13 @@ Done. A commented-out fake OpenAI key (`sk-proj-` plus typed letters) was commit
 
 Done. `docs/IMPROVE.md` is a four-step routine for Deploy, after the review fixes and before the merge: look at what went wrong on the change, turn a mistake that happened twice into a rule in AGENTS.md or `docs/REVIEW.md` (or a check, or a suggested change to `docs/STANDARDS.md`), remove what's out of date, and improve the file itself last. AGENTS.md points to it.
 
+## Subagents
+
+Created, not yet tried: Claude Code loads `.claude/agents/` only when a session starts, so each needs a run in a new session.
+
+- `reviewer` (`.claude/agents/reviewer.md`, Sonnet): reviews a branch against `main` with `docs/REVIEW.md` and reports by severity. Tools: Read, Grep, Glob and Bash. A PreToolUse hook in its frontmatter (`.claude/hooks/read-only-bash.mjs`) lets Bash run only commands that read, and refuses on any parse error. Tested by feeding it 39 sample commands: 14 that read were allowed (including `git grep`, `git show`, pipes, `2>/dev/null` and quoted `>` or `|` in patterns), and 25 that write or could were refused. Bad JSON input was refused too. The refused cases included redirection, `git checkout/add/commit/stash`, `git branch <new>` and `-D`, `rm`, `find -delete`, `sed -i`, `sed` with `w`, `$(...)`, `git -c`, env-var prefixes, `--output=`, `sort -o`, `&`, `git grep -O`, `xargs` and `npm`. Agent-file hooks only run once the folder is trusted.
+- `ui-check` (`.claude/agents/ui-check.md`, Sonnet): checks every route and an unknown one, in light and dark mode, against the brand skill (preloaded through `skills: [brand]`) and the spec. It also reads console and network errors. Tools: Read, Grep, Glob and the Playwright MCP browser tools, with no edit, shell or `browser_run_code_unsafe`. In the installed Playwright MCP, a screenshot's explicit `filename` resolves from the project root, not the output folder, so the agent is told to use `.playwright-mcp/<name>.png`. It then checks that no `*.png` landed in the root.
+
 ## Running it
 
 Needs Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome (for the end-to-end tests).

@@ -321,6 +321,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs one job, `check`, on every push
 
 `npm install` also installs a lefthook pre-commit hook (`lefthook.yml`): it formats the staged files and stages the result, then runs ESLint and ruff check on them, tsc or ty when frontend or backend files are staged, and gitleaks on the staged changes. It leaves the tests to `npm run check`, so a commit takes a few seconds.
 
+Two Claude Code subagents live in `.claude/agents/`, both on Sonnet, and neither changes code:
+
+- **reviewer** reviews a branch against `main` with `docs/REVIEW.md` and reports its findings by severity: Important, other findings, at most five nits, then a line for each pass. It has Read, Grep, Glob and Bash. A PreToolUse hook in its file (`.claude/hooks/read-only-bash.mjs`) lets its Bash run only commands that read: git subcommands such as diff, log, show, grep, status and blame; `git branch`, `tag`, `remote`, `stash` and `worktree` only to list; and grep, rg, cat, head, tail, ls, find (without `-exec` or `-delete`) and `sed -n` over line ranges. It refuses anything else, output redirected into a file, command substitution, environment variables set before a command, and any command it can't parse.
+- **ui-check** opens the running app (`npm run dev`, port 5173) with the Playwright MCP server (`.mcp.json`). It checks every route above, plus an unknown one, in light and dark mode at 1440 by 900, and saves a full-page screenshot of each in the git-ignored `.playwright-mcp/`. It then checks each page against the brand skill, which is preloaded, and this spec's visual design, and reads the console and the network requests. It reports what's broken, what's off-brand and what differs from the spec. It has Read, Grep, Glob and the Playwright browser tools, with no edit or shell tools. It may open dialogs and menus, but it doesn't submit, save, delete or drag, so the data stays as it was.
+
 `docs/STATUS.md` says how to run the app.
 
 ## Sample data
