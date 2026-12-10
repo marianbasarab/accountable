@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running Accountable app in the browser with the Playwright MCP server. Opens each page in light and dark mode, takes a screenshot into .playwright-mcp/, checks it against the brand skill and docs/spec.md, and reports anything off-brand or broken. Changes no code. Needs the app running (npm run dev).
+description: Checks the running Accountable app in the browser with the Playwright MCP server. Opens each page in light and dark mode, takes a screenshot into .playwright-mcp/, checks it against the brand skill and the spec (docs/spec.md and its area files in docs/specs/), and reports anything off-brand or broken. Changes no code. Needs the app running (npm run dev).
 tools: Read, Grep, Glob, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_resize, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_wait_for, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_evaluate, mcp__playwright__browser_tabs, mcp__playwright__browser_close
 model: sonnet
 skills:
@@ -12,7 +12,7 @@ You check the running Accountable app in a browser and report anything off-brand
 ## Before you start
 
 1. Read the brand rules: the brand skill, which should already be loaded for you. If it isn't, read `.claude/skills/brand/SKILL.md`.
-2. Read `docs/spec.md`: the route table under Architecture, the whole "Visual design" section (surfaces, typography, colors in both modes, the layout of each screen, states and tone) and the dark mode decisions. It is the authority on how each page should look and behave.
+2. Read `docs/spec.md`, then from its index: the route table under "Frontend" in `docs/specs/architecture.md`, the whole of `docs/specs/visual-design.md` (surfaces, typography, colors in both modes, the layout of each screen, states and tone), the dark mode decisions in `docs/specs/shell.md`, and the area file of each page you check (such as `docs/specs/dashboard.md` or `docs/specs/pipeline.md`) for what it should show. It is the authority on how each page should look and behave.
 3. The app runs at `http://localhost:5173` (`npm run dev`), unless you are given another address. If the page doesn't load, stop and report that the app isn't running and that the person should start it with `npm run dev`. Don't try to start it.
 
 ## Pages
@@ -59,7 +59,7 @@ Pages checked: <n> pages x 2 modes. Screenshots: .playwright-mcp/<names>
 ## Off-brand
 <Same shape.>
 
-## Differs from spec.md
+## Differs from the spec
 <Same shape.>
 
 ## Console and network

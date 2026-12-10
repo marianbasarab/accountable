@@ -4,7 +4,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: read this first. What the product is and does today, and how it's built. It's the authority on how the product behaves.
+- `docs/spec.md`: read this first. A short summary of what the product is and does today, with an index of the area files. Together with them it's the authority on how the product behaves.
+- `docs/specs/<area>.md`: the detail, one file per product area (such as `deals.md`, `dashboard.md`, `data-and-api.md`). After `docs/spec.md`, read only the area files the current change touches, found from its index.
 - `docs/changes/<branch name>/`: one folder per change, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). Read only the current change's folder, the one for `git branch --show-current`; the other folders are past changes and aren't read.
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding standards every change follows
@@ -13,7 +14,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/IMPROVE.md`: follow it at Deploy, after the review fixes and before the merge
 - `.claude/agents/`: two subagents. `reviewer` reviews a branch with `docs/REVIEW.md`, read-only. `ui-check` screenshots every page of the running app into `.playwright-mcp/` and checks it against the brand and the spec.
 
-When a change is done, update `docs/spec.md` so it describes the product with the change in. Write it from the code as built, not from the plan. If the code and the spec disagree, settle it before saying the work is done: fix the code, or fix the spec if the code is right, and ask if unsure. A problem you find and don't fix goes in your reply to the person, not only in `docs/STATUS.md`.
+Keep the spec up to date in the same change: every area file the change affects, and `docs/spec.md` too when the summary, the index or the decisions table changes, so together they describe the product with the change in. A new area gets its own file and a row in the index. Requirement, rule and decision numbers are unique across the whole spec, so a new one takes the next free number. Write the spec from the code as built, not from the plan. If the code and the spec disagree, settle it before saying the work is done: fix the code, or fix the spec if the code is right, and ask if unsure. A problem you find and don't fix goes in your reply to the person, not only in `docs/STATUS.md`.
 
 - Use `uv` as Python package manager. Always `uv run xxx` never `python3 xxx`, always use `uv add xxx` never `pip install xxx`
 - Never use emojis in code or in print statements or logging
