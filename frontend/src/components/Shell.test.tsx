@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { queryDefaults } from "../lib/queryDefaults";
+import { ACCOUNTING_LINKS } from "../accounting/links";
 import { mockApi, user } from "../test-utils";
 import { Shell, type Section } from "./Shell";
 
@@ -30,7 +31,15 @@ function openAt(path: string) {
     <QueryClientProvider client={new QueryClient({ defaultOptions: queryDefaults })}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route element={<Shell sections={SECTIONS} search={<input aria-label="The search box" />} />}>
+          <Route
+            element={
+              <Shell
+                sections={SECTIONS}
+                search={<input aria-label="The search box" />}
+                accountingLinks={ACCOUNTING_LINKS}
+              />
+            }
+          >
             <Route path="/" element={<p>The dashboard page</p>} />
             <Route path="/organizations" element={<p>The organizations page</p>} />
             <Route path="/contacts" element={<p>The contacts page</p>} />
@@ -39,6 +48,7 @@ function openAt(path: string) {
             <Route path="/pipeline" element={<p>The pipeline page</p>} />
             <Route path="/products" element={<p>The products page</p>} />
             <Route path="/settings" element={<p>The Company settings page</p>} />
+            <Route path="/accounting/journal" element={<p>The Journal page</p>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -98,6 +108,13 @@ describe("the top bar", () => {
     openAt("/settings");
     expect(currentSections()).toEqual([]);
     expect(screen.getByRole("main").textContent).toBe("The Company settings page");
+  });
+
+  it("marks no section as current on an accounting page, which is in the menu and not a section of the bar", () => {
+    openAt("/accounting/journal");
+    expect(currentSections()).toEqual([]);
+    expect(sections().getAllByRole("link")).toHaveLength(LABELS.length);
+    expect(screen.getByRole("main").textContent).toBe("The Journal page");
   });
 
   it.each(["/", "/organizations", "/contacts", "/deals", "/pipeline", "/products", "/deals/7", "/settings"])(

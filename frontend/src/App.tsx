@@ -1,8 +1,13 @@
 import { FileText, Package, Receipt, ReceiptText } from "lucide-react";
 import { useEffect } from "react";
-import { createBrowserRouter } from "react-router";
+import { Navigate, createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 
+import { ACCOUNTING_LINKS } from "./accounting/links";
+import { AgedBalances } from "./accounting/pages/AgedBalances";
+import { BalanceSheet } from "./accounting/pages/BalanceSheet";
+import { Journal } from "./accounting/pages/Journal";
+import { ProfitAndLoss } from "./accounting/pages/ProfitAndLoss";
 import { BillsPanel } from "./bills/BillsPanel";
 import { BillsMoney } from "./bills/charts/MoneySection";
 import { CashFlowRow } from "./cashflow/CashFlowRow";
@@ -99,7 +104,7 @@ const DASHBOARD_SECTIONS: DashboardSection[] = [{ name: "money", Section: Money 
 
 function AppShell() {
   useMeta(); // Fetched early, because it never changes and forms need it straight away.
-  return <Shell sections={SECTIONS} search={<Search groups={SEARCH_GROUPS} />} />;
+  return <Shell sections={SECTIONS} search={<Search groups={SEARCH_GROUPS} />} accountingLinks={ACCOUNTING_LINKS} />;
 }
 
 const router = createBrowserRouter([
@@ -123,6 +128,11 @@ const router = createBrowserRouter([
       { path: "/invoices/:id", element: <Invoice /> },
       { path: "/bills", element: <Bills /> },
       { path: "/bills/:id", element: <Bill /> },
+      { path: "/accounting", element: <Navigate to="/accounting/profit-and-loss" replace /> },
+      { path: "/accounting/profit-and-loss", element: <ProfitAndLoss /> },
+      { path: "/accounting/balance-sheet", element: <BalanceSheet /> },
+      { path: "/accounting/journal", element: <Journal /> },
+      { path: "/accounting/aged-balances", element: <AgedBalances /> },
       { path: "/settings", element: <SettingsPage preview={SampleInvoice} /> },
       { path: "*", element: <MissingRecord word="page" to="/" section="Dashboard" /> },
     ],

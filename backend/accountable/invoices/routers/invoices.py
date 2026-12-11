@@ -19,7 +19,7 @@ from accountable.company import characters, documents, tax
 from accountable.company.lines import LineToSave, document_figures, lines_of, same_lines, write_lines
 from accountable.company.schemas import rate_text
 from accountable.crm.tables import contacts, deals, organizations
-from accountable.invoices import figures, schemas
+from accountable.invoices import figures, ledger, schemas
 from accountable.invoices.tables import DRAFT, ISSUED, VOID, invoice_lines, invoices, payments
 from accountable.products.tables import products
 from accountable.users import person, users
@@ -394,6 +394,9 @@ def _issue(conn: Connection, invoice_id: int, user: str, today: date, now: datet
             **who.changed(user, now),
         )
     )
+    ledger.post_issued(
+        conn, invoice_id, today, (totals.subtotal_cents, totals.tax_cents, totals.total_cents), user, now
+    )
 
 
 @router.post("/{invoice_id}/issue")
@@ -422,6 +425,7 @@ def void_invoice(invoice_id: api.PathId, user: CurrentUser, today: api.Today, no
             .where(invoices.c.id == invoice_id)
             .values(status=VOID, voided_by=user, voided_at=now, **who.changed(user, now))
         )
+        ledger.reverse_issued(conn, invoice_id, user, now)
         return detail(conn, invoice_id, today)
 
 

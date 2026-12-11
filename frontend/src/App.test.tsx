@@ -555,6 +555,42 @@ describe("the app, signed in", () => {
     expect(await screen.findByLabelText("Company name")).toBeTruthy();
   });
 
+  it.each([
+    ["/accounting/profit-and-loss", "Profit and loss"],
+    ["/accounting/balance-sheet", "Balance sheet"],
+    ["/accounting/journal", "Journal"],
+    ["/accounting/aged-balances", "Aged balances"],
+  ])("opens %s inside the top bar, with no section marked and no request for them", async (address, title) => {
+    visit(address);
+    render(<App />);
+    expect((await heading()).textContent).toBe(title);
+    expect(screen.getByText("Coming soon")).toBeTruthy();
+    expect(window.location.pathname).toBe(address);
+    expect(topBar().getAllByRole("link")).toHaveLength(9);
+    expect(topBar().queryByRole("link", { current: "page" })).toBeNull();
+    expect(calls.filter((call) => call.path.includes("books"))).toEqual([]);
+  });
+
+  it("opens Profit and loss at /accounting", async () => {
+    visit("/accounting");
+    render(<App />);
+    expect((await heading()).textContent).toBe("Profit and loss");
+    expect(window.location.pathname).toBe("/accounting/profit-and-loss");
+  });
+
+  it("opens an Accounting page from the menu, which hands App's links to the menu", async () => {
+    visit("/");
+    render(<App />);
+    await heading();
+    const clicks = user();
+
+    await clicks.click(await screen.findByRole("button", { name: "Menu for Alex Rivera" }));
+    await clicks.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Journal" }));
+
+    expect((await heading()).textContent).toBe("Journal");
+    expect(window.location.pathname).toBe("/accounting/journal");
+  });
+
   it("goes to a section from the top bar", async () => {
     visit("/");
     render(<App />);

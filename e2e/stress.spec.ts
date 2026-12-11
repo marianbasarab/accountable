@@ -100,6 +100,21 @@ test("the Money section's data arrives in under 200ms", async ({ page, sessionTo
   expect(elapsed).toBeLessThan(200);
 });
 
+// A balance, a month-by-month reply and a page of entries, at the limits (Q1, J24).
+for (const [name, route] of [
+  ["A balance", "/api/books/balances"],
+  ["Month by month", "/api/books/monthly?from=2016-11&to=2026-10"],
+  ["A page of entries", "/api/books/entries?limit=200&offset=400"],
+]) {
+  test(`${name} from the books arrives in under 200ms`, async ({ page, sessionToken }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("revenue-this-month")).toBeVisible();
+    const elapsed = await medianRead(page, sessionToken, route);
+    console.log(`${name} from the books: ${elapsed.toFixed(1)}ms`);
+    expect(elapsed).toBeLessThan(200);
+  });
+}
+
 // The cash flow's figures and a month's list, this month's, from every payment and bill (Q1, Y22).
 for (const [name, route] of [
   ["The cash flow's", "/api/cash-flow"],

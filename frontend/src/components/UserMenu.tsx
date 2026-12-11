@@ -17,18 +17,25 @@ const THEME_CHOICES: Record<Theme, { label: string; Icon: LucideIcon }> = {
   system: { label: "System", Icon: Monitor },
 };
 
+/** A page the menu opens, such as one of the Accounting pages (J25). */
+export type MenuLink = { to: string; label: string };
+
 const ITEM = "flex h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 outline-none data-highlighted:bg-page";
 
 function isTheme(value: string): value is Theme {
   return (THEMES as string[]).includes(value);
 }
 
-/** The initials button at the end of the top bar, and its menu: who's signed in, the theme, Company settings and Sign out (N7). */
-export function UserMenu() {
+/**
+ * The initials button at the end of the top bar, and its menu: who's signed in, the theme, the Accounting
+ * pages, Company settings and Sign out (N7, J25). The pages come from App.tsx, because only it names each area.
+ */
+export function UserMenu({ accountingLinks }: { accountingLinks: MenuLink[] }) {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me") });
   const [theme, setShownTheme] = useState(savedTheme);
   const navigate = useNavigate();
   const themeLabel = useId();
+  const accountingLabel = useId();
 
   function chooseTheme(value: string) {
     if (!isTheme(value)) return;
@@ -86,6 +93,19 @@ export function UserMenu() {
               );
             })}
           </DropdownMenu.RadioGroup>
+          <DropdownMenu.Group aria-labelledby={accountingLabel}>
+            <DropdownMenu.Label
+              id={accountingLabel}
+              className="mt-2.5 px-2.5 py-1 text-[13px] leading-[18px] font-semibold text-muted"
+            >
+              Accounting
+            </DropdownMenu.Label>
+            {accountingLinks.map(({ to, label }) => (
+              <DropdownMenu.Item key={to} onSelect={() => void navigate(to)} className={ITEM}>
+                {label}
+              </DropdownMenu.Item>
+            ))}
+          </DropdownMenu.Group>
           <DropdownMenu.Item onSelect={() => void navigate("/settings")} className={`mt-2.5 ${ITEM}`}>
             Company settings
           </DropdownMenu.Item>

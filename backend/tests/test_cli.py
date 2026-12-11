@@ -3,13 +3,16 @@ from datetime import date
 
 import pytest
 from accountable import cli, db, users
+from accountable.books.posting import Entry, Line, post
+from accountable.books.tables import accounts, journal_lines
 from accountable.company import documents
 from accountable.company.sample_data import SAMPLE_COMPANY, SAMPLE_LOGO
 from accountable.company.tables import company_logo, company_settings
 from accountable.crm.tables import organizations
 from accountable.invoices.tables import invoices
 from accountable.quotes.tables import quote_lines, quotes
-from conftest import TODAY, insert_row
+from books_view import booked
+from conftest import NOW, TODAY, insert_row
 from sqlalchemy import func, insert, select, update
 
 # Every table seed and empty delete from: all but the people and the company settings.
@@ -67,7 +70,8 @@ def test_every_table_but_the_people_and_the_settings_is_wiped():
     # The check is looking in the right place.
     assert {"stage_changes", "products", "number_counters", "quotes", "quote_lines", "bills"} <= set(EMPTY)
     assert {"invoices", "invoice_lines", "payments"} <= set(EMPTY)
-    assert {"users", "company_settings", "company_logo"}.isdisjoint(EMPTY)
+    assert {"journal_entries", "journal_lines"} <= set(EMPTY)
+    assert {"users", "company_settings", "company_logo", "accounts"}.isdisjoint(EMPTY)
 
 
 def test_the_wipe_sees_every_areas_tables():
@@ -75,7 +79,7 @@ def test_the_wipe_sees_every_areas_tables():
     source = (db.ROOT / "backend" / "accountable" / "cli.py").read_text()
     areas = sorted(path.parent.name for path in (db.ROOT / "backend" / "accountable").glob("*/tables.py"))
     # The check is looking in the right place.
-    assert {"bills", "company", "crm", "invoices", "products", "quotes"} <= set(areas)
+    assert {"bills", "books", "company", "crm", "invoices", "products", "quotes"} <= set(areas)
     for area in areas:
         assert f"from accountable.{area} import tables" in source, area
 
@@ -338,3 +342,55 @@ def test_seed_and_empty_count_invoices_and_payments_in_their_question(with_recor
     answer(monkeypatch, "no\n")
     cli.main(["empty"])
     assert "1 quote, 0 invoices, 0 payments, 1 bill." in capsys.readouterr().out
+
+
+# The books (J18)
+
+
+def test_seed_deletes_every_entry_and_builds_the_books_again_and_the_chart_stays(with_records):
+    with db.writing() as conn:
+        post(conn, Entry(TODAY, "bill_added", "bill", 99, "bill", 99, [Line("5100", 5), Line("2000", 0, 5)]), None, NOW)
+    assert [entry.source_id for entry in booked()] == [99]
+
+    assert cli.main(["seed", "--yes"]) == 0
+
+    entries = booked()
+    assert len(entries) > 200
+    assert 99 not in {entry.source_id for entry in entries if entry.source_type == "bill"}
+    assert [entry.kind for entry in entries].count("opening_balance_set") == 1
+    with db.reading() as conn:
+        assert conn.execute(select(func.count()).select_from(accounts)).scalar_one() == 12
+        assert conn.execute(select(func.count()).select_from(journal_lines)).scalar_one() > 400
+
+
+def test_empty_leaves_only_the_opening_balances_entry_which_matches_the_settings(database):
+    assert cli.main(["seed", "--yes"]) == 0
+    assert cli.main(["empty", "--yes"]) == 0
+    [entry] = booked()
+    with db.reading() as conn:
+        settings = conn.execute(select(company_settings)).one()
+    cents = settings.opening_balance_cents
+    assert cents
+    assert entry.lines == (("1000", cents, 0), ("3000", 0, cents))
+    assert (entry.on, entry.kind, entry.created_by) == (
+        settings.opening_balance_on,
+        "opening_balance_set",
+        settings.updated_by,
+    )
+    assert cli.main(["empty", "--yes"]) == 0
+    assert len(booked()) == 1
+
+
+def test_empty_with_no_opening_balance_leaves_no_entries(with_records):
+    assert cli.main(["empty", "--yes"]) == 0
+    assert booked() == []
+    with db.reading() as conn:
+        assert conn.execute(select(func.count()).select_from(accounts)).scalar_one() == 12
+
+
+def test_the_questions_counts_leave_out_entries(database, monkeypatch, capsys):
+    assert cli.main(["seed", "--yes"]) == 0
+    capsys.readouterr()
+    answer(monkeypatch, "no\n")
+    cli.main(["seed"])
+    assert "entries" not in capsys.readouterr().out

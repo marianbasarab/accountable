@@ -173,7 +173,15 @@ def test_the_routes_were_found():
     assert ("GET", "/api/cash-flow") in READS
     assert ("GET", "/api/cash-flow/expected") in READS
     assert target("GET", "/api/cash-flow/expected") == "/api/cash-flow/expected?month=2026-11"
-    assert QUERY_TEXT == [("GET", "/api/cash-flow/expected", "month"), ("GET", "/api/search", "q")]
+    assert ("GET", "/api/cash-flow/expected", "month") in QUERY_TEXT
+    assert ("GET", "/api/search", "q") in QUERY_TEXT
+    for route in ("/api/books/accounts", "/api/books/balances", "/api/books/monthly", "/api/books/entries"):
+        assert ("GET", route) in READS, route
+    assert ("GET", "/api/books/balances", "account") in QUERY_TEXT
+    assert ("GET", "/api/books/balances", "on") in QUERY_TEXT
+    assert ("GET", "/api/books/monthly", "from") in QUERY_TEXT
+    assert ("GET", "/api/books/entries", "source_type") in QUERY_TEXT
+    assert not [path for method, path in WRITES if path.startswith("/api/books")]
     assert LOCAL_SIGN_IN_TEXT == [("POST", "/api/local/sign-in", "user_id")]
     assert len(RECORD_ROUTES) > 15
     assert LOCAL_SIGN_IN == [("GET", "/api/local/teammates"), ("POST", "/api/local/sign-in")]

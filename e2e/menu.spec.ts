@@ -103,7 +103,14 @@ test("the menu shows the initials, the name and email, the themes, Company setti
   await expect(menu(page)).toContainText(me.email);
   await expect(menu(page).getByRole("menuitemradio")).toHaveText(["Light", "Dark", "System"]);
   await expect(menu(page).getByRole("menuitemradio", { checked: true })).toHaveText("Light");
-  await expect(menu(page).getByRole("menuitem")).toHaveText(["Company settings", "Sign out"]);
+  await expect(menu(page).getByRole("menuitem")).toHaveText([
+    "Profit and loss",
+    "Balance sheet",
+    "Journal",
+    "Aged balances",
+    "Company settings",
+    "Sign out",
+  ]);
 
   // 240px wide on the raised surface, below the button and lined up with its right edge.
   await expect(menu(page)).toHaveCSS("width", "240px");
@@ -155,6 +162,37 @@ test("the menu button can be reached by Tab, shows a focus ring, and its menu wo
   await expect(menu(page)).toHaveCount(0);
   await expect(menuButton(page)).toBeFocused();
   await expect(menuButton(page)).toHaveCSS("outline-color", FOCUS.light);
+});
+
+test("the arrow keys walk through the Accounting links, and Enter and Space open one", async ({ page }) => {
+  await page.goto("/organizations");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  for (const [key, address] of [
+    ["Enter", "/accounting/balance-sheet"],
+    ["Space", "/accounting/journal"],
+  ] as const) {
+    await menuButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(menu(page).getByRole("menuitemradio", { name: "Light" })).toBeFocused();
+    for (const name of ["Dark", "System", "Profit and loss"]) {
+      await page.keyboard.press("ArrowDown");
+      await expect(
+        menu(page).getByRole(name === "Profit and loss" ? "menuitem" : "menuitemradio", { name }),
+      ).toBeFocused();
+    }
+    await page.keyboard.press("ArrowDown");
+    await expect(menu(page).getByRole("menuitem", { name: "Balance sheet" })).toBeFocused();
+    if (address.endsWith("journal")) {
+      await page.keyboard.press("ArrowDown");
+      await expect(menu(page).getByRole("menuitem", { name: "Journal" })).toBeFocused();
+    }
+    await page.keyboard.press(key);
+    await expect(page).toHaveURL(new RegExp(`${address}$`));
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      address.endsWith("journal") ? "Journal" : "Balance sheet",
+    );
+  }
 });
 
 test("the app opens in light mode whatever the device's setting, and the menu switches to dark and back", async ({
