@@ -47,3 +47,9 @@ A new Accounting section in the menu has four pages for the reports to come: Pro
 - A negative opening balance debits Owner's equity and credits Cash, so the entry still balances and Cash matches the cash flow.
 - A draft invoice posts nothing; its entry is posted when it's issued, on the issue date it's given then.
 - Cash today in the ledger counts entries dated up to and including today, so an opening balance dated in the future adds nothing yet, as in the cash flow.
+- The Accounting pages are four links in the menu under the person's initials, not a tenth section in the top bar, which has room for nine at 1280px wide. `/accounting` opens Profit and loss, and no top bar link is marked on these pages.
+- The books are an area every other area may import, like the company settings, so each area posts its own entries inside its own transaction. The migration backfills from the records' tables itself, and a test checks it agrees with posting.
+- A bill has at most two live entries, one for the bill and one for its payment. A save reverses and posts again only the entry whose total, category or date changed, and a save that changes none of those posts nothing.
+- `npm run seed` and `npm run empty` are the only things that delete entries. Empty leaves the opening balance in the settings, so it posts that entry again, and the chart of accounts is never wiped.
+- A payment or paid bill dated before the opening balance's day is posted anyway, since entries are never left out, so the ledger's Cash then differs from the cash flow's by that amount. The sample data has none, and criterion 4 holds on it.
+- Each entry keeps the invoice or bill its page is, so a payment's entries link to their invoice, and an entry for a deleted bill links to the page that says it no longer exists.

@@ -1001,6 +1001,10 @@ Left as it is: the run instructions below still say the Documents panel sets how
 
 `npm run check` passes: 6,548 tests in 8m 03s, of which 4,442 backend, 1,748 frontend, 339 end-to-end and 19 speed: this branch's tests with main's. One unit test took a second or more, `test_the_data_really_is_at_the_limits` at 1.2s, as before, while another run on the computer was busy.
 
+## The books: spec
+
+The spec now describes the double-entry books as they will be once this change is built. A new area file, `docs/specs/books.md`, holds J1 to J27: the fixed chart of accounts, what posts for each event, reversals, the four checks, what the books give the reports to come, and the four Accounting pages, which say their reports are coming soon. `docs/spec.md` has the summary, the terms and the index, `backend.md` the three tables and four read-only routes, `architecture.md` the new `books/` and `accounting/` folders and where `books/` sits in the layout rules, `testing.md` the tests, `running.md` the sample data and the seed, empty and clearing steps, and `shell.md` the menu's Accounting group. The decisions behind it are in `docs/changes/books/intent.md`. No app code is written yet, so nothing in this file's run instructions has changed, apart from the Supabase clearing steps, which now empty the journal tables too.
+
 ## Running Accountable
 
 Accountable runs two ways:
@@ -1114,12 +1118,12 @@ The first start against an empty Supabase project builds the tables and fills th
 
 #### Clear the sample data
 
-When the team is ready to type in its own records, run this in Supabase's SQL Editor. It removes every organization, contact, deal, activity, stage change, product, quote, invoice, payment and bill, and starts the counts that number quotes and invoices again at 1. It also resets the company settings, so the made-up company is gone: no company name, address, email or phone, Sales tax at 0%, payment terms of 30 days, QT- and INV- as the prefixes, the Classic design in Midnight, no logo, no opening balance, and nobody shown as having changed them. It leaves the people and the tables in place. It's one transaction, so if any part fails, nothing changes.
+When the team is ready to type in its own records, run this in Supabase's SQL Editor. It removes every organization, contact, deal, activity, stage change, product, quote, invoice, payment, bill and journal entry, and starts the counts that number quotes and invoices again at 1. It also resets the company settings, so the made-up company is gone: no company name, address, email or phone, Sales tax at 0%, payment terms of 30 days, QT- and INV- as the prefixes, the Classic design in Midnight, no logo, no opening balance, and nobody shown as having changed them. It leaves the people and the tables in place. It's one transaction, so if any part fails, nothing changes.
 
 ```sql
 begin;
-truncate table quote_lines, quotes, payments, invoice_lines, invoices, activities, stage_changes, deals, contacts,
-  organizations, bills, products, number_counters;
+truncate table journal_lines, journal_entries, quote_lines, quotes, payments, invoice_lines, invoices, activities,
+  stage_changes, deals, contacts, organizations, bills, products, number_counters;
 delete from company_logo;
 update company_settings set
   company_name = default, address = default, email = default, phone = default,
@@ -1130,7 +1134,7 @@ update company_settings set
 commit;
 ```
 
-Quotes, invoices with their lines and payments, and bills are in the same `truncate` as the deals, organizations and products because each quote and invoice points at its deal, an issued invoice at its organization, their lines at the products and each bill at its supplier, and Postgres won't empty a table that another table's rows still point at. Because it resets the company settings, it's for the start, before the team enters its own company details. Afterwards the Company settings page asks for the company name. New records carry on from the next id, so an old address never opens a different record. There's no undo.
+The journal entries and their lines are in it too, so the books start empty, with the chart of accounts left in place, which fits the settings going back to no opening balance. Quotes, invoices with their lines and payments, and bills are in the same `truncate` as the deals, organizations and products because each quote and invoice points at its deal, an issued invoice at its organization, their lines at the products and each bill at its supplier, and Postgres won't empty a table that another table's rows still point at. Because it resets the company settings, it's for the start, before the team enters its own company details. Afterwards the Company settings page asks for the company name. New records carry on from the next id, so an old address never opens a different record. There's no undo.
 
 #### Put it on Render
 
