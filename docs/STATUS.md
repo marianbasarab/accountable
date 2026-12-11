@@ -1001,6 +1001,18 @@ Left as it is: the run instructions below still say the Documents panel sets how
 
 `npm run check` passes: 6,548 tests in 8m 03s, of which 4,442 backend, 1,748 frontend, 339 end-to-end and 19 speed: this branch's tests with main's. One unit test took a second or more, `test_the_data_really_is_at_the_limits` at 1.2s, as before, while another run on the computer was busy.
 
+## The books
+
+Built on the `books` branch from `docs/changes/books/plan.md`, following `docs/specs/books.md` (J1 to J27). Accountable keeps double-entry books in the background: every invoice issued or voided, payment recorded or deleted, bill added, changed, paid, unpaid or deleted, and the opening balance in Settings posts a journal entry in the same save, and a reversal, dated as the entry it cancels, undoes one. The records that already exist get their entries from migration `0012`, so the books are complete from the first day. A new Accounting group in the menu has four pages, Profit and loss, Balance sheet, Journal and Aged balances, each saying the report is coming soon.
+
+- **Backend:** `books/` (`tables.py`, `accounts.py`, `posting.py`, `schemas.py`, `router.py`) is a new area that imports no other, and every area that moves money imports it. `invoices/ledger.py`, `bills/ledger.py` and `company/ledger.py` say what each event posts, and `bills/ledger.py`'s `sync` is the one rule for adding, changing, marking paid or unpaid and deleting a bill (J12). Four read-only routes, `GET /api/books/accounts`, `/balances`, `/monthly` and `/entries`, give reports what they'll need, every sum as digits.
+- **Frontend:** `accounting/` has `links.ts`, `ComingSoonPage.tsx` and the four pages. `UserMenu` takes the links from `App.tsx` through `Shell`, so `components/` names no `accounting/` path.
+- **`npm run seed` and `npm run empty`** delete every entry and keep the chart, and the sample data posts its entries as the app does. Empty posts the opening balance's entry again, since it leaves that setting in place.
+- **Where the build changed the spec's world, and why:** the sample bills' paid dates are never before the first day of the cash flow's first month, the day of the sample opening balance (`bills/sample_data.py`'s `paid_on`). Seeded on the 1st or 2nd of a month, a Northwind bill from a year ago was paid a day before that, which the cash flow leaves out and the books count (J20), so Cash today differed by $1,350.05 where the spec says the sample data has no such payment. `running.md`'s Bills row says so.
+- **Entries' kinds for a bill added already paid:** both its entries are `bill_added`, since adding caused them. A paid date changed in a save makes the old paid entry's reversal and the new paid entry `bill_changed`, and marking paid or unpaid makes the new or reversed entry `bill_paid` or `bill_unpaid`.
+- **The Supabase clearing steps:** the `truncate` names `journal_lines` and `journal_entries` and leaves `accounts` out. Both names are the tables' real ones (`books/tables.py`), and a test checks the wipe reaches every table but the kept ones. The SQL itself needs Postgres, which this computer doesn't have, so it wasn't run.
+- **Left for the owner:** ui-check, the review, `docs/IMPROVE.md`, and the walk on Supabase, as the plan says. Migration `0012` was only run on temporary databases, never on `data/accountable.db`.
+
 ## Running Accountable
 
 Accountable runs two ways:
@@ -1045,7 +1057,7 @@ Bills holds the bills the business receives from its suppliers. A supplier is an
 
 Below the dashboard's own part, the Money section starts with the cash flow: the money in and out in each of the last 12 months, the cash balance at each month's end, and a dashed forecast for the next 3 months from the open invoices and unpaid bills. The Likely deals switch adds the open deals as a band on top of the forecast, and clicking this month or a forecast month lists what's expected in it. The balance counts from the opening balance in Company settings, and without one the chart shows money in and out with no balance. Below the cash flow, the Money section puts what customers owe us beside what we owe suppliers. On the left: what customers owe, how much is overdue and how late, and the payments received each month. On the right: what we owe and what's overdue, a timeline of the bills due in the next 30 days, and spending by category for the last 12 months.
 
-The search box in the top bar finds organizations, contacts, deals and active products by any part of their name. The round button at the top right, with your initials, opens a menu with your name, the theme, Company settings and Sign out. Company settings holds the business's details for its quotes and invoices: its name, address, email and phone, the sales tax, the payment terms, and the prefixes for quote and invoice numbers. Its Cash panel holds the opening balance, the cash in the bank at the start of a chosen day, which the dashboard's cash flow counts from. Its Documents panel sets how invoices look: one of three designs, an accent color and the company's logo, with a sample invoice that changes as you choose. The whole team shares one set. The theme can be Light, Dark, or System, which follows your computer's own setting as it changes. This browser remembers your choice.
+The search box in the top bar finds organizations, contacts, deals and active products by any part of their name. The round button at the top right, with your initials, opens a menu with your name, the theme, the Accounting pages (Profit and loss, Balance sheet, Journal and Aged balances, each saying its report is coming soon), Company settings and Sign out. Company settings holds the business's details for its quotes and invoices: its name, address, email and phone, the sales tax, the payment terms, and the prefixes for quote and invoice numbers. Its Cash panel holds the opening balance, the cash in the bank at the start of a chosen day, which the dashboard's cash flow counts from. Its Documents panel sets how invoices look: one of three designs, an accent color and the company's logo, with a sample invoice that changes as you choose. The whole team shares one set. The theme can be Light, Dark, or System, which follows your computer's own setting as it changes. This browser remembers your choice.
 
 ### Stop it
 
@@ -1114,12 +1126,12 @@ The first start against an empty Supabase project builds the tables and fills th
 
 #### Clear the sample data
 
-When the team is ready to type in its own records, run this in Supabase's SQL Editor. It removes every organization, contact, deal, activity, stage change, product, quote, invoice, payment and bill, and starts the counts that number quotes and invoices again at 1. It also resets the company settings, so the made-up company is gone: no company name, address, email or phone, Sales tax at 0%, payment terms of 30 days, QT- and INV- as the prefixes, the Classic design in Midnight, no logo, no opening balance, and nobody shown as having changed them. It leaves the people and the tables in place. It's one transaction, so if any part fails, nothing changes.
+When the team is ready to type in its own records, run this in Supabase's SQL Editor. It removes every organization, contact, deal, activity, stage change, product, quote, invoice, payment, bill and journal entry, and starts the counts that number quotes and invoices again at 1. It also resets the company settings, so the made-up company is gone: no company name, address, email or phone, Sales tax at 0%, payment terms of 30 days, QT- and INV- as the prefixes, the Classic design in Midnight, no logo, no opening balance, and nobody shown as having changed them. It leaves the people and the tables in place. It's one transaction, so if any part fails, nothing changes.
 
 ```sql
 begin;
-truncate table quote_lines, quotes, payments, invoice_lines, invoices, activities, stage_changes, deals, contacts,
-  organizations, bills, products, number_counters;
+truncate table journal_lines, journal_entries, quote_lines, quotes, payments, invoice_lines, invoices, activities,
+  stage_changes, deals, contacts, organizations, bills, products, number_counters;
 delete from company_logo;
 update company_settings set
   company_name = default, address = default, email = default, phone = default,
@@ -1130,7 +1142,7 @@ update company_settings set
 commit;
 ```
 
-Quotes, invoices with their lines and payments, and bills are in the same `truncate` as the deals, organizations and products because each quote and invoice points at its deal, an issued invoice at its organization, their lines at the products and each bill at its supplier, and Postgres won't empty a table that another table's rows still point at. Because it resets the company settings, it's for the start, before the team enters its own company details. Afterwards the Company settings page asks for the company name. New records carry on from the next id, so an old address never opens a different record. There's no undo.
+The journal entries and their lines are in it too, so the books start empty, with the chart of accounts left in place, which fits the settings going back to no opening balance. Quotes, invoices with their lines and payments, and bills are in the same `truncate` as the deals, organizations and products because each quote and invoice points at its deal, an issued invoice at its organization, their lines at the products and each bill at its supplier, and Postgres won't empty a table that another table's rows still point at. Because it resets the company settings, it's for the start, before the team enters its own company details. Afterwards the Company settings page asks for the company name. New records carry on from the next id, so an old address never opens a different record. There's no undo.
 
 #### Put it on Render
 

@@ -23,10 +23,11 @@ from typing import Any
 
 from sqlalchemy import Connection, Row, func, insert, select
 
-from accountable import months, who
+from accountable import db, months, who
+from accountable.books.posting import Entry, post_many, reverse
 from accountable.company import documents, tax
 from accountable.crm.tables import contacts, deals, organizations, stage_changes
-from accountable.invoices import figures
+from accountable.invoices import figures, ledger
 from accountable.invoices.tables import DRAFT, ISSUED, VOID, invoice_lines, invoices, payments
 from accountable.products.tables import products
 from accountable.sample import Line, moment, sold_lines
@@ -210,11 +211,39 @@ def fill(conn: Connection, today: date) -> None:
     planned = _Plan(wins, today, settings.payment_terms_days, totals).plans
     # Numbers go in the order the invoices were issued, so INV-0001 is the oldest (B15).
     in_order = sorted(planned, key=lambda plan: (plan.issue_date or date.max, plan.deal.id))
+    posting = _Posting()
     for number, plan in enumerate(in_order):
-        _write(conn, plan, lines[plan.deal.id], settings, number)
+        _write(conn, plan, lines[plan.deal.id], settings, number, posting)
+    posting.post(conn)
 
 
-def _write(conn: Connection, plan: Planned, lines: list[Line], settings: Row, number: int) -> None:
+@dataclass
+class _Posting:
+    """The entries the app would have posted for the sample invoices and payments, and who by (J17)."""
+
+    entries: list[Entry] = field(default_factory=list)
+    by_person: dict[tuple[str, int | None], str] = field(default_factory=dict)
+    voids: list[tuple[int, str, datetime]] = field(default_factory=list)
+    """Each void invoice's id, who voided it and when."""
+
+    def add(self, entry: Entry, person: str) -> None:
+        self.entries.append(entry)
+        self.by_person[(entry.kind, entry.source_id)] = person
+
+    def post(self, conn: Connection) -> None:
+        now = db.utc_now()
+        ids = post_many(conn, self.entries, lambda entry: self.by_person[(entry.kind, entry.source_id)], now)
+        issued = {
+            entry.source_id: entry_id
+            for entry, entry_id in zip(self.entries, ids, strict=True)
+            if entry.kind == "invoice_issued" and entry_id is not None
+        }
+        for invoice_id, person, voided_at in self.voids:
+            if invoice_id in issued:
+                reverse(conn, issued[invoice_id], "invoice_voided", person, voided_at)
+
+
+def _write(conn: Connection, plan: Planned, lines: list[Line], settings: Row, number: int, posting: _Posting) -> None:
     """Added by a made-up teammate on the day it was issued, or for a draft the day its deal was won (M7),
     and never before the deal was won and its quote accepted."""
     deal = plan.deal
@@ -235,19 +264,36 @@ def _write(conn: Connection, plan: Planned, lines: list[Line], settings: Row, nu
             for place, line in enumerate(lines, start=1)
         ],
     )
+    _post_issuing(plan, values, invoice_id, number, posting)
     for paid_number, (paid_on, cents) in enumerate(plan.paid):
         method = METHODS[(number + paid_number) % len(METHODS)]
-        conn.execute(
-            insert(payments).values(
+        paid_by = teammate(number + paid_number + 1)
+        payment_id = conn.execute(
+            insert(payments)
+            .values(
                 invoice_id=invoice_id,
                 paid_on=paid_on,
                 amount_cents=cents,
                 method=method,
                 reference=_reference(method, number),
                 created_at=max(moment(paid_on, number + paid_number), added_at + 2 * AN_HOUR),
-                created_by=teammate(number + paid_number + 1),
+                created_by=paid_by,
             )
-        )
+            .returning(payments.c.id)
+        ).scalar_one()
+        posting.add(ledger.payment_entry(payment_id, invoice_id, paid_on, cents), paid_by)
+
+
+def _post_issuing(plan: Planned, values: dict[str, Any], invoice_id: int, number: int, posting: _Posting) -> None:
+    """An issued or void invoice's entry, and a void one's reversal after it, by the person who voided it."""
+    if plan.issue_date is None:
+        return
+    entry = ledger.issued_entry(
+        invoice_id, plan.issue_date, values["subtotal_cents"], values["tax_cents"], values["total_cents"]
+    )
+    posting.add(entry, values["issued_by"])
+    if plan.voided_on is not None:
+        posting.voids.append((invoice_id, values["voided_by"], values["voided_at"]))
 
 
 def _issued(

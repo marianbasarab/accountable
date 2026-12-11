@@ -7,7 +7,7 @@ from sqlalchemy import Connection, Row, delete, insert, select, update
 
 from accountable import api, db, who
 from accountable.auth import CurrentUser
-from accountable.company import documents, logo, schemas
+from accountable.company import documents, ledger, logo, schemas
 from accountable.company.tables import company_logo, company_settings
 from accountable.users import person, users
 
@@ -134,6 +134,9 @@ def save_settings(
         altered = who.alterations(fields, saved)
         if _write_logo(conn, sent, checked, now) or altered:
             conn.execute(update(company_settings).where(_the_row).values(**altered, **who.changed(user, now)))
+        if "opening_balance_cents" in altered or "opening_balance_on" in altered:
+            after = {**saved._mapping, **altered}
+            ledger.sync(conn, after["opening_balance_cents"], after["opening_balance_on"], user, now)
         return _reply(_read(conn))
 
 

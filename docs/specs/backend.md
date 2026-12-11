@@ -4,7 +4,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 ## Data model
 
-Every table also has `id` and `created_at`, and all but `stage_changes`, `invoice_lines` and `payments` have `updated_at`. Stage changes and payments are never edited, and an invoice's lines change only with their invoice.
+Every table also has `id` and `created_at`, apart from `journal_lines`, which has no `created_at` because it is posted with its entry, and all but `stage_changes`, `invoice_lines`, `payments`, `accounts`, `journal_entries` and `journal_lines` have `updated_at`. Stage changes, payments and journal entries are never edited, an invoice's lines change only with their invoice, and the chart of accounts never changes.
 
 The local copy keeps these tables in SQLite and the shared app in Postgres on Supabase. Both use the same tables, built by the same migrations, through SQLAlchemy Core.
 
@@ -27,7 +27,7 @@ Organizations, contacts, deals, activities, products, quotes, invoices and bills
 | created_by | foreign key to users | who added it. Blank only on records from before sign-in (U12) |
 | updated_by | foreign key to users | who last changed it, following U10. The same as `created_by` until someone changes it |
 
-Stage changes also have `created_by`, for who moved the deal (U11), and payments `created_by`, for who recorded them (V18).
+Stage changes also have `created_by`, for who moved the deal (U11), and payments `created_by`, for who recorded them (V18). Journal entries have `created_by` too, for who made the change that posted them (J6).
 
 The company settings have `updated_by` alone, for who last changed them (B9). Their one row is added by a migration, not a person, so there's no `created_by`.
 
@@ -225,6 +225,41 @@ A line's amount is worked out, never saved. A quote has at most 100 lines (Q14).
 
 The bills table belongs to `bills/tables.py`. It has no total column: the backend adds the amount and the tax in its queries and replies, so a total can never disagree with its parts. Overdue isn't kept either, because it changes with the day (E8). A unique index on `(organization_id, bill_number_key)` keeps each supplier's numbers apart (E3), and a check constraint keeps `category` to the six. The rules that need today, such as a paid date not in the future, are the API's, because a database constraint can't know the team's today.
 
+**accounts**
+
+| Column | Type | Notes |
+|---|---|---|
+| code | text | `1000`, `1100`, `2000`, `2100`, `3000`, `4000`, `5100`, `5200`, `5300`, `5400`, `5500` or `5900`. Unique |
+| name | text | such as `Cash` or `Owner's equity` |
+| type | text | `asset`, `liability`, `equity`, `revenue` or `expense` |
+| normal_side | text | `debit` or `credit`, following from the type |
+
+The twelve rows of the chart ([J2](books.md#the-books)) are added by the migration that makes the table, and nothing else adds, changes or deletes one. The table has `id` and `created_at` only. The six expense accounts match `bills.category` by code, kept in one place in `books/accounts.py`.
+
+**journal_entries**
+
+| Column | Type | Notes |
+|---|---|---|
+| entry_date | date | the date of the event the entry is for, never the day it was posted (J4) |
+| kind | text | one of the twelve kinds in J6 |
+| source_type | text | `invoice`, `payment`, `bill` or `opening_balance` |
+| source_id | integer | the id of the invoice, payment or bill, blank for the opening balance. Not a foreign key, because an entry outlives a deleted payment or bill |
+| document_type, document_id | text, integer | the invoice or bill whose page the entry links to: the invoice for a payment's entries, the invoice or bill itself otherwise, blank for the opening balance (J23). Not a foreign key either |
+| reverses_id | foreign key to journal_entries | the entry this one cancels, blank on all others. Unique, so an entry is reversed at most once (J4) |
+| created_by | foreign key to users | who made the change (J6). Blank only for entries posted for records from before sign-in (J15) |
+
+An entry has `created_at` but no `updated_at` and no `updated_by`, because it's never changed. It has no delete rule: nothing deletes entries but the clearing commands (J18).
+
+**journal_lines**
+
+| Column | Type | Notes |
+|---|---|---|
+| entry_id | foreign key | the entry it belongs to. Deleted only with it, by the clearing commands |
+| account_id | foreign key to accounts | required |
+| debit_cents, credit_cents | 64-bit integer | whole US cents. One is more than 0 and the other is 0, which a check constraint keeps. Up to $2 trillion, the most an invoice can total (B17) |
+
+A line has no `created_at`, since it's posted with its entry. The entries and their lines belong to the books area, in `books/tables.py`. Balanced entries can't be kept by a check constraint, which looks at one row, so posting checks the lines add up before it writes anything ([Backend rules](#backend-rules)).
+
 Notes:
 
 - **Links:** required links are enforced by the API, not the database, because deletes have to be able to blank them. The database columns allow blank. A bill's supplier is the one exception: no delete can blank it, because the organization's delete is refused (D4), so `bills.organization_id` is required in the database too.
@@ -235,7 +270,7 @@ Notes:
 - **Migrations:** these run when the backend starts, all in one transaction, on both databases. On SQLite they run with foreign keys off, because SQLite makes most table changes by rebuilding the table, and dropping the old table with foreign keys on would run its delete rules, blanking links and deleting activities. Steps that only SQLite needs, such as those rebuilds, are skipped on Postgres, where Postgres can change a table in place. Every migration, the first ones included, runs from an empty database on both, so a new Supabase project gets the whole history.
 - **Row-level security:** on Postgres, the migrations turn on row-level security for every table, Alembic's version table included, with no policies ([Security](security.md#the-database)). SQLAlchemy has no way to say this, so it's the one place the migrations use raw SQL, and it runs only on Postgres.
 - **Row-level security check:** on Postgres, once the migrations have run, the backend reads Postgres's catalog through SQLAlchemy Core and refuses to start if any table in the `public` schema has row-level security off. It runs inside the migrations' transaction, so a start that fails it changes nothing. The message names each one, such as "Row-level security is off for these tables: notes. Turn it on in a migration." That catches a later migration that forgot, and a table added in Supabase's dashboard. The check lives in `db.py`.
-- **Indexes:** on every foreign key, `deals (stage, position)`, `activities (occurred_at)`, `activities (follow_up_date)`, `stage_changes (changed_at)`, `quote_lines (quote_id, position)`, `invoices (due_date)`, `payments (paid_on)`, `bills (due_date)` and `bills (bill_date)`, and unique ones on `products (name_key)`, `number_counters (kind)`, `invoices (number)`, `bills (organization_id, bill_number_key)` and, for accepted quotes only, `quotes (deal_id)`. SQLAlchemy writes the last as a partial index on both databases. Both databases let a unique column hold many blanks, so invoice drafts, which have no number yet, don't clash.
+- **Indexes:** on every foreign key, `deals (stage, position)`, `activities (occurred_at)`, `activities (follow_up_date)`, `stage_changes (changed_at)`, `quote_lines (quote_id, position)`, `invoices (due_date)`, `payments (paid_on)`, `bills (due_date)` `bills (bill_date)`, `journal_entries (entry_date)`, `journal_entries (source_type, source_id)`, `journal_entries (document_type, document_id)` and `journal_lines (account_id)`, and unique ones on `products (name_key)`, `number_counters (kind)`, `invoices (number)`, `bills (organization_id, bill_number_key)`, `accounts (code)`, `journal_entries (reverses_id)` and, for accepted quotes only, `quotes (deal_id)`. SQLAlchemy writes the last as a partial index on both databases. Both databases let a unique column hold many blanks, so invoice drafts, which have no number yet, don't clash.
 - **Held records:** a later area's column that holds a deal or an organization (D4), `quotes.deal_id`, `invoices.deal_id`, `invoices.organization_id` and `bills.organization_id` so far, is a foreign key with no delete rule, so the database refuses the delete too, should one ever get past the route's check.
 - **Times:** stored in UTC with no time zone, on both databases, so the API always sends times with a `Z`. Otherwise the browser would read a UTC time as local.
 - **Unique product names:** the database refuses a second product with the same `name_key`, so two saves at once can't both get through, and the API turns that refusal into the message beside the name (G8), never a 500. The key is worked out in Python, so it's the same on both databases. An index on the database's own `lower(name)` would differ between them, because SQLite's `lower()` only knows the letters A to Z, and an index can't use the lowercase function `db.py` gives SQLite. Saves check the key first, inside the write lock, so the usual case never reaches the refusal. Postgres also refuses an index entry over 2,704 bytes, its own few included, and that refusal isn't a duplicate, so it would be a 500. A name has at most 200 characters (G2), and no character's key is more than 12 bytes, so a key is at most 2,400 bytes, inside the 2,690 Postgres 16 took (`INDEXED_KEY_BYTES` in `products/tables.py`).
@@ -291,6 +326,16 @@ The functions take today's date as an argument, as the stage rules do, so tests 
 
 Every write takes one lock in `db.py`, because FastAPI runs requests on separate threads and renumbering reads a column before writing it, so two quick moves could otherwise undo each other. Teammates' moves on the shared app go through the same lock. It lives in the process, so the shared app runs as one process (W6).
 
+Posting to the books ([J1 to J14](books.md#the-books)) is done by the functions in `books/posting.py`, which every area that moves money calls from inside its own save, in the save's transaction, so the entry and the change commit or roll back together. The functions take plain values, never another area's tables: the date, the cents, the record's kind and id, the document it links to, the event's kind and the person from the token. They build the lines of the table in [What posts](books.md#what-posts), refuse any entry whose debits and credits differ, leave out lines of $0 and an entry left with none, and write the entry and its lines. `reverse()` copies an entry's lines with the sides swapped, with the same date, and refuses an entry that was already reversed. The areas decide only what to post:
+
+- **Invoices:** issuing posts the issue entry from the figures just stored on the invoice, and voiding finds the invoice's live issue entry and reverses it. Recording a payment posts its entry, and deleting one reverses it.
+- **Bills:** a save reads the bill's live entries, works out the entries the saved bill calls for, its own and, if it's paid, its payment's, and for each live entry whose total, category or date differs it reverses it and posts the new one, and posts the paid entry when the bill has become paid, and reverses it when it's become unpaid (J12). A delete reverses every live entry. A save that changes none of what an entry carries posts nothing.
+- **Settings:** a save compares the opening balance's amount and date with what's saved, and if either changes, reverses the live opening balance entry and posts the new one (J13).
+
+A live entry is one with no reversal pointing at it and which isn't itself a reversal, found by its source and its kind. The functions read the live entries of one record in one query. A save never makes a read for each of the bill's entries.
+
+The books' figures come from grouped queries over `journal_lines` joined to `journal_entries`, never one per account or per month: a balance, or every account's balance, is one query grouped by account, month by month is one grouped by account and the month's first day, whose months Python then fills in, as `month_series` does, since grouping by month in the database needs date functions that differ between SQLite and Postgres, and a page of entries is three reads, the entries, their lines with account names, and the count. The functions take today's date as an argument, so tests can fix it.
+
 Last activity in the list replies comes from grouped queries, one for each kind of record, not one query per row, so the lists stay quick at the Q1 limits.
 
 Saving a draft reads the invoice, refuses with a 409 if it's no longer a draft (V12), checks what was sent against V8, checks the Bill to and the lines as they'll be saved against V8 and V9 again, so a Bill to filled in from the deal or a description taken from a product is held to the same limits as one sent, and replaces its lines with the ones sent, through `company/lines.py` as a quote's are, all in one transaction under the write lock. Issuing does the same, then, in the same transaction:
@@ -309,7 +354,7 @@ The PDF is made when it's asked for, with ReportLab, by `company/pdf.py`, from t
 
 Saving a logo decodes it from base64, reads it with Pillow, which comes with ReportLab, and keeps it only if Pillow finds a PNG or a JPEG within the limits in B21. A file Pillow can't read, or reads as anything else, gets B21's message.
 
-Reset and empty delete rows inside a transaction and leave the file and tables in place. This is why they're safe while the app is running, and why an emptied database isn't treated as new. Reset also writes the sample company's settings over the settings row, with its design, accent color and logo, and empty leaves the row and the logo alone (C4). Seed's sample quotes and issued invoices take their numbers through `take_number`, in the order they were made and issued, so the next new quote or invoice carries on after them.
+Reset and empty delete rows inside a transaction and leave the file and tables in place. This is why they're safe while the app is running, and why an emptied database isn't treated as new. Reset also writes the sample company's settings over the settings row, with its design, accent color and logo, and empty leaves the row and the logo alone (C4). Seed's sample quotes and issued invoices take their numbers through `take_number`, in the order they were made and issued, so the next new quote or invoice carries on after them. Both delete every journal entry and its lines, which is the one place entries are deleted (J18), and leave `accounts` alone. Seed's sample records post their entries through `books/posting.py`, as the routes do (J17), and empty then posts the opening balance's entry again, since it leaves that setting in place. Migration `0012` makes the three tables, adds the twelve accounts and posts the entries for every record that exists (J15). It reads the records' tables itself and doesn't call `books/posting.py`, so a later change to the posting can't change what the migration did, and a test checks the two agree (J16).
 
 ## API
 
@@ -370,6 +415,10 @@ All routes are under `/api` and use JSON. Every route needs a valid token in the
 | `GET /bills/dashboard` | Bills' side of the Money section, in one reply: the backend's `today`, so the page can tell when the day has passed it, what we owe and what's overdue, each as a total and a count, the unpaid bills due from today to 30 days on, in due date order, and each of the last 12 months' spending by category, oldest first (E20 to E23). Its sums are strings of digits (Prices, above); each due bill's total is a number |
 | `GET /cash-flow` | The cash flow, in one reply (Y1 to Y22): the backend's `today`, the opening balance and its date or null, cash today and at the end of the third forecast month, with and without the likely deals, and the 15 months, oldest first. Each month gives its month, such as `2026-12`, whether it's past, this month or forecast, its money in and out so far, with how many payments and bills, what's still expected in and out, with how many invoices and bills, its likely deals and how many, and its balance at its end with and without the likely deals, or null before the opening balance's month or with none. Its sums are strings of digits (Prices, above) |
 | `GET /cash-flow/expected?month=` | What's expected in this month or one of the three forecast months, given as `2026-12`: each open invoice with its id, number, organization, due date, its customer's average days paid late, expected date and what's owed, each unpaid bill with its id, bill number, supplier, due date, expected date and total, and each likely deal with its id, name, organization, close date, expected date and expected revenue, each list in expected date order, with each list's total. Its amounts are strings of digits. Any other month gets a 404, and a value that isn't a month a 422 (Y17). The month is a query parameter rather than part of the path, because every part of a path that varies is a record's id (API, above) |
+| `GET /books/accounts` | The chart of accounts in order: code, name, type and normal side (J2) |
+| `GET /books/balances?on=&account=` | Every account's debits, credits and balance on a date, counting every entry dated up to and including it, or one account's with its code in `account`. `on` is `YYYY-MM-DD` and is today if left out. A date that isn't one gets a 422 and an account that isn't in the chart a 404 (J21) |
+| `GET /books/monthly?from=&to=&account=` | Each account's debits, credits and movement for each month from `from` to `to`, given as `2026-12`, oldest first, with zeros for a month with no entries. At most 120 months, and the last 12 including this one if both are left out. `to` before `from`, or too long a range, gets a 422 (J22) |
+| `GET /books/entries?account=&from=&to=&source_type=&source_id=&limit=&offset=` | Journal entries, newest first by date and then by when they were posted, in pages of `limit`, at most 200 and 50 if left out, with the total count. Each has its id, date, kind, the id of the entry it reverses or null, its source, a `link` such as `/invoices/7` or null, who made the change, when, and its lines with each account's code, name, debit and credit. `account` keeps the entries that touch the account, `from` and `to` are dates, and `source_type` with `source_id` keep one record's (J23) |
 
 The local copy also has these two, which need no token and which the shared app doesn't have (U16):
 
@@ -387,6 +436,8 @@ Each area's routes start with words of its own after `/api`, such as `/api/produ
 An invoice's routes refuse what its status doesn't allow with a 409 and the words in V10 to V16, never a 500. A line's amount, a subtotal, a tax or a total sent with a draft is ignored (V9).
 
 Products have no delete route, so `DELETE /products/{id}` gets a 405 (G9). Nor do quotes, so `DELETE /quotes/{id}` gets a 405 too (Q26). Sending, accepting, declining and copying take no fields, so their body is `{}`, because every POST has to be JSON. A change a quote's status doesn't allow, such as editing a sent quote or accepting a draft, gets a 409 with Q20's, Q21's or Q23's words, such as `{"detail": "QT-0004 has been sent, so it can't be changed. Copy it to make a new draft."}`, and a refusal that belongs beside a field, such as a valid-until date in the past, gets a 422 with the message beside it, a line's as `lines.2.quantity`. A product's name that's taken gets a 422 with a message beside `name`, like any other field (G2).
+
+The books have no route that adds, changes or deletes an account or an entry, so a `POST`, `PATCH` or `PUT` to `/api/books/...` gets a 405 (J2, J4). Entries are posted only by the routes of the areas that cause them. Every sum in the books' replies is a string of digits, with a minus sign in front of one below zero, and a count is a number (J24). The books' routes start with `/api/books`, so a field error such as a bad date gets the books' own messages, "Enter a date as year, month and day" and "Enter a month as year and month, such as 2026-12", from `books/schemas.py`.
 
 A bill number the supplier already has gets a 422 with a message beside `bill_number` (E3). Bills have no `delete-impact` route, because nothing is deleted with a bill or left pointing at one. A bill's category travels as its lowercase word, such as `software`, and its dates as `YYYY-MM-DD`. Replies don't say whether a bill is overdue: the page works that out from `due_date`, `paid_on` and its own today, so it changes when the day does (E8).
 

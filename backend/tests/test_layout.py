@@ -14,9 +14,10 @@ AREAS = sorted(path.parent.name for path in PACKAGE.glob("*/__init__.py"))
 # Where the app is put together. Everything else, every area's folder included, gets
 # what it needs from the top level.
 MAY_NAME_AN_AREA = {"main.py", "cli.py", "migrations/env.py"}
-# The one area every other may import: later ones, such as quotes and invoices, read the company's details.
-OTHERS_MAY_IMPORT = {"company"}
-# The areas that import no other area but company/. company/ imports none at all.
+# The areas every other may import: later ones, such as quotes and invoices, read the company's details,
+# and every area that moves money posts to the books.
+OTHERS_MAY_IMPORT = {"company", "books"}
+# The areas that import no other area but company/ and books/. company/ imports only books/.
 FIRST_AREAS = {"company", "crm", "products"}
 # What a later area, such as invoices, may import from the first ones: their tables, for
 # foreign keys and reads, and the CRM's rules, so a deal changes stage the one way however
@@ -38,7 +39,7 @@ def names(path: Path, area: str) -> bool:
 
 
 def test_the_areas_are_found():
-    assert AREAS == ["bills", "cashflow", "company", "crm", "invoices", "products", "quotes"]
+    assert AREAS == ["bills", "books", "cashflow", "company", "crm", "invoices", "products", "quotes"]
 
 
 def imported_areas(source: str) -> set[tuple[str, str]]:
@@ -110,7 +111,7 @@ def test_the_first_areas_import_no_other_area_but_company():
         own = area_of(path)
         if own in FIRST_AREAS:
             others = {area for area, _ in imported_areas(path.read_text())} - {own}
-            assert others <= (set() if own == "company" else OTHERS_MAY_IMPORT), path
+            assert others <= ({"books"} if own == "company" else OTHERS_MAY_IMPORT), path
     # The check is looking in the right place.
     assert ("crm", "rules") in imported_areas((PACKAGE / "crm" / "routers" / "deals.py").read_text())
 
@@ -127,6 +128,18 @@ def test_a_later_area_imports_only_the_first_areas_tables_and_the_crms_rules():
     assert ("products", "tables") in imported_areas((PACKAGE / "quotes" / "tables.py").read_text())
     assert ("crm", "tables") in imported_areas((PACKAGE / "bills" / "router.py").read_text())
     assert ("crm", "tables") in imported_areas((PACKAGE / "invoices" / "tables.py").read_text())
+
+
+def test_the_books_import_no_area_and_the_cash_flow_never_imports_them():
+    """Posting takes plain values, so the books never learn what an invoice is (J5), and the
+    cash flow reads the areas' money, not the books."""
+    for path in sources():
+        if area_of(path) == "books":
+            assert {area for area, _ in imported_areas(path.read_text())} <= {"books"}, path
+        if area_of(path) == "cashflow":
+            assert "books" not in {area for area, _ in imported_areas(path.read_text())}, path
+    # The check is looking in the right place.
+    assert ("books", "posting") in imported_areas((PACKAGE / "bills" / "ledger.py").read_text())
 
 
 def test_the_cash_flow_imports_no_area_but_company():

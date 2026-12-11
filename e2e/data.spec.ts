@@ -7,6 +7,8 @@ import {
   cardOrder,
   chooseInPicker,
   chooseTeammate,
+  booksBalances,
+  booksEntries,
   dataCommand,
   dropAbove,
   makeCopyFolder,
@@ -117,6 +119,35 @@ test("changes survive a restart, including a card's place on the board and being
   await expect(page.locator("tbody tr")).toHaveCount(1);
 });
 
+/** After seed, the books balance as a whole, Receivable and Payable are what customers owe and we owe, and Cash is there (J17, J19). */
+async function expectTheBooksToAgree() {
+  const books = await booksBalances(api);
+  const totals = Object.values(books);
+  expect(totals.reduce((sum, account) => sum + account.debit, 0)).toBe(
+    totals.reduce((sum, account) => sum + account.credit, 0),
+  );
+  for (const code of ["1000", "1100", "2000", "2100", "3000", "4000"]) expect(books[code].balance, code).not.toBe(0);
+  const money = await (await api.get("/api/invoices/money")).json();
+  const owed = await (await api.get("/api/bills/dashboard")).json();
+  expect(books["1100"].balance).toBe(Number(money.owed.cents));
+  expect(books["2000"].balance).toBe(Number(owed.owed.total_cents));
+  const flow = await (await api.get("/api/cash-flow")).json();
+  expect(books["1000"].balance).toBe(Number(flow.cash_today));
+}
+
+/** After empty, the one entry is the opening balance's, which the settings still hold (J18). */
+async function expectOnlyTheOpeningBalanceInTheBooks() {
+  const { count, entries } = await booksEntries(api);
+  expect(count).toBe(1);
+  expect(entries[0].kind).toBe("opening_balance_set");
+  const books = await booksBalances(api);
+  const opening = (await (await api.get("/api/settings")).json()).opening_balance_cents;
+  expect(books["1000"].balance).toBe(opening);
+  expect(books["3000"].balance).toBe(opening);
+  for (const [code, account] of Object.entries(books))
+    if (!["1000", "3000"].includes(code)) expect(account.debit + account.credit, code).toBe(0);
+}
+
 test("without yes, nothing is wiped", async () => {
   const before = (await (await api.get("/api/deals")).json()).length;
   expect(before).toBeGreaterThan(0);
@@ -177,6 +208,8 @@ test("npm run seed with the app running brings back the sample data and keeps th
   await expect(months).toHaveCount(12);
   for (const month of await months.all()) await expect(month.locator("td").last()).not.toHaveText("$0.00");
 
+  await expectTheBooksToAgree();
+
   await expectAllTeammatesToChooseFrom(browser);
 });
 
@@ -219,6 +252,8 @@ test("npm run empty with the app running keeps the teammates and leaves every sc
     await goto(page, path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
+
+  await expectOnlyTheOpeningBalanceInTheBooks();
 
   await expectAllTeammatesToChooseFrom(browser);
 });
