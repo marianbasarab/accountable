@@ -197,7 +197,22 @@ def test_to_before_from_is_a_422(api):
     assert (reply.status_code, list(reply.json()["fields"])) == (422, ["to"])
 
 
-@pytest.mark.parametrize("bad", ["2026-13", "2026-00", "2026", "26-05", "2026-5", "2026-05-01", "x", "2026-05\x00"])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "2026-13",
+        "2026-00",
+        "0000-01",
+        "0001-03",
+        "1899-12",
+        "2026",
+        "26-05",
+        "2026-5",
+        "2026-05-01",
+        "x",
+        "2026-05\x00",
+    ],
+)
 def test_a_month_that_is_not_one_is_a_422_with_its_own_message(api, bad):
     reply = api.get(MONTHLY, params={"from": bad})
     assert reply.status_code == 422

@@ -26,10 +26,12 @@ FIELD_MESSAGES = {
 MONTH = re.compile(r"[0-9]{4}-(0[1-9]|1[0-2])")
 MAX_PAGE = 200
 MAX_MONTHS = 120
+MIN_YEAR = 1900
 
 
 def _month(value: str) -> str:
-    if not MONTH.fullmatch(value):
+    # Years before 1900 aren't books, and the calendar's earliest ones can't be built into a date and its key.
+    if not MONTH.fullmatch(value) or int(value[:4]) < MIN_YEAR:
         raise ValueError(MONTH_MESSAGE)
     return value
 
