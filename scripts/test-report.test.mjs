@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
-import { readPlaywright, readPytest, readVitest, summarize } from "./test-report.mjs";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { keepReport, readPlaywright, readPytest, readVitest, summarize } from "./test-report.mjs";
 
 describe("readPytest", () => {
   const xml = [
@@ -278,5 +282,46 @@ describe("summarize", () => {
     expect(text).toContain("Backend: test_14");
     expect(text).not.toContain("Backend: test_15");
     expect(text).toContain("and 5 more");
+  });
+});
+
+describe("keepReport", () => {
+  const made = [];
+  afterEach(() => made.splice(0).forEach((folder) => rmSync(folder, { recursive: true, force: true })));
+
+  function folder() {
+    const created = mkdtempSync(path.join(tmpdir(), "keep-report-"));
+    made.push(created);
+    return created;
+  }
+
+  it("keeps the report and each failure's files after the run's folder goes, pointing at the copies", () => {
+    const run = folder();
+    const results = path.join(run, "playwright-results");
+    const screenshot = path.join(results, "copilot-a-test-main", "test-failed-1.png");
+    mkdirSync(path.dirname(screenshot), { recursive: true });
+    writeFileSync(screenshot, "a picture");
+    const reported = JSON.stringify({ attachments: [{ name: "screenshot", path: screenshot }] });
+    const kept = path.join(folder(), "playwright-report");
+
+    keepReport("main", reported, results, kept);
+    rmSync(run, { recursive: true, force: true });
+
+    const report = JSON.parse(readFileSync(path.join(kept, "main.json"), "utf8"));
+    const copy = report.attachments[0].path;
+    expect(copy).toBe(path.join(kept, "main-files", "copilot-a-test-main", "test-failed-1.png"));
+    expect(readFileSync(copy, "utf8")).toBe("a picture");
+  });
+
+  it("clears the last run's files, so a test that passes now leaves none behind", () => {
+    const kept = path.join(folder(), "playwright-report");
+    const old = path.join(kept, "main-files", "an-old-failure", "test-failed-1.png");
+    mkdirSync(path.dirname(old), { recursive: true });
+    writeFileSync(old, "an old picture");
+
+    keepReport("main", "{}", path.join(folder(), "playwright-results"), kept);
+
+    expect(() => readFileSync(old)).toThrow();
+    expect(readFileSync(path.join(kept, "main.json"), "utf8")).toBe("{}");
   });
 });

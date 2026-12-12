@@ -78,6 +78,7 @@ scripts/
   test-openrouter.mjs             the end-to-end tests' stand-in for OpenRouter: answers with the tool calls and words
                                   each test sets, and counts what it was sent, so no test reaches a real model
   test-report.mjs                 turns what each test runner wrote into the summary that ends npm test
+                                  and keeps the end-to-end tests' JSON report and failure files in playwright-report/
   agent-check-on-stop.mjs         the coding agent's hook that runs npm run check:quick when it finishes a turn
   agent-guard-env.mjs             the coding agent's hook that stops any edit to .env
   agent-guard-uv.mjs              the coding agent's hook that stops python and pip run without uv

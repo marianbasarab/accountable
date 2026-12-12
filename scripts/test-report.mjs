@@ -1,5 +1,8 @@
 // Reads what each test runner wrote and turns it into the summary that ends npm test.
 
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
 const MOST_NAMES_SHOWN = 15;
 
 // Every unit test should take under a second here, because CI runs on a much slower machine.
@@ -157,4 +160,20 @@ export function summarize(layers, elapsedMs, { othersBusy = false } = {}) {
     `Failed: ${failing.map((row) => row.name).join(", ")}. ${count("failed")} failed, ${count("passed")} passed in ${duration(elapsedMs)}.`,
   );
   return { passed: false, text: lines.join("\n") };
+}
+
+/**
+ * Keeps Playwright's JSON report as playwright-report/<project>.json, beside the HTML one, since
+ * the run's temporary folder goes at the end. It has each test's error, readable without
+ * unpacking the HTML report. Each failure's screenshot and error context are copied to
+ * playwright-report/<project>-files/, in a folder named after the test, and the report points
+ * there, because the paths the run prints are in the temporary folder and gone once it ends.
+ */
+export function keepReport(project, reported, results, kept) {
+  const files = path.join(kept, `${project}-files`);
+  rmSync(files, { recursive: true, force: true });
+  mkdirSync(kept, { recursive: true });
+  const moved = reported.replaceAll(JSON.stringify(results).slice(1, -1), JSON.stringify(files).slice(1, -1));
+  if (existsSync(results)) cpSync(results, files, { recursive: true });
+  writeFileSync(path.join(kept, `${project}.json`), moved);
 }

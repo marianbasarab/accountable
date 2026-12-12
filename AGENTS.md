@@ -10,11 +10,13 @@ Read `docs/spec.md` first. It summarizes the whole product as it stands today, h
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 - `docs/IMPROVE.md`: how to improve this harness. Follow it at Deploy, after the review fixes and before the merge
-- `docs/REVIEW.md`: what a review checks, which the reviewer subagent follows. If its report says it left part of the change unread, run it again on that part before anyone acts on the review
+- `docs/REVIEW.md`: what a review checks, which the reviewer subagent follows. If its report says it left part of the change unread, run it again on that part before anyone acts on the review. When `git diff --stat --merge-base main` and the untracked files come to more than 30 files, run it in parts from the start, one for the backend, one for the frontend, and one for the end-to-end tests, the scripts and the docs, each told the whole change's intent and plan and the files that are its part
 
 Each change has a folder, `docs/changes/<branch name>/`, holding its `intent.md` and `plan.md`. Read only the folder for the current branch. The others are records of past changes.
 
 Update `docs/STATUS.md` when you finish a piece of work. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change, so the spec still describes the whole product: the area files in `docs/specs/` that describe it, and `docs/spec.md` if the summary, terms, quality rules or index change. A new file also goes in the file tree in `docs/specs/architecture.md`, and a new test in `docs/specs/testing.md`. A new area gets its own file and a line in the index. A note in STATUS.md doesn't count.
+
+Write a test's expectations from the spec's words, such as a role, an order, a label or a size, never from what the code turned out to do, so a test can't agree with a mistake. Before you finish a build, read each line it added to `docs/specs/testing.md` and `docs/STATUS.md` against the tests and code, and fix the line or the test wherever they differ: those lines were written from the plan, and a claim no test proves reads as proof.
 
 The project owner makes the commits. Don't commit unless asked, and don't put commits in a plan.
 
@@ -38,12 +40,14 @@ It runs Prettier, ESLint, ruff format, ruff check and gitleaks, then everything 
 
 Pytest and Playwright refuse to start on their own, because `npm test` is what sets up those databases. To run chosen end-to-end tests as you go, use `npm run e2e -- e2e/settings.spec.ts`, which takes Playwright's own arguments, such as `-g` or `--repeat-each`, rather than a runner of your own.
 
-In an end-to-end test, wait for the exact thing the next step needs, such as the row it scrolls to or the reply to the save it checks. A wait for the page to load or the network to go quiet returns at once on a page that has already loaded, so the test passes on its own and fails under the load of a full run.
+In an end-to-end test, open a section from the top bar's navigation named "Sections", with the link's exact name, because the Dashboard has links that share its words, such as "Deals won in December". Wait for the exact thing the next step needs, such as the row it scrolls to or the reply to the save it checks. A wait for the page to load or the network to go quiet returns at once on a page that has already loaded, so the test passes on its own and fails under the load of a full run.
 
 When a change alters something tests state, such as the number of sections, search all the tests for it, not only the area's own, and list each one in the plan's Files that change. A new section changes the count of the top bar's links in five test files, and only the full run finds one left out.
+
+Before changing the layout every page shares, such as the shell's padding or something fixed over every page, measure each section's page in the running app at 1280 by 720: whether it scrolls as a page or fills the window and scrolls inside its panels or columns, and what sits where the change goes. Don't judge it from a page's classes: a page can fill the window at its top and still scroll as a page below. Then run the end-to-end tests of every page that fills the window, such as the Pipeline's drag tests, which measure where cards sit.
 
 Hooks run some of this for you. Before each commit, lefthook formats the staged files, then runs the lint, type and secrets checks; don't skip it with `--no-verify`. When you finish a turn, a hook runs `npm run check:quick` and sends any failure back to you, once. Another hook stops any edit to `.env`, including any shell command that names it, and one stops a shell command that runs `python`, `python3` or `pip` without `uv run`.
 
 On every push, GitHub Actions runs gitleaks and then `npm run check:quick`, from `.github/workflows/ci.yml`. CI leaves out the end-to-end tests, so a green CI run doesn't replace running `npm run check` yourself. The end-to-end tests leave a report, with a screenshot of each failure, in `playwright-report/`.
 
-When an end-to-end test fails, find the step that failed or took the time before you run the tests again, because the next run replaces the report. A test that passes the second time still failed for a reason. The report keeps each step and how long it took: `playwright-report/main/index.html` holds a zip in base64, and each test's JSON in it lists its steps with their `duration`.
+When an end-to-end test fails, find the step that failed or took the time before you run the tests again, because the next run replaces the report. A test that passes the second time still failed for a reason. Start with `playwright-report/main.json`, or `speed.json`, which keeps each test's error and the line it stopped at, and `playwright-report/main-files/`, which keeps each failure's screenshot and error context in a folder named after the test. Don't open the paths the run prints under `attachment` or `Error Context`: they're in the run's temporary folder, which is gone once it ends. Each step and how long it took is in the HTML report: `playwright-report/main/index.html` holds a zip in base64, and each test's JSON in it lists its steps with their `duration`.

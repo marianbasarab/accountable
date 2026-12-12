@@ -22,7 +22,7 @@ import path from "node:path";
 
 import { ROOT, localEnv, setup, start, stop } from "./setup.mjs";
 import { TURNS, chooseWorkers, workerPorts } from "./test-plan.mjs";
-import { duration, readPlaywright, readPytest, readVitest, summarize } from "./test-report.mjs";
+import { duration, keepReport, readPlaywright, readPytest, readVitest, summarize } from "./test-report.mjs";
 import { joinTestRuns } from "./test-runs.mjs";
 
 const node = process.execPath;
@@ -110,7 +110,11 @@ function browserLayer(name, project, count, report, text) {
       // Outside the temporary folder, which goes at the end, so it's still there to read.
       ACCOUNTABLE_E2E_HTML: path.join(ROOT, "playwright-report", project),
     },
-    read: () => readPlaywright(text(file)),
+    read: () => {
+      const reported = text(file);
+      keepReport(project, reported, report("playwright-results"), path.join(ROOT, "playwright-report"));
+      return readPlaywright(reported);
+    },
   };
 }
 
