@@ -1,5 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -450,4 +450,34 @@ export async function addIssuedInvoice(request: APIRequestContext, name: string,
   const draft = await startInvoice(request, linked.deal.id);
   const invoice = await issueInvoice(request, draft.id, { lines: [{ product_id: product.id }] });
   return { ...linked, product, invoice };
+}
+
+/** A step for the stand-in model: tools to call, words to answer with, or a refusal by status. */
+export type ModelStep =
+  { tool_calls: { name: string; arguments?: object }[] } | { content: string } | { status: number };
+
+/** A request the backend sent the stand-in model, in OpenAI's chat completions format. */
+export type ModelRequest = {
+  model: string;
+  messages: { role: string; content: string | null; tool_call_id?: string }[];
+  tools: { function: { name: string } }[];
+};
+
+/** This worker's stand-in for OpenRouter, from the file test-servers.mjs writes beside its database. */
+function standIn() {
+  return readFileSync(path.join(path.dirname(stack.database), "openrouter-url"), "utf8").trim();
+}
+
+/**
+ * Tells this worker's stand-in model what to answer, in order, replacing what any earlier test
+ * left. {{tool:<name>:<field>}} in words is filled from that tool's reply in the same request.
+ */
+export async function scriptModel(...steps: ModelStep[]) {
+  const reply = await fetch(`${standIn()}/__script`, { method: "POST", body: JSON.stringify({ steps }) });
+  if (!reply.ok) throw new Error(`The stand-in model refused the script: ${reply.status}`);
+}
+
+/** Every request the stand-in model has had since the last script. */
+export async function modelRequests(): Promise<ModelRequest[]> {
+  return (await fetch(`${standIn()}/__received`)).json();
 }

@@ -561,3 +561,10 @@ def test_the_areas_give_the_cash_flow_their_money(local_app):
     assert bills_cash.CASH in given and bills_cash.CASH.flow == "out"
     assert crm_cash.CASH in given and crm_cash.CASH.flow == "likely"
     assert crm_cash.CASH.moved is None
+
+
+def test_the_areas_that_earn_or_spend_give_what_they_invoiced_or_billed(local_app):
+    """For a month's profit (Y23). The likely deals have been neither."""
+    assert invoices_cash.CASH.dated is not None
+    assert bills_cash.CASH.dated is not None
+    assert crm_cash.CASH.dated is None

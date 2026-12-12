@@ -1,4 +1,5 @@
-"""The cash flow, GET /cash-flow (Y1 to Y22), and a month's list, GET /cash-flow/expected (Y17).
+"""The cash flow, GET /cash-flow (Y1 to Y22), a month's list, GET /cash-flow/expected (Y17), and a
+month's profit, GET /cash-flow/profit (Y23 to Y26).
 
 Every figure is worked out from what the areas give each time it's asked for, with the backend's
 today, and none is stored (Y19). The areas' cash comes from the app, so this names none of them.
@@ -6,6 +7,7 @@ The settings come first, and each area reads its money once, so the figures take
 the database and a month's list four, however many records there are (Q1, Y22).
 """
 
+import calendar
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
@@ -205,4 +207,28 @@ def expected(month: schemas.MonthQuery, cash: AppCash, today: api.Today) -> sche
                 found[flow].append((on, item))
     return schemas.Expected(
         month=month, coming_in=_group(found["in"]), going_out=_group(found["out"]), likely_deals=_group(found["likely"])
+    )
+
+
+@router.get("/profit")
+def profit(month: schemas.ProfitMonthQuery, cash: AppCash, today: api.Today) -> schemas.Profit:
+    """What was invoiced in the month less what it was billed, both before tax, paid or not. It goes
+    by the dates on the invoices and bills, never by when money moved, as money in and out do (Y23)."""
+    first = date.fromisoformat(f"{month}-01")
+    last = first.replace(day=calendar.monthrange(first.year, first.month)[1])
+    sums: dict[Flow, _Sum] = defaultdict(_Sum)
+    with db.reading() as conn:
+        for area in cash:
+            for day in area.dated(conn, first, last) if area.dated else ():
+                sums[area.flow].add(day.cents, day.count)
+    invoiced, billed = sums["in"], sums["out"]
+    return schemas.Profit(
+        month=month,
+        label=f"{calendar.month_name[first.month]} {first.year}",
+        under_way=months.month_key(today) == month,
+        invoiced_cents=invoiced.cents,
+        invoice_count=invoiced.count,
+        bills_cents=billed.cents,
+        bill_count=billed.count,
+        profit_cents=invoiced.cents - billed.cents,
     )

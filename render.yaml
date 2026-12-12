@@ -40,3 +40,8 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # The Copilot's OpenRouter key. Render asks for it only when a service is first made, so on a
+      # service that already exists it's added by hand under Environment. Without it the Copilot says
+      # it isn't set up. OPENROUTER_MODEL is optional, so it isn't here: add it under Environment too.
+      - key: OPENROUTER_API_KEY
+        sync: false

@@ -68,7 +68,7 @@ function appCode() {
 
 describe("the layout rules", () => {
   it("find every area", () => {
-    expect(AREAS).toEqual(["bills", "cashflow", "crm", "invoices", "products", "quotes"]);
+    expect(AREAS).toEqual(["bills", "cashflow", "copilot", "crm", "invoices", "products", "quotes"]);
   });
 
   it("read where each import leads", () => {
@@ -138,6 +138,16 @@ describe("the cash flow", () => {
       .flatMap((file) => imported(file).map((target) => ({ file, target })));
     expect(importing.some(({ target }) => target.startsWith("cashflow/"))).toBe(true); // Looking in the right place.
     expect(importing.filter(({ target }) => ![undefined, "cashflow"].includes(areaOf(target)))).toEqual([]);
+  });
+});
+
+describe("the Copilot", () => {
+  it("imports no area: it reads the records only through its own routes (J6)", () => {
+    const importing = appCode()
+      .filter((file) => areaOf(file) === "copilot")
+      .flatMap((file) => imported(file).map((target) => ({ file, target })));
+    expect(importing.some(({ target }) => target.startsWith("copilot/"))).toBe(true); // Looking in the right place.
+    expect(importing.filter(({ target }) => ![undefined, "copilot"].includes(areaOf(target)))).toEqual([]);
   });
 });
 

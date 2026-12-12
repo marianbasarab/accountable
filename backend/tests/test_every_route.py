@@ -67,7 +67,10 @@ DESCRIBED = app.openapi()
 SAMPLE_QUERY_VALUES = {"string": "harbor", "integer": "1"}
 # A value a route's own check takes, where it needs one. The fixed today is Oct 31, 2026,
 # so November is a forecast month.
-SAMPLE_QUERIES = {("GET", "/api/cash-flow/expected"): {"month": "2026-11"}}
+SAMPLE_QUERIES = {
+    ("GET", "/api/cash-flow/expected"): {"month": "2026-11"},
+    ("GET", "/api/cash-flow/profit"): {"month": "2026-11"},
+}
 # Text JSON can carry that a database can't store: Postgres refuses a NUL character
 # outright, and neither database can encode half of a two-part character.
 UNSTORABLE_TEXT = {"a NUL character": "Harbor\x00Pine", "half of a two-part character": "\ud800"}
@@ -134,6 +137,8 @@ def test_the_routes_were_found():
     assert ("POST", "/api/organizations", "name") in BODY_TEXT
     assert ("PATCH", "/api/activities/{activity_id}", "description") in BODY_TEXT
     assert ("PATCH", "/api/products/{product_id}") in ROUTES
+    assert ("POST", "/api/copilot/chat") in WRITES
+    assert ("GET", "/api/copilot") in READS
     assert ("PATCH", "/api/products/{product_id}", "description") in BODY_TEXT
     assert ("GET", "/api/invoices/money") in READS
     assert ("PATCH", "/api/invoices/{invoice_id}", "bill_to") in BODY_TEXT
@@ -173,7 +178,13 @@ def test_the_routes_were_found():
     assert ("GET", "/api/cash-flow") in READS
     assert ("GET", "/api/cash-flow/expected") in READS
     assert target("GET", "/api/cash-flow/expected") == "/api/cash-flow/expected?month=2026-11"
-    assert QUERY_TEXT == [("GET", "/api/cash-flow/expected", "month"), ("GET", "/api/search", "q")]
+    assert ("GET", "/api/cash-flow/profit") in READS
+    assert target("GET", "/api/cash-flow/profit") == "/api/cash-flow/profit?month=2026-11"
+    assert QUERY_TEXT == [
+        ("GET", "/api/cash-flow/expected", "month"),
+        ("GET", "/api/cash-flow/profit", "month"),
+        ("GET", "/api/search", "q"),
+    ]
     assert LOCAL_SIGN_IN_TEXT == [("POST", "/api/local/sign-in", "user_id")]
     assert len(RECORD_ROUTES) > 15
     assert LOCAL_SIGN_IN == [("GET", "/api/local/teammates"), ("POST", "/api/local/sign-in")]
@@ -247,6 +258,15 @@ def test_text_the_database_cant_store_is_refused_in_every_body(client, method, p
     reply = client.request(method, target(method, path), content=body, headers={"content-type": "application/json"})
     assert reply.status_code == 422
     assert field in reply.json()["fields"]
+
+
+@pytest.mark.parametrize("kind", UNSTORABLE_TEXT)
+def test_text_the_database_cant_store_is_refused_in_a_copilot_question(client, kind):
+    """The conversation is a list, so its text isn't among the body's own fields that BODY_TEXT finds."""
+    body = json.dumps({"messages": [{"role": "user", "content": UNSTORABLE_TEXT[kind]}]})
+    reply = client.post("/api/copilot/chat", content=body, headers={"content-type": "application/json"})
+    assert reply.status_code == 422
+    assert reply.json()["fields"] == {"messages.0.content": "Use plain text here"}
 
 
 @pytest.mark.parametrize("method, path, field", LOCAL_SIGN_IN_TEXT)

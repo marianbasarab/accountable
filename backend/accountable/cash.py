@@ -1,5 +1,6 @@
 """What an area's money gives the cash flow (Y1 to Y22): the money that came in or went out, as a
-total for each day, and the money still expected, each thing with the day it would be paid.
+total for each day, and the money still expected, each thing with the day it would be paid. For a
+month's profit (Y23), it also gives what was invoiced or billed, before tax, by the day it's dated.
 
 Each area that moves money says so as a Cash, and main.py puts every area's on the app. The
 cash flow's routes read them from there, so they never name the areas whose money they show,
@@ -54,6 +55,9 @@ class Cash:
     expected: Callable[[Connection, Row], Sequence[Item]]
     """What's still to be paid, given the company settings as current_settings() reads them, so
     an area needing a setting, such as the payment terms, reads none of its own."""
+    dated: Callable[[Connection, date, date], Sequence[Day]] | None = None
+    """What was invoiced or billed, before tax, by the day it's dated, from the first given day to
+    the second, both included, paid or not (Y23). None for an area that neither earns nor spends."""
 
 
 def expected_on(day: date, today: date) -> date:

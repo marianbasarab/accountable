@@ -81,7 +81,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 2. Run `npm install` if `node_modules` is missing, or if `package-lock.json` is more than 2 seconds newer than `node_modules/.package-lock.json`. Compare that file and not the folder, because the folder's date doesn't reliably change and a needless install would break offline starts. npm writes the two files less than a millisecond apart, hence the margin. If an install fails with `node_modules` already there, warn and carry on.
 3. Run `uv sync --frozen` on every start, with no date check. With nothing to do it takes about a millisecond and reaches no network. uv fetches Python 3.12 if needed.
 4. Read `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from `.env`, if it's there, with Node's own reader, and nothing else from it (C9). A setting in the shell wins over the file.
-5. Start the backend and frontend with concurrently, using `uv run --no-sync`, so nothing reaches for the network after the first run, without the three Supabase settings or `ACCOUNTABLE_OPENROUTER_URL`, and with the Copilot's two settings given only to the backend.
+5. Start the backend and frontend with concurrently, using `uv run --no-sync`, so nothing reaches for the network after the first run, without the three Supabase settings or `ACCOUNTABLE_OPENROUTER_URL`, and with the Copilot's two settings. Both servers get one environment, since concurrently starts them together, and Vite builds only `VITE_` settings into the page, so the key reaches the backend and never the browser.
 6. When both answer, print `Accountable is running at http://localhost:5173` and to keep the window open while using it.
 7. Ctrl+C stops both servers on every platform.
 

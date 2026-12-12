@@ -1001,11 +1001,31 @@ Left as it is: the run instructions below still say the Documents panel sets how
 
 `npm run check` passes: 6,548 tests in 8m 03s, of which 4,442 backend, 1,748 frontend, 339 end-to-end and 19 speed: this branch's tests with main's. One unit test took a second or more, `test_the_data_really_is_at_the_limits` at 1.2s, as before, while another run on the computer was busy.
 
+## Copilot: build
+
+The Copilot and a month's profit are built, as `docs/changes/copilot/plan.md` set out. Their automated tests pass against stand-ins for OpenRouter. No test reaches a real model, so nobody has tried it with a real key yet, on `openrouter/free` or a paid model. The plan's checks by hand come next.
+
+- **A month's profit:** `GET /api/cash-flow/profit?month=` gives issued invoices' subtotals by issue date less bills' amounts by bill date (Y23 to Y26). The invoices and bills areas each give the cash flow a `dated` sum in the terms of `cash.py`, so `cashflow/` still imports no area. At the Q1 limits it takes about 9ms end to end.
+- **The backend:** `backend/accountable/copilot/` holds `openrouter.py`, the one request to OpenRouter and the reasons it can refuse; `tools.py`, 25 read-only tools, each naming a `GET` route the app has; `instructions.py`; and `router.py`, with `GET /api/copilot` and `POST /api/copilot/chat`. A question takes up to 8 requests to the model. Each tool calls the app in the same process with the teammate's own token, so it reads what the pages read, through the same checks. A list goes back trimmed to 50 rows with its count. At the Q1 limits, an answer that reads all 500 deals takes about 37ms beyond the stand-in's own time.
+- **The settings:** `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` come from the shell or `.env` for `npm run dev` and `npm start`, and `render.yaml` asks for the key. The tests' environment never has them.
+- **The frontend:** `frontend/src/copilot/` holds the button, the panel and its queries. `App.tsx` hands the button to the shell as its `corner`, and `<main>` has 96px at its foot, so the last row of a page scrolls clear of the button. The Dashboard and the Pipeline fill the window, so they mark themselves `data-fills-window` and the shell leaves them no room: with it, the whole page scrolled by 96px, which three of the Pipeline's drag tests found. The panel is an `<aside>`, for the `complementary` role the spec gives it, and listens for Escape itself.
+- **The tests:** `test_profit.py` and `test_copilot.py` on the backend, the button's and the panel's tests on the frontend, and `e2e/copilot.spec.ts` against `scripts/test-openrouter.mjs`. `scripts/test-servers.mjs` starts one stand-in for each worker, on a port the system picks, and writes its address to `openrouter-url` beside the worker's database, so the ports `test-plan.mjs` shares out are unchanged. Run five times each, the Copilot's end-to-end tests passed all 50 times.
+
+What the build settled, now in the spec:
+
+- **The free router isn't sent `require_parameters`** (`copilot.md`). `openrouter/free` already picks only models that can use tools, and a 404 or 503 that says no model fits gives J19's words for a model without tools.
+- **`npm run dev` gives the key to both of its servers** (`running.md`), because it starts them together with one environment. Vite passes the browser only settings that start with `VITE_`, so the key never reaches a page. It reads no `.env` while `ACCOUNTABLE_TEST_SLOT` is set, so a copy an end-to-end test starts never has a real key.
+- **Asked about "my deals", the Copilot says deals aren't assigned to anyone** (`copilot.md`, J8). It no longer offers the deals the teammate added, which the routes don't give.
+- **The panel reads `GET /api/copilot` the first time it opens in a session** (`frontend.md`), not when the session starts, so a teammate who never opens it costs no read. It stays mounted while closed, so the conversation is kept.
+- **The stand-in fills `{{tool:<name>:<field>}}`** with one field of that tool's reply, so a test can find a figure from the API in the answer (`testing.md`).
+
+Small changes to tests the plan didn't foresee: `test_every_route.py` also refuses text the database can't store inside a question, because the conversation is a list, whose text its search for a body's fields doesn't reach, and `test_layout.py` checks that the Copilot's routes start with `copilot` alone.
+
 ## Running Accountable
 
 Accountable runs two ways:
 
-- **The local copy**, from `npm run dev`, runs on your own computer with made-up data and four made-up teammates. Nothing you enter leaves the computer.
+- **The local copy**, from `npm run dev`, runs on your own computer with made-up data and four made-up teammates. Nothing you enter leaves the computer, unless you [set up the Copilot](#set-up-the-copilot).
 - **The shared app** is the team's Accountable, on Render, with its data in Supabase. Everyone signs in with their own email and password. `npm start` runs the same thing on your computer, against the same Supabase data. [The shared app](#the-shared-app) below says how to set it up.
 
 ### Install two things, once
@@ -1065,6 +1085,16 @@ Both tell you what will be lost and only go ahead if you type `yes`. Both are sa
 The local copy keeps everything in one file, `data/accountable.db`. Copy that file somewhere safe to back it up. There's no undo, and nothing is backed up for you, so if the file is lost or this folder is deleted, your records go with it.
 
 Records added before sign-in existed show their dates with no name.
+
+### Set up the Copilot
+
+The Copilot answers questions about your records through a model on OpenRouter. It needs a key, which you make at <https://openrouter.ai/keys>. A free account is enough for the default model, `openrouter/free`, which allows 50 requests a day.
+
+1. Add the key to `.env` in this folder, as `OPENROUTER_API_KEY=` followed by the key. Never paste it anywhere else, including into a chat.
+2. To use another model, add `OPENROUTER_MODEL=` followed by its name on OpenRouter. It must be one that can use tools.
+3. Restart Accountable. The panel shows the model's name under its heading.
+
+Without a key, everything else works, and the panel says how to set it up. A question sends what the Copilot reads from your records to OpenRouter and the model's provider, so this is the one part of the local copy where your data leaves the computer.
 
 ### The shared app
 
@@ -1138,7 +1168,7 @@ Quotes, invoices with their lines and payments, and bills are in the same `trunc
 
 1. **Check two lines in `render.yaml` first.** `region` must be the Render region nearest your Supabase project: `oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`. Render can't move a service once it exists. `TZ` must be the team's time zone, such as `America/New_York`, because it decides what the app counts as today. They're set to Europe/London and `virginia`, for a Supabase project in us-east.
 2. In Render's dashboard, click New, then Blueprint, and connect this GitHub repository.
-3. Render reads `render.yaml` and asks for `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Paste the same values as in `.env`. Render keeps them, and they never go in the file.
+3. Render reads `render.yaml` and asks for `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `OPENROUTER_API_KEY`. Paste the same values as in `.env`. Render keeps them, and they never go in the file. Leave `OPENROUTER_API_KEY` blank to run without the Copilot. To use a model other than `openrouter/free`, add `OPENROUTER_MODEL` in the service's Environment tab.
 4. Apply it. The first build takes a few minutes. The app is then at `https://accountable.onrender.com`, or a similar address if that name is taken, shown at the top of the service's page.
 
 After that, Render deploys `main` by itself each time CI passes on it, and never a commit whose CI failed. If a start fails, for example because row-level security is off on a table, Render keeps the last good version running.

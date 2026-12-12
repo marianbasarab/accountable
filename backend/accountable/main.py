@@ -32,6 +32,9 @@ from accountable.cashflow import schemas as cashflow_schemas
 from accountable.company import router as company_settings
 from accountable.company import schemas as company_schemas
 from accountable.company.documents import Numbered
+from accountable.copilot import openrouter
+from accountable.copilot import router as copilot
+from accountable.copilot import schemas as copilot_schemas
 from accountable.crm import cash as crm_cash
 from accountable.crm import schemas as crm_schemas
 from accountable.crm import search as crm_search
@@ -107,6 +110,8 @@ AREAS = [
     Area(routers=[bills.router], messages=bills_schemas.FIELD_MESSAGES, holds=bills_tables.HOLDS, cash=bills_cash.CASH),
     # The cash flow keeps no records, and reads every area's money from the app.
     Area(routers=[cashflow.router], messages=cashflow_schemas.FIELD_MESSAGES),
+    # The Copilot keeps no records either, and reads them through the app's own routes (J6).
+    Area(routers=[copilot.router], messages=copilot_schemas.FIELD_MESSAGES),
 ]
 
 
@@ -120,14 +125,20 @@ _MESSAGES = {start: area.messages for area in AREAS for start in area.route_star
 
 
 def make_app(
-    shared: settings.Shared | None, *, keys: jwt.PyJWKClient | None = None, frontend: Path = FRONTEND
+    shared: settings.Shared | None,
+    *,
+    keys: jwt.PyJWKClient | None = None,
+    frontend: Path = FRONTEND,
+    copilot_model: openrouter.Model | None = None,
 ) -> FastAPI:
-    """The local copy with no settings, or the shared app, serving the built frontend as well as the API."""
+    """The local copy with no settings, or the shared app, serving the built frontend as well as the API.
+    The Copilot's model comes from the environment, unless a test gives it one."""
     app = FastAPI(title="Accountable", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan(shared))
     app.state.sign_in = auth.LocalSignIn() if shared is None else auth.SupabaseSignIn(shared, keys)
     app.state.holds = [hold for area in AREAS for hold in area.holds]
     app.state.cash = [area.cash for area in AREAS if area.cash is not None]
     app.state.numbered = [numbered for area in AREAS for numbered in area.numbered]
+    app.state.copilot = openrouter.load() if copilot_model is None else copilot_model
 
     # Each middleware added goes outside the ones before it, so a request meets these
     # in the opposite order: the host, then the token, then the body's size, then its

@@ -1,6 +1,6 @@
 """The bills' money for the cash flow: the bills marked paid, at their totals with tax, by the day
-they were paid (Y2), and each unpaid bill's total, expected on its due date (Y7). Each comes from
-one query, however many bills there are (Q1)."""
+they were paid (Y2), each unpaid bill's total, expected on its due date (Y7), and the amounts before
+tax by bill date, for profit (Y23). Each comes from one query, however many bills there are (Q1)."""
 
 from datetime import date
 
@@ -41,4 +41,14 @@ def _expected(conn: Connection, _settings: Row) -> list[Item]:
     ]
 
 
-CASH = Cash(flow="out", moved=_moved, expected=_expected)
+def _dated(conn: Connection, first: date, last: date) -> list[Day]:
+    """The bills' amounts before tax, by bill date, paid or not (Y23)."""
+    rows = conn.execute(
+        select(bills.c.bill_date, func.sum(bills.c.amount_cents), func.count())
+        .where(bills.c.bill_date.between(first, last))
+        .group_by(bills.c.bill_date)
+    ).all()
+    return [Day(on=billed_on, cents=int(cents), count=count) for billed_on, cents, count in rows]
+
+
+CASH = Cash(flow="out", moved=_moved, expected=_expected, dated=_dated)

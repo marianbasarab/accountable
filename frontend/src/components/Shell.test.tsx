@@ -30,7 +30,15 @@ function openAt(path: string) {
     <QueryClientProvider client={new QueryClient({ defaultOptions: queryDefaults })}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route element={<Shell sections={SECTIONS} search={<input aria-label="The search box" />} />}>
+          <Route
+            element={
+              <Shell
+                sections={SECTIONS}
+                search={<input aria-label="The search box" />}
+                corner={<button type="button">The corner's button</button>}
+              />
+            }
+          >
             <Route path="/" element={<p>The dashboard page</p>} />
             <Route path="/organizations" element={<p>The organizations page</p>} />
             <Route path="/contacts" element={<p>The contacts page</p>} />

@@ -11,11 +11,12 @@ import { UserMenu } from "./UserMenu";
 export type Section = { to: string; label: string; icon: ReactNode };
 
 /**
- * The top bar and the page under it. The sections and the search box come from App.tsx,
- * because they know about each area. Below 1536px wide the links drop their icons and
- * close up, so nine sections fit at every width from 1280px, even beside the widest date (N1).
+ * The top bar and the page under it. The sections, the search box and what sits in the
+ * bottom-right corner, the Copilot's button, come from App.tsx, because they know about each
+ * area. Below 1536px wide the links drop their icons and close up, so nine sections fit at
+ * every width from 1280px, even beside the widest date (N1).
  */
-export function Shell({ sections, search }: { sections: Section[]; search: ReactNode }) {
+export function Shell({ sections, search, corner }: { sections: Section[]; search: ReactNode; corner: ReactNode }) {
   const today = useToday();
   return (
     <div className="flex min-h-screen flex-col">
@@ -45,9 +46,12 @@ export function Shell({ sections, search }: { sections: Section[]; search: React
         </div>
       </header>
       <ConnectionMessage />
-      <main className="flex min-h-0 flex-1 flex-col">
+      {/* The room at the bottom lets the last row of any page scroll clear of the corner's button.
+          A page that fills the window, such as the Pipeline, scrolls inside itself and takes none. */}
+      <main className="flex min-h-0 flex-1 flex-col pb-24 has-[[data-fills-window]]:pb-0">
         <Outlet />
       </main>
+      {corner}
       <Toaster position="bottom-center" toastOptions={{ className: "font-sans" }} />
     </div>
   );

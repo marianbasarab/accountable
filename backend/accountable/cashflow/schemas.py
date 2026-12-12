@@ -1,4 +1,5 @@
-"""The cash flow's replies (Y1 to Y22) and the message for its one field, the month of a month's list."""
+"""The cash flow's replies (Y1 to Y26) and the message for its one field, the month of a month's list or
+of a month's profit."""
 
 import re
 from datetime import date
@@ -23,6 +24,18 @@ def _month(value: str) -> str:
 
 MonthQuery = Annotated[str, Query(), AfterValidator(_month)]
 """Such as 2026-12. A value that isn't a month is a 422, and one outside the forecast a 404."""
+
+FIRST_PROFIT_YEAR, LAST_PROFIT_YEAR = 2000, 2099
+
+
+def _profit_month(value: str) -> str:
+    if not FIRST_PROFIT_YEAR <= int(_month(value)[:4]) <= LAST_PROFIT_YEAR:
+        raise ValueError(MONTH_MESSAGE)
+    return value
+
+
+ProfitMonthQuery = Annotated[str, Query(), AfterValidator(_profit_month)]
+"""Such as 2026-12, from January 2000 to December 2099 (Y25). Any other value is a 422."""
 
 Kind = Literal["past", "current", "forecast"]
 
@@ -101,3 +114,20 @@ class Expected(BaseModel):
     coming_in: Group
     going_out: Group
     likely_deals: Group
+
+
+class Profit(BaseModel):
+    """A month's profit: what was invoiced in it less what it was billed, both before tax (Y23 to Y25)."""
+
+    month: str
+    """Such as "2026-12"."""
+    label: str
+    """Such as "December 2026"."""
+    under_way: bool
+    """This month, so its figures are so far."""
+    invoiced_cents: CentsSum
+    invoice_count: int
+    bills_cents: CentsSum
+    bill_count: int
+    profit_cents: CentsSum
+    """Below zero when the bills are more."""

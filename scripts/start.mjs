@@ -1,12 +1,25 @@
 // npm start: the shared app on this computer, built and run the way Render runs it, against Supabase.
 // Its migrations change the team's real database, so no test runs this file: they test its parts.
 
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
 
-import { ROOT, SHARED_SETTINGS, localEnv, runSync, setup, start, stop, stopIfTaken, waitUntilReady } from "./setup.mjs";
+import {
+  ROOT,
+  SHARED_SETTINGS,
+  STAND_IN_ADDRESS,
+  copilotSettings,
+  envFileText,
+  localEnv,
+  pickSettings,
+  runSync,
+  setup,
+  start,
+  stop,
+  stopIfTaken,
+  waitUntilReady,
+} from "./setup.mjs";
 
 export const PORT = 8000;
 
@@ -14,14 +27,19 @@ export const PORT = 8000;
  * The shared app's three settings, each from the shell where it's set there and from .env
  * otherwise, and the names of any found in neither. A blank one counts as missing.
  */
-export function readSettings(shell, envFileText = "") {
-  const fromFile = parseEnv(envFileText);
-  const settings = {};
-  for (const name of SHARED_SETTINGS) {
-    const value = [shell[name], fromFile[name]].find((candidate) => candidate?.trim());
-    if (value) settings[name] = value;
-  }
+export function readSettings(shell, fileText = "") {
+  const settings = pickSettings(SHARED_SETTINGS, shell, fileText);
   return { settings, missing: SHARED_SETTINGS.filter((name) => !settings[name]) };
+}
+
+/**
+ * The backend's environment: the shell's, with the three settings and the Copilot's two, each
+ * from the shell or .env. Never the stand-in's address, which only the tests use, so a stray
+ * setting can't send the team's records anywhere but OpenRouter.
+ */
+export function backendEnv(settings, shell, fileText = "") {
+  const withoutStandIn = Object.entries(shell).filter(([name]) => name.toUpperCase() !== STAND_IN_ADDRESS);
+  return { ...Object.fromEntries(withoutStandIn), ...settings, ...copilotSettings(shell, fileText) };
 }
 
 export function missingMessage(missing) {
@@ -59,9 +77,8 @@ export function backendCommand(host, port) {
   ];
 }
 
-function settingsOrStop() {
-  const envFile = path.join(ROOT, ".env");
-  const { settings, missing } = readSettings(process.env, existsSync(envFile) ? readFileSync(envFile, "utf8") : "");
+function settingsOrStop(fileText) {
+  const { settings, missing } = readSettings(process.env, fileText);
   if (missing.length > 0) stop(missingMessage(missing));
   return settings;
 }
@@ -76,13 +93,14 @@ function build(settings) {
 }
 
 async function main() {
-  const settings = settingsOrStop();
+  const fileText = envFileText();
+  const settings = settingsOrStop(fileText);
   setup();
   await stopIfTaken(PORT);
   build(settings);
 
   console.log("Starting the shared app. The first start against an empty database also adds the sample data.");
-  const server = start("uv", backendCommand("127.0.0.1", PORT), { env: { ...process.env, ...settings } });
+  const server = start("uv", backendCommand("127.0.0.1", PORT), { env: backendEnv(settings, process.env, fileText) });
   let running = true;
   server.on("exit", (code) => {
     running = false;

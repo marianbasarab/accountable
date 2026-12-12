@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  COPILOT_SETTINGS,
   LOCKFILE_MARGIN_MS,
   SHARED_SETTINGS,
+  STAND_IN_ADDRESS,
   afterFailedInstall,
   commandFor,
+  copilotSettings,
+  devEnv,
   isReady,
   localEnv,
   needsInstall,
@@ -144,5 +148,63 @@ describe("localEnv", () => {
     const given = { ...shared };
     localEnv(given);
     expect(given).toEqual(shared);
+  });
+
+  it("leaves out the Copilot's settings and the stand-in's address, so no test can reach OpenRouter", () => {
+    const env = localEnv({
+      OPENROUTER_API_KEY: "sk-or-v1-secret",
+      openrouter_model: "openrouter/free",
+      ACCOUNTABLE_OPENROUTER_URL: "http://127.0.0.1:1",
+      PATH: "/usr/bin",
+    });
+    expect(env).toEqual({ PATH: "/usr/bin" });
+    expect([...COPILOT_SETTINGS, STAND_IN_ADDRESS]).toEqual([
+      "OPENROUTER_API_KEY",
+      "OPENROUTER_MODEL",
+      "ACCOUNTABLE_OPENROUTER_URL",
+    ]);
+  });
+});
+
+describe("copilotSettings", () => {
+  const fileText =
+    "OPENROUTER_API_KEY=sk-or-v1-file\nOPENROUTER_MODEL=openai/gpt-6-luna\nDATABASE_URL=postgresql://x\n";
+
+  it("reads the two from .env and nothing else from it", () => {
+    expect(copilotSettings({}, fileText)).toEqual({
+      OPENROUTER_API_KEY: "sk-or-v1-file",
+      OPENROUTER_MODEL: "openai/gpt-6-luna",
+    });
+  });
+
+  it("takes the shell's over the file's, and leaves out a blank one", () => {
+    expect(copilotSettings({ OPENROUTER_API_KEY: "sk-or-v1-shell", OPENROUTER_MODEL: " " }, "")).toEqual({
+      OPENROUTER_API_KEY: "sk-or-v1-shell",
+    });
+  });
+});
+
+describe("devEnv", () => {
+  const fileText = "OPENROUTER_API_KEY=sk-or-v1-file\nSUPABASE_URL=https://x\n";
+
+  it("gives npm run dev the Copilot's two settings from .env, and none of the shared app's", () => {
+    const env = devEnv({ PATH: "/usr/bin" }, () => fileText);
+    expect(env).toEqual({ PATH: "/usr/bin", OPENROUTER_API_KEY: "sk-or-v1-file" });
+  });
+
+  it("takes them from the shell when they're set there", () => {
+    const env = devEnv({ OPENROUTER_MODEL: "openai/gpt-6-luna" }, () => "");
+    expect(env).toEqual({ OPENROUTER_MODEL: "openai/gpt-6-luna" });
+  });
+
+  it("reads no .env in a test run, which starts copies through dev.mjs, so a test copy can't get the real key", () => {
+    const read = vi.fn(() => fileText);
+    const env = devEnv({ ACCOUNTABLE_TEST_SLOT: "3", OPENROUTER_API_KEY: "sk-or-v1-shell" }, read);
+    expect(read).not.toHaveBeenCalled();
+    expect(env).toEqual({ ACCOUNTABLE_TEST_SLOT: "3" });
+  });
+
+  it("never passes on the stand-in's address", () => {
+    expect(devEnv({ ACCOUNTABLE_OPENROUTER_URL: "http://elsewhere.example" }, () => "")).toEqual({});
   });
 });

@@ -1,11 +1,18 @@
-// Starts one backend and one Vite server for each Playwright worker, all at once.
-// Playwright's own webServer list starts them one after another, at about 1.4s each.
+// Starts one backend and one Vite server for each Playwright worker, all at once, and the stand-in
+// for OpenRouter that worker's backend calls. Playwright's own webServer list starts them one after
+// another, at about 1.4s each.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { ROOT, isReady, localEnv, runSync, start } from "./setup.mjs";
+import { ROOT, STAND_IN_ADDRESS, isReady, localEnv, runSync, start } from "./setup.mjs";
+import { startStandIn } from "./test-openrouter.mjs";
 import { READY, stackFor } from "./test-plan.mjs";
+
+/** Where a worker's tests find its stand-in for OpenRouter: a file beside the worker's database. */
+export const STAND_IN_FILE = "openrouter-url";
+/** A key for the stand-in, which takes any. Never a real one, which no test may have. */
+const MADE_UP_KEY = "sk-or-v1-made-up-for-the-end-to-end-tests";
 
 const WAIT_MS = 60_000;
 
@@ -28,11 +35,16 @@ if (runSync(process.execPath, [vite, "optimize", "frontend", "--logLevel", "warn
 for (let index = 0; index < workers; index += 1) {
   const stack = stackFor({ slot, worker: index, database: process.env.ACCOUNTABLE_DB });
   mkdirSync(path.dirname(stack.database), { recursive: true });
+  // On a port the system picks, so the run's ports stay as test-plan.mjs shares them out.
+  const standIn = await startStandIn();
+  writeFileSync(path.join(path.dirname(stack.database), STAND_IN_FILE), standIn.address);
   const env = {
     ...localEnv(),
     ACCOUNTABLE_DB: stack.database,
     ACCOUNTABLE_WEB_PORT: String(stack.webPort),
     ACCOUNTABLE_API_PORT: String(stack.apiPort),
+    OPENROUTER_API_KEY: MADE_UP_KEY,
+    [STAND_IN_ADDRESS]: `${standIn.address}/v1`,
   };
   const apiPort = String(stack.apiPort);
   const backend = [

@@ -38,7 +38,7 @@ def names(path: Path, area: str) -> bool:
 
 
 def test_the_areas_are_found():
-    assert AREAS == ["bills", "cashflow", "company", "crm", "invoices", "products", "quotes"]
+    assert AREAS == ["bills", "cashflow", "company", "copilot", "crm", "invoices", "products", "quotes"]
 
 
 def imported_areas(source: str) -> set[tuple[str, str]]:
@@ -136,6 +136,21 @@ def test_the_cash_flow_imports_no_area_but_company():
         if area_of(path) == "cashflow":
             found |= {area for area, _ in imported_areas(path.read_text())} - {"cashflow"}
     assert found == {"company"}
+
+
+def test_the_copilot_imports_no_area_at_all():
+    """It reads the records only through the app's own GET routes, as the teammate (J6, J12)."""
+    files = [path for path in sources() if area_of(path) == "copilot"]
+    assert files, "Looking in the right place"
+    found = set()
+    for path in files:
+        found |= {area for area, _ in imported_areas(path.read_text())} - {"copilot"}
+    assert found == set()
+
+
+def test_the_copilots_routes_start_with_copilot_alone():
+    [copilot] = [area for area in APP_AREAS if any(router.prefix == "/copilot" for router in area.routers)]
+    assert copilot.route_starts == {"copilot"}
 
 
 def test_quotes_routes_start_with_quotes_alone():

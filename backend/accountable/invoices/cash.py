@@ -1,6 +1,7 @@
 """The invoices' money for the cash flow: the payments received, by the day they were paid (Y2),
 and what's owed on each open invoice, expected on its due date plus its customer's average days
-paid late (Y5, Y6). Each comes from one query, however many invoices there are (Q1)."""
+paid late (Y5, Y6), and the issued invoices' subtotals by issue date, for profit (Y23). Each comes
+from one query, however many invoices there are (Q1)."""
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
@@ -92,4 +93,15 @@ def _expected(conn: Connection, _settings: Row) -> list[Item]:
     return expected
 
 
-CASH = Cash(flow="in", moved=_moved, expected=_expected)
+def _dated(conn: Connection, first: date, last: date) -> list[Day]:
+    """The issued invoices' subtotals, before tax, by issue date, however much is paid. Drafts and
+    void invoices aren't invoiced (Y23)."""
+    rows = conn.execute(
+        select(invoices.c.issue_date, func.sum(invoices.c.subtotal_cents), func.count())
+        .where(invoices.c.status == ISSUED, invoices.c.issue_date.between(first, last))
+        .group_by(invoices.c.issue_date)
+    ).all()
+    return [Day(on=issued_on, cents=int(cents), count=count) for issued_on, cents, count in rows]
+
+
+CASH = Cash(flow="in", moved=_moved, expected=_expected, dated=_dated)

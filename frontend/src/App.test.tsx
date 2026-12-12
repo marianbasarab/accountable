@@ -255,6 +255,7 @@ describe("the app, signed out", () => {
 
       expect(screen.queryByRole("banner")).toBeNull();
       expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Copilot" })).toBeNull();
       expect(window.location.pathname).toBe(path);
       // Every other route would refuse without a token.
       expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual(["GET /local/teammates"]);
@@ -297,6 +298,18 @@ describe("the app, signed in", () => {
     expect(bar.getByLabelText(SEARCH_BOX)).toBeTruthy();
     expect(await bar.findByRole("button", { name: "Menu for Alex Rivera" })).toBeTruthy();
   });
+
+  it.each(["/", "/deals", "/settings", "/no/such/page"])(
+    "has the Copilot's button in the corner at %s, after the page, reading nothing until it's opened",
+    async (path) => {
+      visit(path);
+      render(<App />);
+      const button = await screen.findByRole("button", { name: "Copilot" });
+      const main = screen.getByRole("main");
+      expect(main.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(calls.some(({ path }) => path === "/copilot")).toBe(false);
+    },
+  );
 
   it("links the top bar to the nine sections, in order, Quotes, Invoices and Bills last", async () => {
     visit("/");

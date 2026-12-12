@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { card, column, fillToLimits, isoDay } from "./helpers";
+import { card, column, fillToLimits, isoDay, modelRequests, scriptModel } from "./helpers";
 
 test.beforeAll(fillToLimits);
 
@@ -285,4 +285,45 @@ test(`dragging a card, including into a long Won column, has no task over ${DRAG
   }
   console.log(`Worst task in each drag: ${worst.map((value) => Math.round(value)).join(", ")}ms`);
   expect(median(worst)).toBeLessThan(DRAG_LIMIT_MS);
+});
+
+test("a month's profit arrives in under 200ms", async ({ page, sessionToken }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("revenue-this-month")).toBeVisible();
+  const elapsed = await medianRead(page, sessionToken, `/api/cash-flow/profit?month=${isoDay().slice(0, 7)}`);
+  console.log(`Profit data: ${elapsed.toFixed(1)}ms`);
+  expect(elapsed).toBeLessThan(200);
+});
+
+// The stand-in answers on this computer at once, so this is the Copilot's own work: reading every
+// deal through the app, trimming them to 50 rows and sending them back (J10).
+test("the Copilot reads and trims every deal in under 200ms", async ({ page, request, sessionToken }) => {
+  const all = await (await request.get("/api/deals")).json();
+  expect(all.length).toBeGreaterThanOrEqual(500);
+  await page.goto("/");
+  await expect(page.getByTestId("revenue-this-month")).toBeVisible();
+  await scriptModel(
+    ...Array.from({ length: 5 }, () => [{ tool_calls: [{ name: "list_deals" }] }, { content: "Done." }]).flat(),
+  );
+  const { readings, answers } = await page.evaluate(async (bearer) => {
+    const times: number[] = [];
+    const words: string[] = [];
+    for (let reading = 0; reading < 5; reading += 1) {
+      const start = performance.now();
+      const reply = await fetch("/api/copilot/chat", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Which deals?" }] }),
+      });
+      words.push((await reply.json()).answer);
+      times.push(performance.now() - start);
+    }
+    return { readings: times, answers: words };
+  }, sessionToken);
+  expect(answers).toEqual(["Done.", "Done.", "Done.", "Done.", "Done."]);
+  const [, sentBack] = await modelRequests();
+  const tool = JSON.parse(sentBack.messages.find(({ role }) => role === "tool")?.content ?? "{}");
+  expect(tool.data_from_records).toMatchObject({ total: all.length, shown: 50 });
+  console.log(`The Copilot over ${all.length} deals: ${median(readings).toFixed(1)}ms`);
+  expect(median(readings)).toBeLessThan(200);
 });

@@ -19,7 +19,7 @@ export function Pipeline() {
   const totals = deals.data && boardTotals(deals.data);
 
   return (
-    <div className="relative flex h-[calc(100vh-68px)] min-h-[692px] flex-col">
+    <div data-fills-window className="relative flex h-[calc(100vh-68px)] min-h-[692px] flex-col">
       <PageHeader title="Pipeline" baseline>
         {totals && (
           <div className="ml-auto flex items-baseline gap-7 text-[13px]">

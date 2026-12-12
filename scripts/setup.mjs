@@ -2,10 +2,11 @@
 // Node built-ins only: on the first run, no npm package is installed yet.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MIN_NODE_MAJOR = 24;
@@ -18,12 +19,21 @@ export const LOCKFILE_MARGIN_MS = 2000;
 /** The shared app's settings. With all three, the backend runs as the shared app, against Supabase. */
 export const SHARED_SETTINGS = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
 
-// The names the shared app's build reads, and uv's own way to load a settings file such as .env.
+/** The Copilot's settings (J15), which npm run dev and npm start pass on to the backend, and nothing else does. */
+export const COPILOT_SETTINGS = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"];
+
+/** Where the backend sends the Copilot's questions in place of OpenRouter. Only the test runs set it. */
+export const STAND_IN_ADDRESS = "ACCOUNTABLE_OPENROUTER_URL";
+
+// The names the shared app's build reads, uv's own way to load a settings file such as .env,
+// and the Copilot's settings, so no test, seed or empty can reach OpenRouter or send it the records.
 const LEFT_OUT_LOCALLY = new Set([
   ...SHARED_SETTINGS,
   "VITE_SUPABASE_URL",
   "VITE_SUPABASE_PUBLISHABLE_KEY",
   "UV_ENV_FILE",
+  ...COPILOT_SETTINGS,
+  STAND_IN_ADDRESS,
 ]);
 
 const UV_HELP = "Install uv from https://docs.astral.sh/uv/getting-started/installation/ and try again.";
@@ -61,6 +71,42 @@ export function afterFailedInstall(hasNodeModules) {
 export function localEnv(env = process.env) {
   // Windows ignores case in these names, so database_url there is the same setting.
   return Object.fromEntries(Object.entries(env).filter(([name]) => !LEFT_OUT_LOCALLY.has(name.toUpperCase())));
+}
+
+/**
+ * Each of the given settings from the shell where it's set there, and from the text of .env
+ * otherwise. A blank one is left out.
+ */
+export function pickSettings(names, shell, envFileText = "") {
+  const fromFile = parseEnv(envFileText);
+  const settings = {};
+  for (const name of names) {
+    const value = [shell[name], fromFile[name]].find((candidate) => candidate?.trim());
+    if (value) settings[name] = value;
+  }
+  return settings;
+}
+
+/** The Copilot's two settings, for npm run dev and npm start to give the backend (C9, C10). */
+export function copilotSettings(shell, envFileText = "") {
+  return pickSettings(COPILOT_SETTINGS, shell, envFileText);
+}
+
+/**
+ * npm run dev's environment for both servers: localEnv(), with the Copilot's two settings from the
+ * shell or .env (C9). A test run sets ACCOUNTABLE_TEST_SLOT and starts copies through dev.mjs, so
+ * then .env isn't read at all, and a test copy can't pick up the real key. Vite builds only VITE_
+ * settings into the page, so the key never reaches the browser.
+ */
+export function devEnv(shell = process.env, readEnvFile = envFileText) {
+  const copilot = shell.ACCOUNTABLE_TEST_SLOT ? {} : copilotSettings(shell, readEnvFile());
+  return { ...localEnv(shell), ...copilot };
+}
+
+/** The text of the project's .env, or nothing if there's none. */
+export function envFileText() {
+  const file = path.join(ROOT, ".env");
+  return existsSync(file) ? readFileSync(file, "utf8") : "";
 }
 
 // The API refuses anyone not signed in, /api/meta included, and its JSON refusal

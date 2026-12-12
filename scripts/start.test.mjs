@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ROOT, SHARED_SETTINGS } from "./setup.mjs";
-import { PORT, backendCommand, buildEnv, missingMessage, readSettings } from "./start.mjs";
+import { PORT, backendCommand, backendEnv, buildEnv, missingMessage, readSettings } from "./start.mjs";
 
 const DATABASE_URL = "postgresql://postgres.project:database-password@pooler.supabase.example:5432/postgres";
 const SUPABASE_URL = "https://project.supabase.example";
@@ -82,6 +82,44 @@ describe("buildEnv", () => {
   it("keeps the rest of the shell, so the build can find its tools", () => {
     expect(env.PATH).toBe("/usr/bin");
   });
+
+  it("never gives it the Copilot's key or model, so they can't be built into the page", () => {
+    const withCopilot = buildEnv(ALL, { ...shell, OPENROUTER_API_KEY: "sk-or-v1-secret", OPENROUTER_MODEL: "m" });
+    expect(withCopilot).not.toHaveProperty("OPENROUTER_API_KEY");
+    expect(withCopilot).not.toHaveProperty("OPENROUTER_MODEL");
+    expect(Object.values(withCopilot).join("\n")).not.toContain("sk-or-v1-secret");
+  });
+});
+
+describe("backendEnv", () => {
+  it("gives the backend the three settings and the Copilot's two from .env", () => {
+    const fileText = envFile({ OPENROUTER_API_KEY: "sk-or-v1-file", OPENROUTER_MODEL: "openai/gpt-6-luna" });
+    const env = backendEnv(ALL, { PATH: "/usr/bin" }, fileText);
+    expect(env).toEqual({
+      ...ALL,
+      PATH: "/usr/bin",
+      OPENROUTER_API_KEY: "sk-or-v1-file",
+      OPENROUTER_MODEL: "openai/gpt-6-luna",
+    });
+  });
+
+  it("takes the shell's Copilot settings over the file's", () => {
+    const env = backendEnv(ALL, { OPENROUTER_API_KEY: "sk-or-v1-shell" }, envFile({ OPENROUTER_API_KEY: "file" }));
+    expect(env.OPENROUTER_API_KEY).toBe("sk-or-v1-shell");
+  });
+
+  it("starts without them, with the Copilot not set up (J18)", () => {
+    const env = backendEnv(ALL, { PATH: "/usr/bin" });
+    expect(env).toEqual({ ...ALL, PATH: "/usr/bin" });
+  });
+
+  it("never passes on the stand-in's address, so the records go to OpenRouter or nowhere", () => {
+    const env = backendEnv(ALL, {
+      ACCOUNTABLE_OPENROUTER_URL: "http://elsewhere.example",
+      accountable_openrouter_url: "x",
+    });
+    expect(Object.keys(env).map((name) => name.toUpperCase())).not.toContain("ACCOUNTABLE_OPENROUTER_URL");
+  });
 });
 
 describe("render.yaml", () => {
@@ -97,6 +135,11 @@ describe("render.yaml", () => {
     for (const name of SHARED_SETTINGS) {
       expect(blueprint).toMatch(new RegExp(`- key: ${name}\\n\\s*sync: false\\n`));
     }
+  });
+
+  it("names the Copilot's key without its value, and leaves the optional model out", () => {
+    expect(blueprint).toMatch(/- key: OPENROUTER_API_KEY\n\s*sync: false\n/);
+    expect(blueprint).not.toMatch(/key: OPENROUTER_MODEL/);
   });
 
   it("checks health at the page, since every /api address needs a token", () => {

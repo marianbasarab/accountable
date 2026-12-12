@@ -14,6 +14,7 @@ import { MissingRecord } from "./components/MissingRecord";
 import { MoneySection } from "./components/MoneySection";
 import type { RecordPanel } from "./components/RecordLayout";
 import { Search } from "./components/Search";
+import { CopilotButton } from "./copilot/CopilotButton";
 import { Shell, type Section } from "./components/Shell";
 import { SignedIn } from "./components/SignIn";
 import { Contact } from "./crm/pages/Contact";
@@ -99,7 +100,7 @@ const DASHBOARD_SECTIONS: DashboardSection[] = [{ name: "money", Section: Money 
 
 function AppShell() {
   useMeta(); // Fetched early, because it never changes and forms need it straight away.
-  return <Shell sections={SECTIONS} search={<Search groups={SEARCH_GROUPS} />} />;
+  return <Shell sections={SECTIONS} search={<Search groups={SEARCH_GROUPS} />} corner={<CopilotButton />} />;
 }
 
 const router = createBrowserRouter([
