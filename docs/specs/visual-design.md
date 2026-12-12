@@ -14,9 +14,9 @@ Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panel
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| Page | `#F0F4F5` | `#04232E` | Page background, row hover, inputs including the search box, secondary buttons, percentage pills, the highlighted menu item and search result |
+| Page | `#F0F4F5` | `#04232E` | Page background, row hover, inputs including the search box and the Copilot's question box, a question in the Copilot's conversation, secondary buttons, percentage pills, the highlighted menu item and search result |
 | Panel | `#FFFFFF` | `#0B3240` | Panels, cards, the top bar, the sign-in panel, the revenue figure's backing |
-| Raised | `#FFFFFF` | `#12404F` | Dialogs, the menu, search results, picker lists, chart tooltips and messages, which float over the rest |
+| Raised | `#FFFFFF` | `#12404F` | Dialogs, the menu, search results, picker lists, chart tooltips, messages and the Copilot's panel, which float over the rest |
 | Ink | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Body text and headings, the revenue line, the deals-won bars, the Won fill, the cash flow's balance line |
 | Ink on Won | `#CDD8DB` Sea Mist | `#073B4C` Midnight | Text on the Won fill |
 | Midnight | `#073B4C` | `#073B4C` | Text on Sea Green, Marigold and Coral, including on the revenue chart's fill |
@@ -28,7 +28,7 @@ Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panel
 | Soft Coral | `#FBC6B5` | `#815F56` | Money expected out on the cash flow, halfway between Coral and the panel |
 | Soft Marigold | `#FFE0A2` | `#857A43` | The cash flow's likely deals band, halfway between Marigold and the panel |
 | Focus ring | `#118AB2` Cerulean | `#4CB3D6` | Focus rings, a lighter Cerulean in dark mode so it shows on every layer |
-| Primary | `#06D6A0` Sea Green, Midnight text | Same | Main buttons, including Sign in, current section, the paid part of an invoice's bar, the chosen design's ring, money in on the cash flow |
+| Primary | `#06D6A0` Sea Green, Midnight text | Same | Main buttons, including Sign in and the Copilot's Send, the Copilot's round button, current section, the paid part of an invoice's bar, the chosen design's ring, money in on the cash flow |
 | Secondary | `#FFC145` Marigold, Midnight text | Same | The initials circle, on the menu button and the local copy's sign-in screen |
 | Sea Green text | `#047A5B` | `#51E2BC` | If Sea Green is ever needed as text, and a switch's track while it's on |
 | Marigold text | `#866522` | `#FFD47D` | If Marigold is ever needed as text |
@@ -137,7 +137,7 @@ The fonts are bundled through Fontsource, so nothing loads from outside the app'
 | Probability and date on cards | JetBrains Mono | 12/18 | 400 |
 | Chart axis | JetBrains Mono | 12/16 | 400 |
 
-Numbers are always in JetBrains Mono, so columns of figures line up. Quotes and invoices set their own sizes, in points, in their designs ([V28](invoices.md#designs)). Instrument Serif appears in one place only: the dashboard's summary line.
+Numbers are always in JetBrains Mono, so columns of figures line up. Quotes and invoices set their own sizes, in points, in their designs ([V28](invoices.md#designs)). Instrument Serif appears in one place only: the dashboard's summary line. The Copilot's answers are the one exception to numbers in JetBrains Mono: they're plain text in the body style throughout, figures included ([J11](copilot.md#what-it-answers)).
 
 ### Shapes
 
@@ -148,6 +148,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Quotes and 
 - Late cards are marked by the chip and tint, never a colored edge.
 - A quote's or an invoice's preview, and the sample on the Company settings page, is white pages in both modes, with the designs' own colors rather than the app's tokens ([V28](invoices.md#designs)), because it shows what will print. `colors.test.ts` still holds: those colors live in `shared/document-designs.json`, outside `frontend/src`.
 - Pipeline columns are headed by a solid block in the stage color, never a colored bar or edge.
+- The Copilot's button is a 48px circle in Sea Green, and its panel is a raised panel, 16px radius, with the menu's soft shadow ([Copilot button and panel](copilot.md#copilot-button-and-panel)).
 - Labels are in sentence case, not capitals. No text runs joined with middle dots, and no arrows added to link text.
 
 ### Charts
@@ -169,7 +170,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Quotes and 
 
 ### Motion
 
-The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs fade in quickly. Nothing else moves, and all of it stops under reduced motion. Switching between light and dark mode is instant, with no fade.
+The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs, and the Copilot's panel, fade in quickly. The Copilot's "Looking things up" stays still. Nothing else moves, and all of it stops under reduced motion. Switching between light and dark mode is instant, with no fade.
 
 ### Words
 
@@ -220,6 +221,7 @@ Plain business English, short labels, no exclamation marks.
 | Cash flow tooltip | Money in. Money out. 3 payments. 2 bills. Cash at the end of October. So far. Still expected. Expected in. Expected out. 4 invoices. Expected cash at the end of December. Likely deals. 2 deals. With likely deals. |
 | Cash flow month | Expected in December 2026. Still expected in November 2026. Coming in. Going out. Likely deals. Due Oct 12, 2026. Expected Nov 6, 2026. Closes Dec 18, 2026. Pays 6 days late on average. Close. |
 | Cash flow, empty | No opening balance yet. Add one in Company settings to see the cash balance. Cash flow will show here once money comes in or goes out. Nothing expected in December 2026. |
+| Copilot | Copilot. Close Copilot. New chat. Close. Send. Ask a question. Looking things up. Looked at: deals, profit for December 2026. Try again. The rest is in [Copilot button and panel](copilot.md#copilot-button-and-panel), with J18's to J20's messages. |
 | Empty follow-ups | No follow-ups due. |
 | Connection lost, local copy | Can't reach Accountable. Check that it's still running. |
 | Connection lost, shared app | Can't reach Accountable. Check your internet connection. |

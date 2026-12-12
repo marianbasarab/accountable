@@ -46,6 +46,15 @@ The cash flow answers the question a small business asks every week: how much ca
 - **Y21.** The cash flow's row reads its figures from its own route, so a row that can't load says so, as in N6, and leaves the rest of the Money section showing. It doesn't depend on anything else in the section.
 - **Y22.** At the limits in Q1, the cash flow's figures and a month's list each arrive in under 200ms.
 
+### Profit
+
+A month's profit is what the business invoiced in it less what it was billed, both before tax. It goes by the dates on the invoices and bills, whether or not they've been paid, so it isn't the cash flow's money in and money out, which go by the dates money moved (Y2). No page shows it yet: the [Copilot](copilot.md#copilot) reads it from the cash flow's routes, because the cash flow is the area that already gathers every area's money without importing any of them.
+
+- **Y23.** A month's invoiced amount is the subtotal, before tax, of every issued invoice with an issue date in that month, void ones and drafts left out, however much of it has been paid. Its bills are the amount before tax of every bill with a bill date in that month, paid or not. Its profit is the invoiced amount less the bills, and is below zero when the bills are more.
+- **Y24.** Tax is left out on both sides, since it's collected or paid on someone else's behalf, so a month's bills here are less than its spending on the dashboard (E23), which includes the tax.
+- **Y25.** `GET /cash-flow/profit?month=2026-12` gives any month from January 2000 to December 2099: the invoiced amount with how many invoices, the bills with how many bills, and the profit, each exact to the cent as Y20's are, worked out each time from the backend's own records and stored nowhere. A month still under way gives what's dated in it so far, and says so, so the Copilot can say "so far". A month after this one gives what's dated in it already, usually nothing. A value that isn't a month, or none, gets a 422.
+- **Y26.** At the limits in Q1, a month's profit arrives in under 200ms.
+
 ## Screens
 
 ### Cash flow row
