@@ -56,6 +56,23 @@ describe("the Copilot's button", () => {
     },
   );
 
+  it("without a key, focus rests on Close, Escape closes the panel, and it does again on opening once more", async () => {
+    mockApi({ "GET /copilot": { ...READY, ready: false } });
+    renderApp(<CopilotButton />);
+    await user().click(copilotButton());
+    const close = await screen.findByRole("button", { name: "Close" });
+    await waitFor(() => expect(document.activeElement).toBe(close));
+
+    await user().keyboard("{Escape}");
+    expect(screen.queryByRole("complementary", { name: "Copilot" })).toBeNull();
+    expect(document.activeElement).toBe(copilotButton());
+
+    await user().click(copilotButton());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    await user().keyboard("{Escape}");
+    expect(document.activeElement).toBe(copilotButton());
+  });
+
   it("reads whether it's set up only once opened, so a teammate who never opens it costs no read", async () => {
     renderApp(<CopilotButton />);
     expect(calls).toEqual([]);

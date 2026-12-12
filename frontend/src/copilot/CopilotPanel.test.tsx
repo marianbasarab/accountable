@@ -1,5 +1,4 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { holdSaves, mockApi, renderApp, user, type Call } from "../test-utils";
@@ -18,7 +17,7 @@ function showPanel(replies: Reply[] = [{ body: ANSWER }], status: unknown = READ
     "POST /copilot/chat": () => queue.shift() ?? { body: ANSWER },
   });
   const onClose = vi.fn();
-  renderApp(<CopilotPanel onClose={onClose} questionBox={createRef<HTMLTextAreaElement>()} />);
+  renderApp(<CopilotPanel open onClose={onClose} />);
   return { calls, onClose };
 }
 
@@ -126,6 +125,35 @@ describe("asking (J3)", () => {
   });
 });
 
+describe("a long conversation (J17)", () => {
+  it("sends only the last 20 messages, ending with the question, and still shows all of it", async () => {
+    const answers = Array.from({ length: 11 }, (_, index) => ({ body: { answer: `Answer ${index}`, looked_at: [] } }));
+    const { calls } = showPanel(answers);
+    for (let index = 0; index < 11; index += 1) {
+      await user().type(box(), `Question ${index}{Enter}`);
+      await screen.findByText(`Answer ${index}`);
+    }
+    const last = sent(calls).at(-1) as { messages: { role: string; content: string }[] };
+    expect(last.messages).toHaveLength(20);
+    expect(last.messages[0]).toEqual({ role: "assistant", content: "Answer 0" });
+    expect(last.messages.at(-1)).toEqual({ role: "user", content: "Question 10" });
+    expect(conversation().getByText("Question 0")).toBeTruthy();
+    expect(conversation().getByText("Answer 10")).toBeTruthy();
+  });
+
+  it("sends an earlier answer over 20,000 characters cut to that length, counted as the backend counts", async () => {
+    const long = "😀".repeat(20_005);
+    const { calls } = showPanel([{ body: { answer: long, looked_at: [] } }, { body: ANSWER }]);
+    await user().type(box(), "Tell me everything{Enter}");
+    await waitFor(() => expect(sent(calls)).toHaveLength(1));
+    await user().type(box(), "And now?{Enter}");
+    await screen.findByText(ANSWER.answer);
+    const [, earlier] = (sent(calls)[1] as { messages: { content: string }[] }).messages;
+    expect([...earlier.content]).toHaveLength(20_000);
+    expect(conversation().getByText(long)).toBeTruthy();
+  });
+});
+
 describe("answers (J9, J11)", () => {
   it("shows the answer with its line breaks and what it looked at", async () => {
     showPanel([{ body: { answer: "Profit is $4,250.00.\nInvoiced $5,000.00.", looked_at: ANSWER.looked_at } }]);
@@ -160,6 +188,16 @@ describe("when it can't answer (J18 to J21)", () => {
     expect(await screen.findByText(NOT_SET_UP[copy])).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Ask a question" })).toBeNull();
     expect(screen.queryByText(FIRST_OPEN)).toBeNull();
+  });
+
+  it("moves focus from the box to Close when the reply says it isn't set up, so Escape still closes it", async () => {
+    const { onClose } = showPanel([], { ready: false, model: "openrouter/free", copy: "local" });
+    expect(document.activeElement).toBe(box());
+    await screen.findByText(NOT_SET_UP.local);
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    await user().keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it.each([

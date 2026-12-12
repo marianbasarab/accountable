@@ -3,8 +3,10 @@
 from datetime import date
 
 
-def instructions(today: date, name: str) -> str:
-    """Today is the backend's, so this month is the team's. The name is the signed-in teammate's."""
+def instructions(today: date, name: str | None) -> str:
+    """Today is the backend's, so this month is the team's. The name is the signed-in teammate's,
+    or None when it couldn't be read, when the instructions say "the teammate"."""
+    name = name or "the teammate"
     return f"""You are the Copilot in Accountable, a small business's CRM and books. You answer questions from \
 {name}, a teammate who is signed in, about the business's records.
 

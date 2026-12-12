@@ -12,6 +12,10 @@ export type Answer = { answer: string; looked_at: string[] };
 
 /** Characters in a question, once the spaces at its ends are gone, as the backend counts them (J3). */
 export const QUESTION_LIMIT = 2_000;
+/** The questions and answers the model sees, the newest of the conversation (J17). */
+export const SENT_MESSAGES = 20;
+/** Characters in each earlier question or answer the backend takes. */
+export const EARLIER_LIMIT = 20_000;
 
 /**
  * Read once a session, when the panel first opens, so a teammate who never opens it costs no read.
@@ -35,6 +39,22 @@ export function useAsk() {
     mutationFn: (messages: Message[]) => api<Answer>("/copilot/chat", { method: "POST", body: { messages } }),
     retry: 0,
   });
+}
+
+/**
+ * The part of the conversation to send, ending with the question: the last 20 messages, which
+ * are all the model sees, with any earlier one cut to the length the backend takes. So however
+ * long the conversation grows, or however long an answer was, the next question can still be
+ * sent, and the panel still shows all of it (J17).
+ */
+export function toSend(conversation: Message[]): Message[] {
+  return conversation
+    .slice(-SENT_MESSAGES)
+    .map((message, index, sent) =>
+      index === sent.length - 1
+        ? message
+        : { ...message, content: [...message.content].slice(0, EARLIER_LIMIT).join("") },
+    );
 }
 
 /** The question's length as the backend counts it: in characters, not UTF-16 code units. */

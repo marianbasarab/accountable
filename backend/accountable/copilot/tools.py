@@ -76,11 +76,15 @@ class InvoiceFilters(Arguments):
     shows_as: Literal["draft", "issued", "part_paid", "overdue", "paid", "void"] | None = None
     deal_id: api.Id | None = None
     organization_id: api.Id | None = None
+    issued_month: Month | None = Field(None, description="Only invoices issued in this month, YYYY-MM.")
+    due_month: Month | None = Field(None, description="Only invoices due in this month, YYYY-MM.")
 
 
 class BillFilters(Arguments):
     unpaid_only: bool = False
     organization_id: api.Id | None = Field(None, description="The supplier's organization id.")
+    billed_month: Month | None = Field(None, description="Only bills whose bill date is in this month, YYYY-MM.")
+    due_month: Month | None = Field(None, description="Only bills due in this month, YYYY-MM.")
 
 
 Row = Mapping[str, Any]
@@ -101,6 +105,9 @@ class Tool:
     """J9's words, from the checked arguments and what the route sent."""
     keep: Callable[[Row, Any], bool] = field(default=_keep_all)
     """For a list, which rows the arguments ask for, before it's trimmed."""
+    newest: tuple[str, ...] = ()
+    """For a list, the date fields that put its rows newest first before it's trimmed, so the 50
+    sent are the ones a question most likely means. The first a row has is the one it's sorted by."""
 
     def schema(self) -> dict[str, Any]:
         """As the model is told of it, in OpenAI's format."""
@@ -146,8 +153,24 @@ def _status_kept(field_name: str) -> Callable[[Row, Any], bool]:
     )
 
 
+def _in_month(row: Row, field_name: str, month: str | None) -> bool:
+    return month is None or str(row.get(field_name) or "").startswith(month)
+
+
+def _invoice_kept(row: Row, filters: InvoiceFilters) -> bool:
+    return (
+        (filters.shows_as is None or row.get("shows_as") == filters.shows_as)
+        and _in_month(row, "issue_date", filters.issued_month)
+        and _in_month(row, "due_date", filters.due_month)
+    )
+
+
 def _bill_kept(row: Row, filters: BillFilters) -> bool:
-    return not filters.unpaid_only or row.get("paid_on") is None
+    return (
+        (not filters.unpaid_only or row.get("paid_on") is None)
+        and _in_month(row, "bill_date", filters.billed_month)
+        and _in_month(row, "due_date", filters.due_month)
+    )
 
 
 TOOLS = [
@@ -161,10 +184,12 @@ TOOLS = [
     ),
     Tool(
         "list_organizations",
-        "Every organization, with its contacts, open deals, open value and last activity.",
+        "Every organization, with its contacts, open deals, open value and last activity, the most recently "
+        "active first.",
         NoArguments,
         lambda _a: "/organizations",
         _said("organizations"),
+        newest=("last_activity",),
     ),
     Tool(
         "get_organization",
@@ -182,11 +207,12 @@ TOOLS = [
     ),
     Tool(
         "list_contacts",
-        "Contacts, with their organization and status.",
+        "Contacts, with their organization and status, the most recently active first.",
         ContactFilters,
         lambda _a: "/contacts",
         _said("contacts"),
         _contact_kept,
+        newest=("last_activity",),
     ),
     Tool("get_contact", "One contact, with their deals.", ById, lambda a: f"/contacts/{a.id}", _named("contact")),
     Tool(
@@ -199,11 +225,12 @@ TOOLS = [
     Tool(
         "list_deals",
         "Deals, with stage, value in whole dollars, probability, expected revenue, close date, organization and "
-        "main contact.",
+        "main contact, the latest close date first.",
         DealFilters,
         lambda _a: "/deals",
         _said("deals"),
         _deal_kept,
+        newest=("close_date",),
     ),
     Tool("get_deal", "One deal.", ById, lambda a: f"/deals/{a.id}", _named("deal")),
     Tool(
@@ -231,20 +258,23 @@ TOOLS = [
     Tool("get_product", "One product.", ById, lambda a: f"/products/{a.id}", _named("product")),
     Tool(
         "list_quotes",
-        "Quotes, with status, deal, organization, dates, value, tax and total in cents.",
+        "Quotes, with status, deal, organization, dates, value, tax and total in cents, the newest first.",
         QuoteFilters,
         lambda a: f"/quotes{_query(deal_id=a.deal_id, organization_id=a.organization_id)}",
         _said("quotes"),
         _status_kept("status"),
+        newest=("quote_date",),
     ),
     Tool("get_quote", "One quote, with its lines.", ById, lambda a: f"/quotes/{a.id}", _named("quote", "number")),
     Tool(
         "list_invoices",
-        "Invoices, with what each shows as, deal, organization, dates, total and what's owed, in cents.",
+        "Invoices, with what each shows as, deal, organization, dates, total and what's owed, in cents, the "
+        "newest first. A draft has no issue date yet, so it's placed by when it was added.",
         InvoiceFilters,
         lambda a: f"/invoices{_query(deal_id=a.deal_id, organization_id=a.organization_id)}",
         _said("invoices"),
-        _status_kept("shows_as"),
+        _invoice_kept,
+        newest=("issue_date", "created_at"),
     ),
     Tool(
         "get_invoice",
@@ -263,11 +293,12 @@ TOOLS = [
     Tool(
         "list_bills",
         "Bills from suppliers, with amount, tax and total in cents, bill and due dates, category and paid date. "
-        "An unpaid bill is overdue once its due date is before today.",
+        "An unpaid bill is overdue once its due date is before today. The newest bill date first.",
         BillFilters,
         lambda a: f"/bills{_query(organization_id=a.organization_id)}",
         _said("bills"),
         _bill_kept,
+        newest=("bill_date",),
     ),
     Tool("get_bill", "One bill.", ById, lambda a: f"/bills/{a.id}", _named("bill", "bill_number")),
     Tool(
@@ -349,11 +380,21 @@ def _trimmed(value: Any) -> Any:
     return trimmed
 
 
+def _when(row: Any, fields: tuple[str, ...]) -> str:
+    """A row's date, from the first of the fields it has, as ISO text, which sorts as the dates do.
+    A row with none of them sorts as the oldest."""
+    if not isinstance(row, dict):
+        return ""
+    return next((str(row[name]) for name in fields if row.get(name)), "")
+
+
 def _rows(reply: Any, tool: Tool, arguments: Arguments) -> Any:
     """A list as the rows the arguments ask for, at most ROWS_LIMIT of them, with how many there are."""
     if not isinstance(reply, list):
         return _trimmed(reply)
     kept = [row for row in reply if not isinstance(row, dict) or tool.keep(row, arguments)]
+    if tool.newest:
+        kept.sort(key=lambda row: _when(row, tool.newest), reverse=True)
     return {"total": len(kept), "shown": min(len(kept), ROWS_LIMIT), "rows": _trimmed(kept)}
 
 
@@ -376,11 +417,14 @@ class Reader:
     async def __aexit__(self, *_details: object) -> None:
         await self._client.aclose()
 
-    async def name(self) -> str:
-        """The teammate's name, from GET /api/me, as the menu shows it (J8)."""
+    async def name(self) -> str | None:
+        """The teammate's name, from GET /api/me, as the menu shows it (J8). The route has just
+        checked the token, so this read rarely fails, and when it does, the answer goes on without
+        the name rather than failing (J19)."""
         reply = await self._client.get("/me")
-        reply.raise_for_status()
-        return str(reply.json()["name"])
+        sent = reply.json() if reply.status_code == 200 else None
+        name = sent.get("name") if isinstance(sent, dict) else None
+        return name if isinstance(name, str) and name.strip() else None
 
     async def run(self, name: str, arguments: str) -> Ran:
         tool = BY_NAME.get(name)

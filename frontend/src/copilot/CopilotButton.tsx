@@ -1,5 +1,5 @@
 import { MessageCircle, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { CopilotPanel } from "./CopilotPanel";
 
@@ -12,11 +12,6 @@ export function CopilotButton() {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const questionBox = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    if (open) questionBox.current?.focus();
-  }, [open]);
 
   function toggle() {
     setOpened(true);
@@ -43,7 +38,7 @@ export function CopilotButton() {
       </button>
       {opened && (
         <div hidden={!open}>
-          <CopilotPanel onClose={close} questionBox={questionBox} />
+          <CopilotPanel open={open} onClose={close} />
         </div>
       )}
     </>

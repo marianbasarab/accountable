@@ -135,6 +135,20 @@ def _text(function: Mapping[str, Any]) -> str:
     return arguments if isinstance(arguments, str) else json.dumps(arguments)
 
 
+def _content(content: Any) -> str:
+    """The model's words. Most models send text, and some a list of parts, of which the text parts
+    count. Anything else is no words, so with no tool calls either it's J19's failure."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            part["text"]
+            for part in content
+            if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str)
+        )
+    return ""
+
+
 def _turn(body: Mapping[str, Any]) -> Reply:
     try:
         message = body["choices"][0]["message"]
@@ -142,9 +156,9 @@ def _turn(body: Mapping[str, Any]) -> Reply:
             ToolCall(id=str(call["id"]), name=str(call["function"]["name"]), arguments=_text(call["function"]))
             for call in message.get("tool_calls") or ()
         ]
-    except (KeyError, IndexError, TypeError):
+        answer = _content(message.get("content"))
+    except (KeyError, IndexError, TypeError, AttributeError):
         raise ModelRefused("failed") from None
-    answer = message.get("content") or ""
     if not calls and not answer.strip():
         raise ModelRefused("failed")
     return Reply(message=_sent_back(answer, calls), tool_calls=calls, answer=answer.strip())

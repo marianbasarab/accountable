@@ -213,6 +213,30 @@ test("the keyboard reaches every control in the panel, each with the focus ring"
   await expect(panel(page).getByRole("button", { name: "Send" })).toHaveCSS("outline-style", "solid");
 });
 
+test("with the panel open, the page beside it can be typed in, scrolled and clicked", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const [deal] = await deals(request);
+  await page.goto("/deals");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await openCopilot(page);
+
+  const search = page.getByRole("banner").getByLabel("Search organizations, contacts, deals and products");
+  await search.fill(deal.name);
+  await expect(search).toHaveValue(deal.name);
+  await expect(
+    page.getByRole("listbox", { name: "Search results" }).getByRole("option", { name: deal.name }).first(),
+  ).toBeVisible();
+  await search.press("Escape");
+
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  await page.getByRole("main").getByRole("link", { name: deal.name, exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: deal.name })).toBeVisible();
+  await expect(panel(page)).toBeVisible();
+});
+
 test("a page that scrolls leaves room at its foot, and the Pipeline's columns leave it inside", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   for (const path of ["/", "/deals", "/invoices"]) {
@@ -248,6 +272,11 @@ test.describe("a copy started without a key", () => {
 
       await expect(panel(page).getByText(NOT_SET_UP)).toBeVisible();
       await expect(panel(page).getByRole("textbox", { name: "Ask a question" })).toHaveCount(0);
+      // The box that had focus is gone, so focus rests on Close, where Escape still closes the panel.
+      await expect(panel(page).getByRole("button", { name: "Close", exact: true })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(panel(page)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Copilot", exact: true })).toBeFocused();
 
       await page.goto(`${COPY_URL}/deals`);
       await expect(page.locator("tbody tr").first()).toBeVisible();

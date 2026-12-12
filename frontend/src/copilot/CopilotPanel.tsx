@@ -1,7 +1,15 @@
 import { type FormEvent, type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "../lib/api";
-import { type CopilotStatus, type Message, QUESTION_LIMIT, questionLength, useAsk, useCopilotStatus } from "./queries";
+import {
+  type CopilotStatus,
+  type Message,
+  QUESTION_LIMIT,
+  questionLength,
+  toSend,
+  useAsk,
+  useCopilotStatus,
+} from "./queries";
 
 export const EXAMPLES = [
   "What's our profit this month?",
@@ -27,8 +35,9 @@ type Entry = Message & { lookedAt?: string[] };
 type Failure = { message: string; sent: Message[] };
 
 type Props = {
+  /** Whether the panel is showing. It stays mounted while closed, to keep the conversation. */
+  open: boolean;
   onClose: () => void;
-  questionBox: RefObject<HTMLTextAreaElement | null>;
 };
 
 /**
@@ -36,7 +45,7 @@ type Props = {
  * so it isn't a dialog. The conversation lives in its state, which goes when the session does (J4),
  * and every answer is shown as text, never as markup (J11).
  */
-export function CopilotPanel({ onClose, questionBox }: Props) {
+export function CopilotPanel({ open, onClose }: Props) {
   const status = useCopilotStatus(true);
   const ask = useAsk();
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -45,6 +54,16 @@ export function CopilotPanel({ onClose, questionBox }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const newest = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const questionBox = useRef<HTMLTextAreaElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const notSetUp = status.data?.ready === false ? NOT_SET_UP[status.data.copy] : null;
+
+  // Focus goes into the box when the panel opens, or to Close when the Copilot isn't set up and
+  // there's no box. The reply that says so comes after the panel opens and takes the box away, so
+  // focus moves to Close then too, and stays in the panel, where Escape closes it (J2, J18).
+  useEffect(() => {
+    if (open) (questionBox.current ?? closeButton.current)?.focus();
+  }, [open, notSetUp]);
 
   // Escape anywhere inside closes the panel, from a listener of its own, since it isn't a dialog.
   useEffect(() => {
@@ -91,7 +110,7 @@ export function CopilotPanel({ onClose, questionBox }: Props) {
     setEntries((shown) => [...shown, asked]);
     setQuestion("");
     setProblem(null);
-    send([...entries.map(({ role, content }) => ({ role, content })), asked]);
+    send(toSend([...entries.map(({ role, content }) => ({ role, content })), asked]));
   }
 
   function newChat() {
@@ -101,8 +120,6 @@ export function CopilotPanel({ onClose, questionBox }: Props) {
     setProblem(null);
     questionBox.current?.focus();
   }
-
-  const notSetUp = status.data?.ready === false ? NOT_SET_UP[status.data.copy] : null;
 
   return (
     <aside
@@ -116,7 +133,7 @@ export function CopilotPanel({ onClose, questionBox }: Props) {
           <button type="button" onClick={newChat} className={BUTTON}>
             New chat
           </button>
-          <button type="button" onClick={onClose} className={BUTTON}>
+          <button ref={closeButton} type="button" onClick={onClose} className={BUTTON}>
             Close
           </button>
         </div>

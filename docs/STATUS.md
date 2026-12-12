@@ -1022,6 +1022,19 @@ What the build settled, now in the spec:
 
 Small changes to tests the plan didn't foresee: `test_every_route.py` also refuses text the database can't store inside a question, because the conversation is a list, whose text its search for a body's fields doesn't reach, and `test_layout.py` checks that the Copilot's routes start with `copilot` alone.
 
+## Copilot: review fixes
+
+The reviewer found six important problems, now fixed, each with tests that fail without the fix:
+
+- **A long conversation stopped working.** The panel sent the whole conversation, and the backend takes at most 100 messages, so after 50 questions every new one failed, and so did every question after an answer over 20,000 characters. The panel now sends only the last 20 messages, which are all the model sees anyway, with each earlier one cut to 20,000 characters (J17).
+- **A long list sent the wrong 50 rows.** Lists were cut to 50 in the order their route gives, and bills come oldest due date first, so with many bills the model saw old, paid ones. Each list now comes newest first before it's cut, and invoices and bills can be asked for by the month they're dated or due, so a question about this month's bills reaches them however many there are.
+- **An unusual reply from the model gave a plain 500.** Some models send their words as a list of parts. Those are now read as the text of their text parts, and anything else that isn't words, or a message or tool call that isn't one, gives J19's "couldn't answer". A failed read of the teammate's name no longer fails the answer: the model is told it's the teammate asking.
+- **Without a key, focus was lost.** Focus went to the question box, which J18's words then replaced, so Escape stopped closing the panel. Focus now goes to Close when there's no box, on opening and when the reply comes.
+- **The setup steps above left out two things the spec promises:** a key with a small credit limit, and adding the key under the Render service's Environment, since Render asks for it only when a service is first made. Both are in [Set up the Copilot](#set-up-the-copilot).
+- **The page beside the panel was only checked by its attributes.** `e2e/copilot.spec.ts` now types in the search box, scrolls the page and opens a deal with the panel open.
+
+The review's nits are left for later: the teammate's name in the instructions outside the data marking, `ACCOUNTABLE_OPENROUTER_URL` honored outside the tests, the month label depending on the server's locale, and a few tests and docs that claim more than they prove.
+
 ## Running Accountable
 
 Accountable runs two ways:
@@ -1089,13 +1102,16 @@ Records added before sign-in existed show their dates with no name.
 
 ### Set up the Copilot
 
-The Copilot answers questions about your records through a model on OpenRouter. It needs a key, which you make at <https://openrouter.ai/keys>. A free account is enough for the default model, `openrouter/free`, which allows 50 requests a day.
+The Copilot answers questions about your records through a model on OpenRouter. It needs a key, which you make at <https://openrouter.ai/keys>. A free account is enough for the default model, `openrouter/free`, which allows 50 requests a day, or 1,000 once the account has bought $10 of credits. A question can take up to 8 requests.
 
-1. Add the key to `.env` in this folder, as `OPENROUTER_API_KEY=` followed by the key. Never paste it anywhere else, including into a chat.
-2. To use another model, add `OPENROUTER_MODEL=` followed by its name on OpenRouter. It must be one that can use tools.
-3. Restart Accountable. The panel shows the model's name under its heading.
+1. **Make the key with a small credit limit**, such as $1, in the box OpenRouter shows when you create it. A key that leaks, or a paid model asked a lot, can then spend no more than that.
+2. Add the key to `.env` in this folder, on a line of its own, as `OPENROUTER_API_KEY=` followed by the key. Never paste it anywhere else, including into a chat.
+3. To use another model, add `OPENROUTER_MODEL=` followed by its name on OpenRouter, on a line of its own. It must be one that can use tools. A paid model costs credits for each request.
+4. Restart Accountable. The panel shows the model's name under its heading.
 
-Without a key, everything else works, and the panel says how to set it up. A question sends what the Copilot reads from your records to OpenRouter and the model's provider, so this is the one part of the local copy where your data leaves the computer.
+Without a key, everything else works, and the panel says how to set it up. A question sends what the Copilot reads from your records to OpenRouter and the model's provider, so this is the one part of the local copy where your data leaves the computer. Free models' providers may keep what they're sent and use it for training, so choose a paid model for real customer records.
+
+**For the shared app on Render,** add the key yourself: Render asks for `OPENROUTER_API_KEY` only when a service is first made from `render.yaml`, so a service that already exists won't ask. Open the service in Render's dashboard, then Environment, and add `OPENROUTER_API_KEY` with the key as its value, and `OPENROUTER_MODEL` too if you want a model other than `openrouter/free`. Save, and Render restarts the app with them. Until then, the shared app's panel says to ask whoever runs Accountable to add a key.
 
 ### The shared app
 

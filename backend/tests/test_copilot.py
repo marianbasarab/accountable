@@ -2,10 +2,11 @@
 OpenRouter made here with httpx's MockTransport and a made-up key, so no test reaches a real model.
 Today is fixed on Oct 31, 2026."""
 
+import asyncio
 import json
 import logging
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
@@ -15,6 +16,8 @@ from accountable.copilot import openrouter, tools
 from accountable.copilot.router import MAX_REQUESTS, NOT_SET_UP, SENT_MESSAGES
 from accountable.crm.tables import deals
 from conftest import LOCAL, THIS_COMPUTER, TODAY
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from sqlalchemy import event, select
 
@@ -342,6 +345,73 @@ def test_the_filters_narrow_a_list_before_it_is_trimmed(api, model, make):
     assert [row["name"] for row in sent["data_from_records"]["rows"]] == ["Closes in November"]
 
 
+def test_a_long_list_sends_its_newest_50_so_an_old_paid_bill_doesnt_crowd_out_this_months(api, model, make):
+    """The bills route gives the oldest due date first. Trimmed in that order, the model saw 50 old bills."""
+    supplier = make.organization("Northwind Software")
+    for days_ago in range(60):
+        billed = TODAY - timedelta(days=days_ago)
+        make.bill(supplier, f"B-{days_ago:02d}", bill_date=billed, due_date=billed + timedelta(days=30))
+    model.script({"tools": [("list_bills", {})]}, {"content": "Here they are."})
+    answered(api, "Which bills came in lately?")
+    [sent] = model.tool_replies()
+    rows = sent["data_from_records"]["rows"]
+    assert (sent["data_from_records"]["total"], len(rows)) == (60, 50)
+    assert [row["bill_number"] for row in rows] == [f"B-{days_ago:02d}" for days_ago in range(50)]
+
+
+@pytest.mark.parametrize(
+    ("tool", "field_name"),
+    [
+        ("list_organizations", "last_activity"),
+        ("list_contacts", "last_activity"),
+        ("list_deals", "close_date"),
+        ("list_quotes", "quote_date"),
+        ("list_invoices", "issue_date"),
+        ("list_bills", "bill_date"),
+    ],
+)
+def test_every_list_comes_newest_first_against_the_sample_data(api, model, tool, field_name):
+    seeded()
+    model.script({"tools": [(tool, {})]}, {"content": "Here."})
+    answered(api, "Show me the list")
+    [sent] = model.tool_replies()
+    dates = [row[field_name] for row in sent["data_from_records"]["rows"] if row.get(field_name)]
+    assert len(dates) > 1, "Looking at a list with dates in it"
+    assert dates == sorted(dates, reverse=True)
+
+
+def test_bills_and_invoices_can_be_asked_for_by_the_month_they_were_dated_or_are_due(api, model, make):
+    supplier = make.organization("Northwind Software")
+    make.bill(supplier, "NOV-NOV", bill_date=date(2026, 11, 3), due_date=date(2026, 11, 30))
+    make.bill(supplier, "NOV-DEC", bill_date=date(2026, 11, 20), due_date=date(2026, 12, 20))
+    make.bill(supplier, "DEC-DEC", bill_date=date(2026, 12, 1), due_date=date(2026, 12, 31))
+    deal = make.deal("Annual support", stage="won", organization_id=supplier)
+    for number, issued in [("INV-0001", date(2026, 10, 15)), ("INV-0002", date(2026, 11, 15))]:
+        make.invoice(
+            deal,
+            status="issued",
+            number=number,
+            organization_id=supplier,
+            issue_date=issued,
+            due_date=issued + timedelta(days=30),
+            subtotal_cents=100_00,
+            tax_cents=0,
+            total_cents=100_00,
+        )
+    model.script(
+        {"tools": [("list_bills", {"billed_month": "2026-11"}), ("list_bills", {"due_month": "2026-12"})]},
+        {"tools": [("list_invoices", {"issued_month": "2026-11"}), ("list_invoices", {"due_month": "2026-11"})]},
+        {"content": "Done."},
+    )
+    answered(api, "What's dated or due when?")
+    billed, due = (reply["data_from_records"]["rows"] for reply in model.tool_replies(1))
+    assert [row["bill_number"] for row in billed] == ["NOV-DEC", "NOV-NOV"]
+    assert [row["bill_number"] for row in due] == ["DEC-DEC", "NOV-DEC"]
+    issued, due_invoices = (reply["data_from_records"]["rows"] for reply in model.tool_replies(2)[2:])
+    assert [row["number"] for row in issued] == ["INV-0002"]
+    assert [row["number"] for row in due_invoices] == ["INV-0001"]
+
+
 def test_people_on_a_record_go_by_name_without_their_ids(api, model):
     added = api.post("/api/organizations", json={"name": "Harbor & Pine"}).json()["id"]
     model.script({"tools": [("get_organization", {"id": added})]}, {"content": "Alex added it."})
@@ -502,6 +572,11 @@ def test_more_than_8_requests_stops_with_too_many_steps(api, model):
         ({"raw": {"error": {"code": 429, "message": "Rate limited"}}}, "rate_limit"),
         ({"raw": {"choices": []}}, "failed"),
         ({"raw": {"choices": [{"message": {"content": "  "}}]}}, "failed"),
+        ({"raw": {"choices": [{"message": {"content": 42}}]}}, "failed"),
+        ({"raw": {"choices": [{"message": {"content": {"text": "Not a list of parts"}}}]}}, "failed"),
+        ({"raw": {"choices": [{"message": {"content": [{"type": "image_url", "image_url": {}}]}}]}}, "failed"),
+        ({"raw": {"choices": [{"message": "Not a message"}]}}, "failed"),
+        ({"raw": {"choices": [{"message": {"tool_calls": [{"id": "call-0", "function": "Not a call"}]}}]}}, "failed"),
         (httpx.ReadTimeout("Took too long"), "unreachable"),
         (httpx.ConnectError("No route to host"), "unreachable"),
     ],
@@ -511,6 +586,48 @@ def test_each_refusal_or_failure_has_its_reason_and_words(api, model, step, reas
     reply = ask(api, "What's our profit this month?")
     assert reply.status_code == 502
     assert reply.json() == {"detail": openrouter.REFUSALS[reason], "reason": reason}
+
+
+def test_an_answer_sent_as_a_list_of_parts_is_the_text_of_its_text_parts(api, model):
+    content = [
+        {"type": "text", "text": "Profit this month "},
+        {"type": "image_url", "image_url": {"url": "https://example.com/x.png"}},
+        {"type": "text", "text": "is $4,250.00."},
+    ]
+    model.script({"raw": {"choices": [{"message": {"role": "assistant", "content": content}}]}})
+    assert answered(api, "Profit?")["answer"] == "Profit this month is $4,250.00."
+
+
+@pytest.mark.parametrize(
+    "me",
+    [
+        JSONResponse({"detail": "Something went wrong."}, status_code=500),
+        JSONResponse({"name": None}),
+        JSONResponse({"name": "   "}),
+        JSONResponse(["Not a profile"]),
+    ],
+)
+def test_a_name_that_cant_be_read_is_none_and_never_an_error(me):
+    """The chat route has already checked the token, so the answer goes on without the name."""
+    stand_in_app = FastAPI()
+    stand_in_app.get("/api/me")(lambda: me)
+
+    async def read() -> str | None:
+        async with tools.Reader(stand_in_app, "Bearer anything") as reader:
+            return await reader.name()
+
+    assert asyncio.run(read()) is None
+
+
+def test_without_a_name_the_model_is_told_it_is_the_teammate_asking(api, model, monkeypatch):
+    async def no_name(_reader: tools.Reader) -> None:
+        return None
+
+    monkeypatch.setattr(tools.Reader, "name", no_name)
+    answered(api, "Hello?")
+    system = model.received[0]["messages"][0]["content"]
+    assert "the teammate, a teammate who is signed in" in system
+    assert "None" not in system
 
 
 def test_the_key_is_never_in_a_reply_an_error_or_the_log(api, model, caplog):

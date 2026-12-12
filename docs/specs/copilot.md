@@ -9,7 +9,7 @@ The Copilot is a chat in the bottom-right corner of every page. A signed-in team
 ### The button and the panel
 
 - **J1.** Once signed in, a round Copilot button sits in the bottom-right corner of every screen, over the page, including the pages in N4 and while the message in N5 is showing. Signed out, there's no button. It opens the Copilot's panel in the same corner, and pressing it again closes the panel.
-- **J2.** The panel floats over the page and doesn't block it: the page beside it can still be scrolled, clicked and typed in, and moving to another section leaves the panel open, with its conversation. It closes with its own Close button, the Copilot button, or Escape while focus is inside it, and focus then goes back to the Copilot button. Opening it puts focus in the question box.
+- **J2.** The panel floats over the page and doesn't block it: the page beside it can still be scrolled, clicked and typed in, and moving to another section leaves the panel open, with its conversation. It closes with its own Close button, the Copilot button, or Escape while focus is inside it, and focus then goes back to the Copilot button. Opening it puts focus in the question box, or on Close when the Copilot isn't set up and there's no box (J18).
 - **J3.** A question is sent with Enter or the Send button. Shift+Enter starts a new line. A question is 1 to 2,000 characters once the spaces at its ends are gone, and a blank one isn't sent. While an answer is on its way, the panel says "Looking things up" and the box can be typed in, but nothing more can be sent until the answer arrives or fails.
 - **J4.** The conversation lasts until the page is reloaded, the teammate signs out, or New chat clears it. Nothing of it is saved, in the browser or the database. Signing out drops it with everything else in the session (U5), and an answer that arrives after sign-out is never shown.
 - **J5.** Before the first question, the panel says what it can do and offers three example questions as buttons, which send that question when pressed: "What's our profit this month?", "Which deals close this month?" and "Which invoices are overdue?".
@@ -33,7 +33,7 @@ The Copilot is a chat in the bottom-right corner of every page. A signed-in team
 
 - **J15.** The model comes from OpenRouter. `OPENROUTER_API_KEY` holds the key, and `OPENROUTER_MODEL` the model, such as `openai/gpt-6-luna`. With no `OPENROUTER_MODEL`, it's `openrouter/free`, OpenRouter's router across its free models, which asks only for free models that can use tools.
 - **J16.** Free models allow 20 requests a minute, and 50 a day until $10 of credits are bought, after which it's 1,000 a day. One answer can take several requests, one for each round of tools, so an answer takes at most 8 requests, and past that the Copilot stops and says so (J20). `openrouter/free` can pick a different free model each time, so answers can vary, and `OPENROUTER_MODEL` picks a steadier one.
-- **J17.** Each conversation sends the model the last 20 questions and answers, so a long conversation keeps going, though the model no longer sees its oldest part. The panel still shows all of it.
+- **J17.** Each question sends the last 20 questions and answers, which is all the model sees, so a long conversation keeps going, though the model no longer sees its oldest part. An earlier answer longer than 20,000 characters is sent cut to that length. The panel still shows all of it.
 
 ### When it can't answer
 
@@ -60,7 +60,7 @@ The browser holds the conversation and sends it with each question to `POST /api
 1. The backend checks the token, as for any route, and the question's length.
 2. It sends OpenRouter the Copilot's instructions, today's date, the teammate's name, the list of tools and the last 20 questions and answers.
 3. When the model asks for tools, the backend checks each call against the list (J12), then calls the tool's `GET` route on its own app, in the same process, never over the network, with the teammate's own `Authorization` header. So the route checks the token and answers as it would for the page, and the Copilot can read nothing the teammate can't.
-4. It trims each reply before it goes to the model: a list sends at most 50 rows, the newest or most relevant first, with how many there are in all, and leaves out fields the model doesn't need, such as the ids behind each row's added by and last changed by. Each reply goes back marked as data from the records (J14).
+4. It trims each reply before it goes to the model: a list sends at most 50 rows, newest first, with how many there are in all: organizations and contacts by their last activity, deals by close date, quotes by quote date, invoices by issue date, a draft by when it was added, and bills by bill date. Invoices can be asked for by the month they were issued or are due, and bills by the month they're dated or due, so a question about a month reaches its rows however many there are. Every reply leaves out fields the model doesn't need, such as the ids behind each row's added by and last changed by. Each reply goes back marked as data from the records (J14).
 5. It sends the model the replies and repeats from 3, at most 8 requests in all (J20), until the model answers in words.
 6. It replies with the answer and the list of what it looked at (J9), or with one of J18's to J20's messages.
 
