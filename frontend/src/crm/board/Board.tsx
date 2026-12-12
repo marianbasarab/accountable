@@ -172,10 +172,12 @@ function Columns({
     };
   }, [setNodeRef]);
 
+  // The last column stops 64px short of the board's foot, so its cards stay clear of the
+  // Copilot's button in the corner, however far it's scrolled.
   return (
     <div
       data-dragging={draggingId !== null}
-      className="grid min-h-0 flex-1 grid-cols-[repeat(6,minmax(0,1fr))] gap-2 px-5 pb-4"
+      className="grid min-h-0 flex-1 grid-cols-[repeat(6,minmax(0,1fr))] gap-2 px-5 pb-4 [&>:last-child]:mb-16"
     >
       {STAGES.map((stage) => (
         <Column

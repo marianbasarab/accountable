@@ -110,19 +110,20 @@ export function CopilotPanel({ onClose, questionBox }: Props) {
       aria-label="Copilot"
       className="fixed right-6 bottom-[88px] z-40 flex h-[min(560px,calc(100vh-164px))] w-[400px] animate-fade-in flex-col rounded-panel bg-raised shadow-(--shadow-popover)"
     >
-      <header className="flex flex-none items-start gap-2 px-4 pt-3.5 pb-2">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base leading-6 font-semibold">Copilot</h2>
-          {status.data && (
-            <p className="num truncate text-[13px] leading-[18px] font-semibold text-muted">{status.data.model}</p>
-          )}
+      <header className="flex-none px-4 pt-3.5 pb-2">
+        <div className="flex items-center gap-2">
+          <h2 className="flex-1 text-base leading-6 font-semibold">Copilot</h2>
+          <button type="button" onClick={newChat} className={BUTTON}>
+            New chat
+          </button>
+          <button type="button" onClick={onClose} className={BUTTON}>
+            Close
+          </button>
         </div>
-        <button type="button" onClick={newChat} className={BUTTON}>
-          New chat
-        </button>
-        <button type="button" onClick={onClose} className={BUTTON}>
-          Close
-        </button>
+        {/* On a line of its own, so a long name, such as google/gemma-4-26b-a4b-it:free, shows whole. */}
+        {status.data && (
+          <p className="num text-[13px] leading-[18px] font-semibold break-all text-muted">{status.data.model}</p>
+        )}
       </header>
 
       <div role="log" aria-label="Conversation" className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-2">

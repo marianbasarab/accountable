@@ -188,12 +188,13 @@ test("the keyboard reaches every control in the panel, each with the focus ring"
   await expect(box).toBeFocused();
   await expect(box).toHaveCSS("outline-style", "solid");
 
+  // Backwards from the box: the panel's controls in the spec's order, then the button, then the page.
   const reached: string[] = [];
-  for (let step = 0; step < 5; step += 1) {
+  for (let step = 0; step < 6; step += 1) {
     await page.keyboard.press("Shift+Tab");
     const focused = page.locator(":focus");
     await expect(focused).toHaveCSS("outline-style", "solid");
-    reached.push((await focused.textContent()) ?? "");
+    reached.push((await focused.getAttribute("aria-label")) ?? (await focused.textContent()) ?? "");
   }
   expect(reached).toEqual([
     "Which invoices are overdue?",
@@ -201,14 +202,35 @@ test("the keyboard reaches every control in the panel, each with the focus ring"
     "What's our profit this month?",
     "Close",
     "New chat",
+    "Close Copilot",
   ]);
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("main").locator(":focus")).toHaveCount(1);
 
   await box.focus();
   await page.keyboard.press("Tab");
   await expect(panel(page).getByRole("button", { name: "Send" })).toBeFocused();
   await expect(panel(page).getByRole("button", { name: "Send" })).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Close Copilot" })).toBeFocused();
+});
+
+test("a page that scrolls leaves room at its foot, and the Pipeline's columns leave it inside", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const path of ["/", "/deals", "/invoices"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("main")).toHaveCSS("padding-bottom", "96px");
+  }
+  await page.goto("/pipeline");
+  await expect(page.locator("[data-deal]").first()).toBeVisible();
+  await expect(page.getByRole("main")).toHaveCSS("padding-bottom", "0px");
+  // The last column runs under the button. With the page and the column scrolled to their ends,
+  // its last card is clear of it. At 720px tall the Pipeline is a little taller than the window.
+  const lost = page.getByTestId("cards-lost");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await lost.evaluate((list) => list.scrollTo(0, list.scrollHeight));
+  const button = await page.getByRole("button", { name: "Copilot", exact: true }).boundingBox();
+  const last = await lost.locator("[data-deal]").last().boundingBox();
+  expect(last!.y + last!.height).toBeLessThan(button!.y);
 });
 
 test.describe("a copy started without a key", () => {

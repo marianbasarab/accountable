@@ -234,7 +234,7 @@ function SalesAndFollowUps() {
   const lastMonth = format(subMonths(today, 1), "MMMM");
 
   return (
-    <div data-fills-window className="flex h-[calc(100vh-68px)] min-h-[692px] flex-col">
+    <div className="flex h-[calc(100vh-68px)] min-h-[692px] flex-col">
       <PageHeader title="Dashboard" baseline>
         {data && (
           <p className="font-serif text-[22px] leading-[30px]" data-testid="summary">

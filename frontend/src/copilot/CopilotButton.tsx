@@ -28,13 +28,9 @@ export function CopilotButton() {
     button.current?.focus();
   }
 
+  // The button comes before the panel, so the keyboard reaches it first, then the panel's controls (J1).
   return (
     <>
-      {opened && (
-        <div hidden={!open}>
-          <CopilotPanel onClose={close} questionBox={questionBox} />
-        </div>
-      )}
       <button
         ref={button}
         type="button"
@@ -45,6 +41,11 @@ export function CopilotButton() {
       >
         {open ? <X aria-hidden size={24} /> : <MessageCircle aria-hidden size={24} />}
       </button>
+      {opened && (
+        <div hidden={!open}>
+          <CopilotPanel onClose={close} questionBox={questionBox} />
+        </div>
+      )}
     </>
   );
 }
