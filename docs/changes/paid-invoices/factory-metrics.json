@@ -6,7 +6,7 @@
   "runs": [
     "https://github.com/marianbasarab/accountable/actions/runs/49290241372"
   ],
-  "updated_at": "2026-12-14T13:48:12.917Z",
+  "updated_at": "2026-12-14T13:58:30.064Z",
   "outcome": "Working",
   "max_cycles": 3,
   "steps": [
@@ -73,6 +73,23 @@
       "models": [
         "claude-sonnet-5-5"
       ]
+    },
+    {
+      "stage": "test",
+      "started_at": "2026-12-14T13:48:14.102Z",
+      "duration_ms": 615962,
+      "tokens": {
+        "input": 63,
+        "output": 13649,
+        "cache_read": 2437266,
+        "cache_write": 74389
+      },
+      "cost_usd": 0.580631,
+      "turns": 7,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "verdict": "passed"
     }
   ]
 }
