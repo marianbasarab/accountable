@@ -6,8 +6,8 @@
   "runs": [
     "https://github.com/marianbasarab/accountable/actions/runs/49290241372"
   ],
-  "updated_at": "2026-12-14T14:04:44.163Z",
-  "outcome": "Working",
+  "updated_at": "2026-12-14T14:04:47.281Z",
+  "outcome": "Ready for review",
   "max_cycles": 3,
   "steps": [
     {
