@@ -20,11 +20,14 @@ Write a test's expectations from the spec's words, such as a role, an order, a l
 
 The project owner makes the commits. Don't commit unless asked, and don't put commits in a plan.
 
+When the person asks for something outside the repo, such as a GitHub issue, do it first. If it has to wait for something, say so at once, with what it waits for and when it will happen, and tell them when it's done.
+
 ## Working on this computer
 
 The working tree holds the owner's uncommitted work, and `data/accountable.db` holds their records. Git can't give either back, so leave both as you found them.
 
 - To prove a test fails, break the code from your own copy of the file and put your copy back after. Never undo the break through git, such as with `git checkout --` or `git restore`, which also throws away the uncommitted work in that file.
+- Delete only what you're sure is yours and needs deleting. Never `rm -rf` a path built from a variable, such as `rm -rf $S/$name`, since an empty variable turns it into a path you never meant. Make a throwaway folder with `mktemp -d` or `mkdtempSync` and leave it, or in a test remove only the exact path `mkdtempSync` returned.
 - Move, rename and delete files with `mv` and `rm`, not `git mv` or `git rm`, and leave git's index as you found it. Those stage the change, and undoing that with `git reset` also unstages anything the owner had staged in the file. The owner stages what goes in each commit.
 - Run the app on a temporary database unless the person asks for their own: `ACCOUNTABLE_DB=<your scratchpad>/accountable.db npm run dev`. A new database gets the sample data. A branch's migrations upgrade whatever database the app starts on, and nothing takes them back.
 - Stop every server and background command you start once you're done with it, before you end your turn, and check its ports are free. Stop it by its own process ID, never by a name: `pkill -f scripts/dev.mjs` also stops the app in the person's checkout and in every other worktree. If the person wants one left running, say that it is and how to stop it.

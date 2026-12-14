@@ -1102,7 +1102,16 @@ The reviewer read the change in two parts, the merge and the factory, and found 
 
 The nits fixed too: a merging agent's failure no longer writes into a ticket's metrics, the dashboard links only `https://` addresses, a stopped step is in the spec, and whether a ticket gave up now goes by its last Test, so a run started again from Finish can't mark it ready. Left as they are: the route test checks the merged query lists with `in` rather than in full, and the Copilot has no tool for the books, since no page shows them yet.
 
-## Running Accountable
+## Factory metrics: harness improved
+
+`docs/IMPROVE.md` was followed after the review fixes. The review read both parts of the change, the merge and the factory, though it read only part of the dashboard's test and none of its CSS, and the checks passed on the fixes. This run read this change's session: the owner's messages, its two reviews and the failed checks.
+
+- **The owner stopped a delete.** A dry run removed its own throwaway folder with `rm -rf $S/$name`, inside the session's scratchpad. It was safe there, but an empty variable would have made it `/A`, and the owner asked for deletes only when they're sure to be safe and needed. `AGENTS.md` now says never to `rm -rf` a path built from a variable, and to use `mktemp -d` or `mkdtempSync` instead. The dry runs after that, and the committed test, do.
+- **The owner asked for the GitHub issues twice.** The build put them after the factory change it was waiting on, without saying so, and the owner had to ask where they were. `AGENTS.md` now says to do what's asked outside the repo first, or to say at once what it waits for and when it will be done.
+- **Seen once:** two branches taking the same spec letter, and code that runs only on GitHub proved only by dry runs. Both are new, with the fix for next time.
+- **`docs/IMPROVE.md`** now says to read a call the person rejected, and their next message, as a correction.
+- **Other branches:** only `my-week2day3` has harness changes that `main` doesn't, an earlier exercise the factory superseded, as the Copilot's run found.
+
 
 Accountable runs two ways:
 
