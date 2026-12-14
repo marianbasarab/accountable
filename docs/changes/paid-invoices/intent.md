@@ -39,8 +39,8 @@ A **Paid invoices** section, with its own link in the top bar straight after Inv
 
 ## Decisions
 
-- Paid invoices is the ninth link and Bills moves to the tenth; "straight after Invoices" wins over keeping Bills where it was.
-- `/invoices/paid` is matched before `/invoices/<id>`, so "paid" is never read as an invoice id.
-- "Paid on" is the latest payment's date, and Days to pay is that date less the issue date, never below 0 if a payment is dated before issue.
-- The total line uses the singular for one invoice ("$120.00 paid across 1 invoice") and reads "$0.00 paid across 0 invoices" when a search matches nothing; "No paid invoices yet." shows only when no invoice is paid at all, and a search with no match says "No paid invoices match your search."
-- Ties on Paid on sort by invoice number, newest first, so the order is stable.
+- Paid invoices is the ninth link and Bills the tenth. `/invoices/paid` is matched before `/invoices/<id>`, and Invoices stays unmarked there so one link is current. The icon is badge-check.
+- The ten links didn't fit at the old padding, so below 1792px they have 6px either side, the bar's gaps are 20px and the search box is 140px, and icons return from 1792px rather than 1536px. The spec asks for at least 8px to spare at 1280 and 1792, and the build measures it.
+- Paid on is the latest payment's date, and Days to pay is that date less the issue date. Ties on Paid on sort by invoice number, newest first.
+- The page reads one new route, `GET /invoices/paid`, built on the same rule in `invoices/figures.py` as the list's status. Sorting, search and the total line are done in the browser, with the total added in whole cents. The Copilot gets no new tool.
+- The total line says "1 invoice" for one, and "$0.00 paid across 0 invoices" when a search matches nothing. "No paid invoices yet." shows, with no total line, only when no invoice is paid at all.
