@@ -86,6 +86,7 @@ scripts/
                                   on git's branches and writes factory-dashboard/index.html, then opens it (Z23)
   factory-dashboard-view.mjs      the dashboard page's own script, which the page carries inside it: the figures,
                                   the chart, the sortable table and a ticket's path and steps (Z25 to Z30)
+  factory-dashboard.css           the dashboard page's look, from the app's color tokens in light and dark mode
   test-plan.mjs                   how npm test shares out the machine, and which ports each run's slot, its workers and the turns use
   test-runs.mjs                   lets the test runs on one computer share it: slots, the two turns to go and their queue, who's busy, and the speed tests' turn
   test-servers.mjs                starts one backend and one Vite server for each Playwright worker, and the stand-in

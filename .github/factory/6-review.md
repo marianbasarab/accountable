@@ -1,1 +1,1 @@
-Use the reviewer subagent to review this branch against {{BASE}}. Report only, skip style. Write its report, as it gave it, to review.md in this branch's folder in docs/changes/, and change nothing else.
+Use the reviewer subagent to review this branch against {{BASE}}. Report only, skip style. Write its report, as it gave it, to review.md in this branch's folder in docs/changes/, with one line before it: "Important findings: <n>", where n is the number of Important findings in the report, 0 if there are none. Change nothing else.

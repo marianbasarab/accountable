@@ -1069,6 +1069,28 @@ Built on the `books` branch from `docs/changes/books/plan.md`, following `docs/s
 - **The Supabase clearing steps:** the `truncate` names `journal_lines` and `journal_entries` and leaves `accounts` out. Both names are the tables' real ones (`books/tables.py`), and a test checks the wipe reaches every table but the kept ones. The SQL itself needs Postgres, which this computer doesn't have, so it wasn't run.
 - **Left for the owner:** ui-check, the review, `docs/IMPROVE.md`, and the walk on Supabase, as the plan says. Migration `0012` was only run on temporary databases, never on `data/accountable.db`.
 
+## Merged with GitHub's main: the books and the Copilot together
+
+The Copilot was built on this computer while the factory built the books on GitHub, so `main` here and on GitHub had each moved on. GitHub's `main` is merged into the `factory-metrics` branch, keeping both. Both had taken J for their spec rules, and the books were already on GitHub, so the Copilot's rules are now X1 to X22, in its spec, code, tests and docs. The conflicts were in the area list (`main.py`, `test_layout.py`, `test_every_route.py`), the shell, which now takes both the Accounting links and the Copilot's corner button, and the spec files. `npm run check:quick` passed on the merge.
+
+## Factory metrics: build
+
+Built on the `factory-metrics` branch from `docs/changes/factory-metrics/plan.md`, following `docs/specs/factory.md` (Z1 to Z30). It's GitHub issue #3. It was built here, not by the factory, because the change edits `.github/workflows/factory.yml`, which GitHub won't let a workflow push.
+
+- **The factory goes back.** Test runs `npm run check:quick` itself and then ui-check, and fixes nothing. On a failure the work goes back to Build's session with `4-fix.md`, and Test runs again, at most three times for a ticket. After three, the pull request stays a draft and the review is skipped. The review's `review.md` starts with its count of Important findings, and with none, Review fixes is skipped.
+- **Every step is recorded** in `docs/changes/<branch>/factory-metrics.json`, committed with the step. `.github/factory/flow.mjs` holds the rules, with no git, GitHub or Claude Code, so they're tested: a step's tokens are the sum of `model_usage_since_last_result` over its result events, which counts subagents and only the step's share of a resumed session.
+- **`npm run factory:dashboard`** writes `factory-dashboard/index.html`, which git ignores, from every metrics file in the working tree and on git's branches, and opens it.
+- **The Books run** is in `docs/changes/books/factory-metrics.json`, made once from its saved transcripts: 8 steps, 7 hops, 1 cycle (Review → Review fixes, for its one Important finding), 39.8M tokens and $8.59 at API prices. Those figures match the session totals Claude Code printed.
+
+What the build settled, now in the spec:
+
+- **The charts are one series each.** The brand's colors failed the dataviz validator for seven stages: Marigold and Coral are too close, and Midnight and the soft bar read as grey. So Tokens by ticket and Tokens by stage each have a bar for each ticket or stage, in ink, named and labeled, and the table has every figure (Z26, Z28).
+- **The three cycles are counted for the ticket, across its runs** (Z8), so a run started again doesn't get three more.
+
+How it was checked: `scripts/factory-flow.test.mjs` and `scripts/factory-dashboard.test.mjs`. Breaking the cycle rule so it counts forward hops failed 5 of them, and reading the session's running totals instead of a step's share failed 2. `factory.mjs` was also run end to end in throwaway repos, with stand-ins for `claude`, `npm`, `gh` and `git push`, for three runs: Test failing twice then passing with one review finding (12 hops, 3 cycles, ready), Test never passing (3 cycles, a draft, review skipped), and a clean run (6 hops, 0 cycles). The dashboard was looked at in Chrome with the Books data, with a ticket opened.
+
+Not proven here: a real run on GitHub, which comes with the Paid invoices ticket (#4).
+
 ## Running Accountable
 
 Accountable runs two ways:

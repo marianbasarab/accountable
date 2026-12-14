@@ -18,7 +18,8 @@
     "e2e": "node scripts/e2e.mjs",
     "format": "prettier --write . && uv run --frozen ruff check --select I --fix --quiet && uv run --frozen ruff format",
     "seed": "node scripts/data.mjs seed",
-    "empty": "node scripts/data.mjs empty"
+    "empty": "node scripts/data.mjs empty",
+    "factory:dashboard": "node scripts/factory-dashboard.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

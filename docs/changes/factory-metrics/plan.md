@@ -14,6 +14,7 @@ New:
 - `.github/factory/4-fix.md`: the prompt for going back to Build after a failed Test (Z8)
 - `scripts/factory-dashboard.mjs`: finds the metrics files in the working tree and on every branch, keeps the newest for each issue, and writes and opens `factory-dashboard/index.html` (Z23, Z24)
 - `scripts/factory-dashboard-view.mjs`: `renderDashboard(root, tickets)`, the page's own script, inlined into the page (Z25 to Z30)
+- `scripts/factory-dashboard.css`: the page's look, inlined into it
 - `scripts/factory-flow.test.mjs` and `scripts/factory-dashboard.test.mjs`
 - `docs/changes/books/factory-metrics.json`: made once from the Books run's saved transcripts (Z22)
 
@@ -25,6 +26,7 @@ Changed:
 - `.github/factory/7-review-fix.md`: unchanged words, now run only when there are findings
 - `.github/workflows/factory.yml`: the Test step runs the loop, Review is skipped when Test gave up, and Review fixes runs the loop again
 - `package.json`: `factory:dashboard`
+- `eslint.config.js`: browser globals for `scripts/factory-dashboard-view.mjs`, which runs in the page
 - `.gitignore`: `factory-dashboard/`
 - `docs/STATUS.md`: the merge and this change
 

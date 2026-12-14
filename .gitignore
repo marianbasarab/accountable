@@ -76,6 +76,9 @@ Thumbs.db
 *.swo
 *~
 
+# The factory dashboard, which npm run factory:dashboard writes
+factory-dashboard/
+
 # Logs and scratch
 logs/
 *.log

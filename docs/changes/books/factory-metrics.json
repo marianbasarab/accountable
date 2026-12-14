@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "issue": 1,
+  "title": "Books",
+  "branch": "books",
+  "runs": [
+    "https://github.com/marianbasarab/accountable/actions/runs/48801600801"
+  ],
+  "updated_at": "2026-12-11T15:54:14.914Z",
+  "outcome": "Ready for review",
+  "max_cycles": 3,
+  "steps": [
+    {
+      "stage": "plan",
+      "started_at": "2026-12-11T14:22:48.315Z",
+      "duration_ms": 237274,
+      "tokens": {
+        "input": 6,
+        "output": 2576,
+        "cache_read": 71873,
+        "cache_write": 22440
+      },
+      "cost_usd": 0.122719,
+      "turns": 4,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "design",
+      "started_at": "2026-12-11T14:26:47.804Z",
+      "duration_ms": 504708,
+      "tokens": {
+        "input": 68,
+        "output": 41325,
+        "cache_read": 4382352,
+        "cache_write": 125143
+      },
+      "cost_usd": 1.352193,
+      "turns": 61,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "build-plan",
+      "started_at": "2026-12-11T14:35:14.794Z",
+      "duration_ms": 302466,
+      "tokens": {
+        "input": 16,
+        "output": 16632,
+        "cache_read": 1439035,
+        "cache_write": 42545
+      },
+      "cost_usd": 0.480436,
+      "turns": 10,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "build",
+      "started_at": "2026-12-11T14:40:18.559Z",
+      "duration_ms": 2718359,
+      "tokens": {
+        "input": 250,
+        "output": 133504,
+        "cache_read": 27493340,
+        "cache_write": 340416
+      },
+      "cost_usd": 5.446538,
+      "turns": 127,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "test",
+      "started_at": "2026-12-11T15:25:40.118Z",
+      "duration_ms": 949011,
+      "tokens": {
+        "input": 58,
+        "output": 8895,
+        "cache_read": 3182865,
+        "cache_write": 56949
+      },
+      "cost_usd": 0.559306,
+      "turns": 7,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "stage": "pull-request",
+      "started_at": "2026-12-11T15:41:29.129Z",
+      "duration_ms": 0,
+      "turns": 0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "cost_usd": 0,
+      "models": []
+    },
+    {
+      "stage": "review",
+      "started_at": "2026-12-11T15:41:37.803Z",
+      "duration_ms": 301205,
+      "tokens": {
+        "input": 36,
+        "output": 11683,
+        "cache_read": 841905,
+        "cache_write": 96000
+      },
+      "cost_usd": 0.459146,
+      "turns": 4,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "review-fix",
+      "started_at": "2026-12-11T15:46:43.550Z",
+      "duration_ms": 451364,
+      "tokens": {
+        "input": 10,
+        "output": 1089,
+        "cache_read": 1454679,
+        "cache_write": 3232
+      },
+      "cost_usd": 0.169306,
+      "turns": 4,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  ],
+  "recorded_from": "The run's saved transcripts, after it ran, since the factory didn't record steps yet"
+}

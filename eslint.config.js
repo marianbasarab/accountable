@@ -49,4 +49,10 @@ export default defineConfig([
     files: ["scripts/**", "e2e/**", "*.config.{js,ts}", "frontend/*.config.ts"],
     languageOptions: { globals: globals.node },
   },
+  {
+    // The factory dashboard's page script, which runs in the browser inside the page it's built into,
+    // and its test, which runs it in jsdom.
+    files: ["scripts/factory-dashboard-view.mjs", "scripts/factory-dashboard.test.mjs"],
+    languageOptions: { globals: globals.browser },
+  },
 ]);

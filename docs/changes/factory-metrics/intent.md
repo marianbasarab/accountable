@@ -49,4 +49,4 @@ The words:
 1. A factory run leaves `docs/changes/<branch>/factory-metrics.json` on its branch, with one step for each stage it ran, and each step's tokens equal what Claude Code reported for it.
 2. A failed Test sends the work back to Build, and Test runs again, at most three times. The file shows each hop, and the checklist on the issue shows the cycles.
 3. `npm run factory:dashboard` opens a page that lists each ticket with its tokens for each stage, total tokens, cost, time, hops and cycles, sorts by any column, and shows a ticket's path and steps when its row is opened.
-4. The Books ticket is on the dashboard with its seven stages and no cycles. The paid invoices ticket appears once its run is done and its branch is fetched.
+4. The Books ticket is on the dashboard with its eight steps, seven hops and one cycle, Review → Review fixes, because its review found one Important finding. The paid invoices ticket appears once its run is done and its branch is fetched.

@@ -1,0 +1,300 @@
+/* The factory dashboard's look, from the app's color tokens (docs/specs/visual-design.md). */
+:root {
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --raised: #ffffff;
+  --ink: #073b4c;
+  --muted: #4a6b76;
+  --grid: #e4ecee;
+  --line: #cdd8db;
+  --primary: #06d6a0;
+  --alert-text: #d23e62;
+  --focus: #118ab2;
+  --shadow: 0 8px 24px rgb(7 59 76 / 14%);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #04232e;
+    --panel: #0b3240;
+    --raised: #12404f;
+    --ink: #cdd8db;
+    --muted: #9ab1b8;
+    --grid: #1e4350;
+    --line: #45646e;
+    --alert-text: #f591a9;
+    --focus: #4cb3d6;
+    --shadow: 0 8px 24px rgb(0 0 0 / 40%);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family:
+    "Instrument Sans",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+main {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  display: grid;
+  gap: 16px;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 0;
+}
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.panel,
+.figure {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.figure .label {
+  color: var(--muted);
+}
+
+.figure .value {
+  font-size: 32px;
+  font-weight: 600;
+}
+
+/* Bar charts: one series in ink, 4px rounded ends, square at the baseline. */
+.bars {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 260px) 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.bar-row:hover {
+  background: var(--page);
+}
+
+.bar-name {
+  overflow-wrap: anywhere;
+}
+
+.bar-row.open .bar-name {
+  font-weight: 600;
+}
+
+.bar-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px);
+}
+
+.bar {
+  display: block;
+  height: 20px;
+  min-width: 2px;
+  background: var(--ink);
+  border-radius: 0 4px 4px 0;
+}
+
+.bar-row.open .bar {
+  background: var(--primary);
+}
+
+.bar-value,
+td.num,
+.figure .value {
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.bar-value {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.tooltip {
+  position: absolute;
+  right: 0;
+  transform: translateY(-100%);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  border-radius: 8px;
+  padding: 6px 10px;
+  pointer-events: none;
+  font-size: 13px;
+}
+
+/* Tables */
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th.num,
+td.num {
+  text-align: right;
+}
+
+thead th {
+  color: var(--muted);
+  font-weight: 500;
+  border-bottom: 1px solid var(--line);
+}
+
+th button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+th[aria-sort="ascending"] button::after {
+  content: " ↑";
+}
+
+th[aria-sort="descending"] button::after {
+  content: " ↓";
+}
+
+th[aria-sort="ascending"] button,
+th[aria-sort="descending"] button {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--grid);
+}
+
+table.tickets tbody tr {
+  cursor: pointer;
+}
+
+table.tickets tbody tr:hover,
+table.tickets tbody tr[aria-current="true"] {
+  background: var(--page);
+}
+
+/* A ticket opened below the table */
+.detail {
+  display: grid;
+  gap: 16px;
+}
+
+.detail-head {
+  display: grid;
+  gap: 4px;
+}
+
+.path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.path li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.path .step {
+  background: var(--page);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.path .step.failed {
+  color: var(--alert-text);
+  font-weight: 600;
+}
+
+.path .arrow {
+  color: var(--muted);
+}
+
+.path .back-label {
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

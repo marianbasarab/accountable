@@ -3,6 +3,10 @@
 # fresh session, and the fixes. Then the pull request waits for a person to review and merge it.
 # The stages use the same prompts as the course's instructions, in .github/factory/.
 #
+# When Test fails, the work goes back to Build and Test runs again, at most three times for a
+# ticket. Each step's tokens are recorded in docs/changes/<branch>/factory-metrics.json, which
+# npm run factory:dashboard shows (docs/specs/factory.md).
+#
 # Setup, once for each repo: add the secret CLAUDE_CODE_OAUTH_TOKEN, made with
 # `claude setup-token`, and in Settings, Actions, General, tick "Allow GitHub Actions to create
 # and approve pull requests". The runs use the Claude subscription of whoever made the token.
@@ -129,16 +133,16 @@ jobs:
         run: node "$FACTORY/factory.mjs" stage build-plan
       - name: Build
         run: node "$FACTORY/factory.mjs" stage build
-      - name: Test
-        run: node "$FACTORY/factory.mjs" stage test
+      - name: Test, going back to Build while it fails
+        run: node "$FACTORY/factory.mjs" test
       - name: Open a draft pull request
         run: node "$FACTORY/factory.mjs" pull-request
       - name: Review, by a second agent in a fresh session
         run: |
           node "$FACTORY/factory.mjs" stage review
           node "$FACTORY/factory.mjs" post-review
-      - name: Review fixes
-        run: node "$FACTORY/factory.mjs" stage review-fix
+      - name: Review fixes, if the review found any, then Test again
+        run: node "$FACTORY/factory.mjs" review-fix
       - name: Ready for a person to review and merge
         run: node "$FACTORY/factory.mjs" finish
 
