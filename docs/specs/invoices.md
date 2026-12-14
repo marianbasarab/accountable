@@ -42,7 +42,7 @@ An invoice due today isn't overdue, as a deal due today isn't late. Days late is
 ### Issuing
 
 - **V10.** Issue invoice saves the draft and issues it in one step, after asking "Issue this invoice? Once it's issued, it can't be changed." It's refused, with the reason beside the field or at the top of the form, while a field breaks a rule in V8, while the draft has no lines, while its total is $0.00, with "The total must be more than $0.00 to issue.", while its deal has no organization, with "This deal has no organization. Choose one on the deal before issuing.", while no company name is saved, with "Enter the company's name in Company settings before issuing." ([B14](settings.md#starting-values)), and while any of the company's details that issuing copies (V11), its name, address, email, phone or tax label, has a character the invoice's fonts can't draw (V9), naming the field and the character, such as "The address in Company settings has "漢", which invoices can't show. Change it there before issuing." Company settings themselves take any characters (B4), so this is the one place they're checked.
-- **V11.** Issuing gives the invoice:
+- **V11.** Issuing gives the invoice: Issuing also posts the invoice's entry to the books, in the same transaction ([J7](books.md#what-posts)).
   - **Its number**, as in [B15](settings.md#for-quotes-and-invoices): the invoice prefix as the settings have it at that moment, then the next in the invoices' count, such as INV-0042. Only issuing takes a number, a draft never has one, and only a draft can be deleted, so the numbers have no gaps. Two invoices issued at the same moment get different numbers, one after the other.
   - **Its dates:** today as its issue date, and as its due date the issue date plus the payment terms in Company settings.
   - **Its organization:** the deal's organization at that moment. The invoice belongs to it from then on: it stays on that organization's page and holds it (V21), even if the deal's organization changes later.
@@ -52,7 +52,7 @@ An invoice due today isn't overdue, as a deal due today isn't late. Days late is
 
 ### Voiding
 
-- **V14.** Void invoice puts right a mistake in an issued invoice. It asks first: "Void INV-0042? It keeps its number and is marked VOID. This can't be undone." A void invoice keeps its number and everything on it, and nothing is owed on it. An invoice with payments can't be voided: Void isn't offered, and the API refuses with a 409, "This invoice has payments, so it can't be voided." A draft is deleted rather than voided, and the API refuses to void one with "A draft is deleted rather than voided.", or a void invoice with "This invoice is already void." To bill again, start a new invoice on the deal.
+- **V14.** Void invoice puts right a mistake in an issued invoice. It asks first: "Void INV-0042? It keeps its number and is marked VOID. This can't be undone." A void invoice keeps its number and everything on it, and nothing is owed on it. An invoice with payments can't be voided: Void isn't offered, and the API refuses with a 409, "This invoice has payments, so it can't be voided." A draft is deleted rather than voided, and the API refuses to void one with "A draft is deleted rather than voided.", or a void invoice with "This invoice is already void." To bill again, start a new invoice on the deal. Voiding reverses the entry for issuing it ([J8](books.md#what-posts)).
 
 ### Payments
 
@@ -65,8 +65,8 @@ An invoice due today isn't overdue, as a deal due today isn't late. Days late is
 | Method | Bank transfer, Card, Check, Cash or Other | Choose how it was paid |
 | Reference | Optional. Up to 100 characters, such as a check number | Keep the reference to 100 characters or fewer |
 
-- **V16.** The backend checks the amount against what's owed inside the payment's own save, under the write lock, so two payments recorded at the same moment can never add up to more than the total. A payment that brings what's owed to zero makes the invoice Paid. A draft or a void invoice can't take a payment.
-- **V17.** A payment entered by mistake can be deleted, after asking: "Delete this payment of $500.00? What's owed goes back up to $1,250.00." A paid invoice then shows as part paid, issued or overdue again (V3). A payment can't be edited: delete it and record it again.
+- **V16.** The backend checks the amount against what's owed inside the payment's own save, under the write lock, so two payments recorded at the same moment can never add up to more than the total. A payment that brings what's owed to zero makes the invoice Paid. A draft or a void invoice can't take a payment. Recording one posts its entry to the books, in the same transaction ([J9](books.md#what-posts)).
+- **V17.** A payment entered by mistake can be deleted, after asking: "Delete this payment of $500.00? What's owed goes back up to $1,250.00." A paid invoice then shows as part paid, issued or overdue again (V3). A payment can't be edited: delete it and record it again. Deleting one reverses its entry, dated as the payment was (J9).
 - **V18.** Each payment shows who recorded it and when, such as "Recorded by Alex Rivera on Oct 30, 2026", with the name following U8. The backend takes the person from the token, as for every save (U7).
 
 ### The invoice page

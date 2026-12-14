@@ -10,7 +10,7 @@ from pathlib import Path
 from sqlalchemy import Connection, delete, insert, update
 
 from accountable import months, who
-from accountable.company import logo
+from accountable.company import ledger, logo
 from accountable.company.tables import company_logo, company_settings
 from accountable.users import TEAMMATES, add_missing_teammates
 
@@ -56,6 +56,7 @@ def fill(conn: Connection, today: date, now: datetime) -> None:
             **who.changed(DANA_WHITFIELD, now),
         )
     )
+    ledger.sync(conn, SAMPLE_OPENING_BALANCE_CENTS, opening_day(today), DANA_WHITFIELD, now)
     image = SAMPLE_LOGO.read_bytes()
     checked = logo.check(image)
     conn.execute(delete(company_logo))

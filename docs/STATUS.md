@@ -1014,9 +1014,9 @@ The Copilot and a month's profit are built, as `docs/changes/copilot/plan.md` se
 
 What the build settled, now in the spec:
 
-- **The free router isn't sent `require_parameters`** (`copilot.md`). `openrouter/free` already picks only models that can use tools, and a 404 or 503 that says no model fits gives J19's words for a model without tools.
+- **The free router isn't sent `require_parameters`** (`copilot.md`). `openrouter/free` already picks only models that can use tools, and a 404 or 503 that says no model fits gives X19's words for a model without tools.
 - **`npm run dev` gives the key to both of its servers** (`running.md`), because it starts them together with one environment. Vite passes the browser only settings that start with `VITE_`, so the key never reaches a page. It reads no `.env` while `ACCOUNTABLE_TEST_SLOT` is set, so a copy an end-to-end test starts never has a real key.
-- **Asked about "my deals", the Copilot says deals aren't assigned to anyone** (`copilot.md`, J8). It no longer offers the deals the teammate added, which the routes don't give.
+- **Asked about "my deals", the Copilot says deals aren't assigned to anyone** (`copilot.md`, X8). It no longer offers the deals the teammate added, which the routes don't give.
 - **The panel reads `GET /api/copilot` the first time it opens in a session** (`frontend.md`), not when the session starts, so a teammate who never opens it costs no read. It stays mounted while closed, so the conversation is kept.
 - **The stand-in fills `{{tool:<name>:<field>}}`** with one field of that tool's reply, so a test can find a figure from the API in the answer (`testing.md`).
 
@@ -1026,10 +1026,10 @@ Small changes to tests the plan didn't foresee: `test_every_route.py` also refus
 
 The reviewer found six important problems, now fixed, each with tests that fail without the fix:
 
-- **A long conversation stopped working.** The panel sent the whole conversation, and the backend takes at most 100 messages, so after 50 questions every new one failed, and so did every question after an answer over 20,000 characters. The panel now sends only the last 20 messages, which are all the model sees anyway, with each earlier one cut to 20,000 characters (J17).
+- **A long conversation stopped working.** The panel sent the whole conversation, and the backend takes at most 100 messages, so after 50 questions every new one failed, and so did every question after an answer over 20,000 characters. The panel now sends only the last 20 messages, which are all the model sees anyway, with each earlier one cut to 20,000 characters (X17).
 - **A long list sent the wrong 50 rows.** Lists were cut to 50 in the order their route gives, and bills come oldest due date first, so with many bills the model saw old, paid ones. Each list now comes newest first before it's cut, and invoices and bills can be asked for by the month they're dated or due, so a question about this month's bills reaches them however many there are.
-- **An unusual reply from the model gave a plain 500.** Some models send their words as a list of parts. Those are now read as the text of their text parts, and anything else that isn't words, or a message or tool call that isn't one, gives J19's "couldn't answer". A failed read of the teammate's name no longer fails the answer: the model is told it's the teammate asking.
-- **Without a key, focus was lost.** Focus went to the question box, which J18's words then replaced, so Escape stopped closing the panel. Focus now goes to Close when there's no box, on opening and when the reply comes.
+- **An unusual reply from the model gave a plain 500.** Some models send their words as a list of parts. Those are now read as the text of their text parts, and anything else that isn't words, or a message or tool call that isn't one, gives X19's "couldn't answer". A failed read of the teammate's name no longer fails the answer: the model is told it's the teammate asking.
+- **Without a key, focus was lost.** Focus went to the question box, which X18's words then replaced, so Escape stopped closing the panel. Focus now goes to Close when there's no box, on opening and when the reply comes.
 - **The setup steps above left out two things the spec promises:** a key with a small credit limit, and adding the key under the Render service's Environment, since Render asks for it only when a service is first made. Both are in [Set up the Copilot](#set-up-the-copilot).
 - **The page beside the panel was only checked by its attributes.** `e2e/copilot.spec.ts` now types in the search box, scrolls the page and opens a deal with the panel open.
 
@@ -1056,6 +1056,18 @@ What changed:
 - **Clicks that match more than one thing.** ui-check twice, and one of the build's own Copilot tests once, clicked by a name that matched several elements, because the Dashboard has links that share the top bar's words, such as "Deals won in December". `ui-check.md` and `AGENTS.md` now say to open a section from the navigation named "Sections" with its exact name. `ui-check.md` also lists `copilot.md` and `cash-flow.md` among the area files to read, which it had left out.
 - **Seen once:** the `bills` and `invoices` entries are out, now rules. In are five from this change: a list cut in its route's order, an outside service's reply in a shape the code didn't take, focus lost when a reply replaced what had it, run instructions the spec promised and STATUS left out, and a temporary copy that took the owner's OpenRouter key.
 - **`docs/IMPROVE.md`** now says that a message sent while the agent works is a `queue-operation` entry, not a `user` one, and one of this change's two corrections came that way. It also says a summarized session still has every entry in its log, and how to leave out this run's own entries when it shares the build's session.
+
+## The books
+
+Built on the `books` branch from `docs/changes/books/plan.md`, following `docs/specs/books.md` (J1 to J27). Accountable keeps double-entry books in the background: every invoice issued or voided, payment recorded or deleted, bill added, changed, paid, unpaid or deleted, and the opening balance in Settings posts a journal entry in the same save, and a reversal, dated as the entry it cancels, undoes one. The records that already exist get their entries from migration `0012`, so the books are complete from the first day. A new Accounting group in the menu has four pages, Profit and loss, Balance sheet, Journal and Aged balances, each saying the report is coming soon.
+
+- **Backend:** `books/` (`tables.py`, `accounts.py`, `posting.py`, `schemas.py`, `router.py`) is a new area that imports no other, and every area that moves money imports it. `invoices/ledger.py`, `bills/ledger.py` and `company/ledger.py` say what each event posts, and `bills/ledger.py`'s `sync` is the one rule for adding, changing, marking paid or unpaid and deleting a bill (J12). Four read-only routes, `GET /api/books/accounts`, `/balances`, `/monthly` and `/entries`, give reports what they'll need, every sum as digits.
+- **Frontend:** `accounting/` has `links.ts`, `ComingSoonPage.tsx` and the four pages. `UserMenu` takes the links from `App.tsx` through `Shell`, so `components/` names no `accounting/` path.
+- **`npm run seed` and `npm run empty`** delete every entry and keep the chart, and the sample data posts its entries as the app does. Empty posts the opening balance's entry again, since it leaves that setting in place.
+- **Where the build changed the spec's world, and why:** the sample bills' paid dates are never before the first day of the cash flow's first month, the day of the sample opening balance (`bills/sample_data.py`'s `paid_on`). Seeded on the 1st or 2nd of a month, a Northwind bill from a year ago was paid a day before that, which the cash flow leaves out and the books count (J20), so Cash today differed by $1,350.05 where the spec says the sample data has no such payment. `running.md`'s Bills row says so.
+- **Entries' kinds for a bill added already paid:** both its entries are `bill_added`, since adding caused them. A paid date changed in a save makes the old paid entry's reversal and the new paid entry `bill_changed`, and marking paid or unpaid makes the new or reversed entry `bill_paid` or `bill_unpaid`.
+- **The Supabase clearing steps:** the `truncate` names `journal_lines` and `journal_entries` and leaves `accounts` out. Both names are the tables' real ones (`books/tables.py`), and a test checks the wipe reaches every table but the kept ones. The SQL itself needs Postgres, which this computer doesn't have, so it wasn't run.
+- **Left for the owner:** ui-check, the review, `docs/IMPROVE.md`, and the walk on Supabase, as the plan says. Migration `0012` was only run on temporary databases, never on `data/accountable.db`.
 
 ## Running Accountable
 
@@ -1101,7 +1113,7 @@ Bills holds the bills the business receives from its suppliers. A supplier is an
 
 Below the dashboard's own part, the Money section starts with the cash flow: the money in and out in each of the last 12 months, the cash balance at each month's end, and a dashed forecast for the next 3 months from the open invoices and unpaid bills. The Likely deals switch adds the open deals as a band on top of the forecast, and clicking this month or a forecast month lists what's expected in it. The balance counts from the opening balance in Company settings, and without one the chart shows money in and out with no balance. Below the cash flow, the Money section puts what customers owe us beside what we owe suppliers. On the left: what customers owe, how much is overdue and how late, and the payments received each month. On the right: what we owe and what's overdue, a timeline of the bills due in the next 30 days, and spending by category for the last 12 months.
 
-The search box in the top bar finds organizations, contacts, deals and active products by any part of their name. The round button at the top right, with your initials, opens a menu with your name, the theme, Company settings and Sign out. Company settings holds the business's details for its quotes and invoices: its name, address, email and phone, the sales tax, the payment terms, and the prefixes for quote and invoice numbers. Its Cash panel holds the opening balance, the cash in the bank at the start of a chosen day, which the dashboard's cash flow counts from. Its Documents panel sets how invoices look: one of three designs, an accent color and the company's logo, with a sample invoice that changes as you choose. The whole team shares one set. The theme can be Light, Dark, or System, which follows your computer's own setting as it changes. This browser remembers your choice.
+The search box in the top bar finds organizations, contacts, deals and active products by any part of their name. The round button at the top right, with your initials, opens a menu with your name, the theme, the Accounting pages (Profit and loss, Balance sheet, Journal and Aged balances, each saying its report is coming soon), Company settings and Sign out. Company settings holds the business's details for its quotes and invoices: its name, address, email and phone, the sales tax, the payment terms, and the prefixes for quote and invoice numbers. Its Cash panel holds the opening balance, the cash in the bank at the start of a chosen day, which the dashboard's cash flow counts from. Its Documents panel sets how invoices look: one of three designs, an accent color and the company's logo, with a sample invoice that changes as you choose. The whole team shares one set. The theme can be Light, Dark, or System, which follows your computer's own setting as it changes. This browser remembers your choice.
 
 ### Stop it
 
@@ -1183,12 +1195,12 @@ The first start against an empty Supabase project builds the tables and fills th
 
 #### Clear the sample data
 
-When the team is ready to type in its own records, run this in Supabase's SQL Editor. It removes every organization, contact, deal, activity, stage change, product, quote, invoice, payment and bill, and starts the counts that number quotes and invoices again at 1. It also resets the company settings, so the made-up company is gone: no company name, address, email or phone, Sales tax at 0%, payment terms of 30 days, QT- and INV- as the prefixes, the Classic design in Midnight, no logo, no opening balance, and nobody shown as having changed them. It leaves the people and the tables in place. It's one transaction, so if any part fails, nothing changes.
+When the team is ready to type in its own records, run this in Supabase's SQL Editor. It removes every organization, contact, deal, activity, stage change, product, quote, invoice, payment, bill and journal entry, and starts the counts that number quotes and invoices again at 1. It also resets the company settings, so the made-up company is gone: no company name, address, email or phone, Sales tax at 0%, payment terms of 30 days, QT- and INV- as the prefixes, the Classic design in Midnight, no logo, no opening balance, and nobody shown as having changed them. It leaves the people and the tables in place. It's one transaction, so if any part fails, nothing changes.
 
 ```sql
 begin;
-truncate table quote_lines, quotes, payments, invoice_lines, invoices, activities, stage_changes, deals, contacts,
-  organizations, bills, products, number_counters;
+truncate table journal_lines, journal_entries, quote_lines, quotes, payments, invoice_lines, invoices, activities,
+  stage_changes, deals, contacts, organizations, bills, products, number_counters;
 delete from company_logo;
 update company_settings set
   company_name = default, address = default, email = default, phone = default,
@@ -1199,7 +1211,7 @@ update company_settings set
 commit;
 ```
 
-Quotes, invoices with their lines and payments, and bills are in the same `truncate` as the deals, organizations and products because each quote and invoice points at its deal, an issued invoice at its organization, their lines at the products and each bill at its supplier, and Postgres won't empty a table that another table's rows still point at. Because it resets the company settings, it's for the start, before the team enters its own company details. Afterwards the Company settings page asks for the company name. New records carry on from the next id, so an old address never opens a different record. There's no undo.
+The journal entries and their lines are in it too, so the books start empty, with the chart of accounts left in place, which fits the settings going back to no opening balance. Quotes, invoices with their lines and payments, and bills are in the same `truncate` as the deals, organizations and products because each quote and invoice points at its deal, an issued invoice at its organization, their lines at the products and each bill at its supplier, and Postgres won't empty a table that another table's rows still point at. Because it resets the company settings, it's for the start, before the team enters its own company details. Afterwards the Company settings page asks for the company name. New records carry on from the next id, so an old address never opens a different record. There's no undo.
 
 #### Put it on Render
 

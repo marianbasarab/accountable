@@ -1,8 +1,8 @@
-"""The Copilot's model, from OpenRouter (J15 to J22): the key, the model and OpenRouter's address,
+"""The Copilot's model, from OpenRouter (X15 to X22): the key, the model and OpenRouter's address,
 read when the app is made, and one request to its chat completions, in OpenAI's format.
 
 The key goes in one request header and nowhere else: never in a reply, an error, the log or the
-representation of anything here, so nothing the Copilot says can hold it (J22).
+representation of anything here, so nothing the Copilot says can hold it (X22).
 """
 
 import json
@@ -37,7 +37,7 @@ class Model:
 
 
 def load(env: Mapping[str, str] = os.environ) -> Model:
-    """The key and model from the backend's own environment. Without a key the Copilot isn't set up (J18)."""
+    """The key and model from the backend's own environment. Without a key the Copilot isn't set up (X18)."""
     return Model(
         name=env.get(MODEL_SETTING, "").strip() or DEFAULT_MODEL,
         key=env.get(KEY_SETTING, "").strip() or None,
@@ -72,7 +72,7 @@ REFUSALS = {
     "failed": "The Copilot couldn't answer. Try again.",
     "too_many_steps": "That took too many steps. Try a narrower question.",
 }
-"""What the panel says when the model can't answer, by reason (J19, J20)."""
+"""What the panel says when the model can't answer, by reason (X19, X20)."""
 
 _BY_STATUS = {
     401: "bad_key",
@@ -100,7 +100,7 @@ def _refusal(status: int, body: Mapping[str, Any]) -> str:
 
 
 async def ask(model: Model, messages: Sequence[Mapping[str, Any]], tools: Sequence[Mapping[str, Any]]) -> Reply:
-    """One request to the model. Every way it can fail becomes a ModelRefused with J19's words."""
+    """One request to the model. Every way it can fail becomes a ModelRefused with X19's words."""
     if model.key is None:
         raise ModelRefused("failed")
     body = {"model": model.name, "messages": list(messages), "tools": list(tools), "tool_choice": "auto"}
@@ -137,7 +137,7 @@ def _text(function: Mapping[str, Any]) -> str:
 
 def _content(content: Any) -> str:
     """The model's words. Most models send text, and some a list of parts, of which the text parts
-    count. Anything else is no words, so with no tool calls either it's J19's failure."""
+    count. Anything else is no words, so with no tool calls either it's X19's failure."""
     if isinstance(content, str):
         return content
     if isinstance(content, list):

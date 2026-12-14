@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
+import { ACCOUNTING_LINKS } from "../accounting/links";
 import { queryDefaults } from "../lib/queryDefaults";
 import { useSession } from "../lib/session";
 import { THEME_KEY } from "../lib/theme";
@@ -13,6 +14,7 @@ const ALEX = { id: "alex", name: "Alex Rivera", email: "alex@accountable.example
 const ROBIN = { id: "robin", name: "robin@accountable.example", email: "robin@accountable.example", initials: "R" };
 
 const root = document.documentElement;
+const ACCOUNTING = ["Profit and loss", "Balance sheet", "Journal", "Aged balances"];
 
 /** Where the app is and whether anyone is signed in, as the rest of the page would see them. */
 function Surroundings() {
@@ -34,7 +36,7 @@ function openMenuAt(path = "/") {
             path="*"
             element={
               <>
-                <UserMenu />
+                <UserMenu accountingLinks={ACCOUNTING_LINKS} />
                 <Surroundings />
               </>
             }
@@ -83,7 +85,7 @@ describe("the menu button", () => {
     openMenuAt();
     await user().click(screen.getByRole("button", { name: "Menu" }));
     expect(themes()).toEqual(["Light (checked)", "Dark", "System"]);
-    expect(items()).toEqual(["Company settings", "Sign out"]);
+    expect(items()).toEqual([...ACCOUNTING, "Company settings", "Sign out"]);
   });
 });
 
@@ -98,7 +100,7 @@ describe("the menu", () => {
     expect(menu().getByText("Theme")).toBeTruthy();
     expect(within(menu().getByRole("group", { name: "Theme" })).getAllByRole("menuitemradio")).toHaveLength(3);
     expect(themes()).toEqual(["Light (checked)", "Dark", "System"]);
-    expect(items()).toEqual(["Company settings", "Sign out"]);
+    expect(items()).toEqual([...ACCOUNTING, "Company settings", "Sign out"]);
   });
 
   it("shows the email once for someone with no display name", async () => {
@@ -187,6 +189,71 @@ describe("the menu", () => {
     await clicks.click(menu().getByRole("menuitem", { name: "Company settings" }));
 
     expect(await screen.findByText("At /settings, signed-in")).toBeTruthy();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("has the Accounting group between the theme and Company settings, with its four pages in order", async () => {
+    mockApi({ "GET /me": ALEX });
+    openMenuAt();
+    await user().click(await menuButton());
+
+    const group = menu().getByRole("group", { name: "Accounting" });
+    expect(
+      within(group)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(ACCOUNTING);
+    expect(within(group).queryByRole("img", { hidden: true })).toBeNull();
+    const order = [
+      menu().getByRole("group", { name: "Theme" }),
+      group,
+      menu().getByRole("menuitem", { name: "Company settings" }),
+    ];
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([
+    ["Profit and loss", "/accounting/profit-and-loss"],
+    ["Balance sheet", "/accounting/balance-sheet"],
+    ["Journal", "/accounting/journal"],
+    ["Aged balances", "/accounting/aged-balances"],
+  ])("opens %s and closes the menu", async (name, address) => {
+    startSignedIn();
+    mockApi({ "GET /me": ALEX });
+    openMenuAt("/deals/7");
+    const clicks = user();
+    await clicks.click(await menuButton());
+
+    await clicks.click(menu().getByRole("menuitem", { name }));
+
+    expect(await screen.findByText(`At ${address}, signed-in`)).toBeTruthy();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("still has the Accounting pages when the backend can't say who's signed in", async () => {
+    mockApi({});
+    openMenuAt();
+    await user().click(screen.getByRole("button", { name: "Menu" }));
+    expect(menu().getByRole("group", { name: "Accounting" })).toBeTruthy();
+    expect(items()).toEqual([...ACCOUNTING, "Company settings", "Sign out"]);
+  });
+
+  it.each(["{Enter}", " "])("reaches the Accounting pages with the arrow keys and opens one with %j", async (key) => {
+    startSignedIn();
+    mockApi({ "GET /me": ALEX });
+    openMenuAt("/");
+    const keys = user();
+    await menuButton();
+    await keys.tab();
+    await keys.keyboard("{Enter}");
+    // Light, Dark, System, then the Accounting pages.
+    await keys.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("Balance sheet");
+
+    await keys.keyboard(key);
+
+    expect(await screen.findByText("At /accounting/balance-sheet, signed-in")).toBeTruthy();
     expect(screen.queryByRole("menu")).toBeNull();
   });
 

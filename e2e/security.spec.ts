@@ -47,6 +47,10 @@ function everyRoute(ids: { organization: number; contact: number; deal: number; 
     ["GET", "/api/me"],
     ["GET", "/api/dashboard"],
     ["GET", "/api/search?q=Guarded"],
+    ["GET", "/api/books/accounts"],
+    ["GET", "/api/books/balances"],
+    ["GET", "/api/books/monthly"],
+    ["GET", "/api/books/entries"],
     ...records.flatMap(([kind, id]) => [
       ["GET", `/api/${kind}`],
       ["POST", `/api/${kind}`],

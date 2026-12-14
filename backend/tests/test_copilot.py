@@ -1,4 +1,4 @@
-"""The Copilot through GET /api/copilot and POST /api/copilot/chat (J1 to J22), against a stand-in for
+"""The Copilot through GET /api/copilot and POST /api/copilot/chat (X1 to X22), against a stand-in for
 OpenRouter made here with httpx's MockTransport and a made-up key, so no test reaches a real model.
 Today is fixed on Oct 31, 2026."""
 
@@ -94,7 +94,7 @@ def seeded() -> None:
         cli.fill_sample(conn)
 
 
-# Whether it's set up (J15, J18)
+# Whether it's set up (X15, X18)
 
 
 def test_without_a_key_it_says_it_isnt_set_up_and_which_copy_this_is(api, local_app):
@@ -149,7 +149,7 @@ def test_the_settings_are_read_from_the_environment():
     assert KEY not in repr(loaded)
 
 
-# The question (J3, J17)
+# The question (X3, X17)
 
 
 @pytest.mark.parametrize(
@@ -190,7 +190,7 @@ def test_a_conversation_of_100_messages_sends_the_model_the_last_20(api, model):
     assert len(sent) - 1 == SENT_MESSAGES
 
 
-# Asking the model (J7, J8, J15)
+# Asking the model (X7, X8, X15)
 
 
 def test_a_question_with_no_tools_is_answered_in_one_request(api, model):
@@ -294,7 +294,7 @@ def test_every_tool_reads_its_route_as_the_teammate_against_the_sample_data(api,
 
 
 def test_every_tool_names_a_get_route_the_app_has(local_app):
-    """So the list can only read, whatever the model asks for (J12)."""
+    """So the list can only read, whatever the model asks for (X12)."""
     described = local_app.openapi()["paths"]
     reads = {path for path, operations in described.items() if "get" in operations}
     examples = {
@@ -427,7 +427,7 @@ def test_a_missing_record_is_told_to_the_model_and_the_answer_carries_on(api, mo
     assert model.tool_replies() == [{"refused": "There's no such record."}]
 
 
-# Only reading (J12, J13, J14)
+# Only reading (X12, X13, X14)
 
 
 def reads_and_writes() -> list[str]:
@@ -543,7 +543,7 @@ def test_no_tool_without_a_token_and_nothing_sent_to_the_model(local_app, model)
     assert model.received == []
 
 
-# When it can't answer (J19, J20, J22)
+# When it can't answer (X19, X20, X22)
 
 
 def test_more_than_8_requests_stops_with_too_many_steps(api, model):

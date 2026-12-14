@@ -1,4 +1,4 @@
-"""The Copilot's tools (J6, J9, J12, J14): each reads one of the app's GET routes, on the app itself,
+"""The Copilot's tools (X6, X9, X12, X14): each reads one of the app's GET routes, on the app itself,
 in the same process, with the teammate's own token, so it answers as it would for their page.
 
 There's no tool that writes. A call is checked against this list, by its name and each argument,
@@ -102,7 +102,7 @@ class Tool:
     path: Callable[[Any], str]
     """The route under /api, with its own query, from the checked arguments."""
     looked_at: Callable[[Any, Any], str]
-    """J9's words, from the checked arguments and what the route sent."""
+    """X9's words, from the checked arguments and what the route sent."""
     keep: Callable[[Row, Any], bool] = field(default=_keep_all)
     """For a list, which rows the arguments ask for, before it's trimmed."""
     newest: tuple[str, ...] = ()
@@ -348,7 +348,7 @@ SCHEMAS = [tool.schema() for tool in TOOLS]
 
 @dataclass(frozen=True)
 class Ran:
-    """What a tool call gives the model, and J9's words for it, or None if it read nothing."""
+    """What a tool call gives the model, and X9's words for it, or None if it read nothing."""
 
     content: str
     looked_at: str | None
@@ -418,9 +418,9 @@ class Reader:
         await self._client.aclose()
 
     async def name(self) -> str | None:
-        """The teammate's name, from GET /api/me, as the menu shows it (J8). The route has just
+        """The teammate's name, from GET /api/me, as the menu shows it (X8). The route has just
         checked the token, so this read rarely fails, and when it does, the answer goes on without
-        the name rather than failing (J19)."""
+        the name rather than failing (X19)."""
         reply = await self._client.get("/me")
         sent = reply.json() if reply.status_code == 200 else None
         name = sent.get("name") if isinstance(sent, dict) else None

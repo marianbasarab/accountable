@@ -95,7 +95,7 @@ describe("the Copilot's button", () => {
   });
 });
 
-describe("the conversation and signing out (J4, U5)", () => {
+describe("the conversation and signing out (X4, U5)", () => {
   function showSignedIn() {
     startSignedIn("alex-token");
     render(

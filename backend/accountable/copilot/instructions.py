@@ -1,4 +1,4 @@
-"""What the Copilot's model is told before the conversation (J7, J8, J11, J13, J14)."""
+"""What the Copilot's model is told before the conversation (X7, X8, X11, X13, X14)."""
 
 from datetime import date
 

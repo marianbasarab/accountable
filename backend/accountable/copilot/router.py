@@ -1,4 +1,4 @@
-"""The Copilot's routes (J1 to J22): whether it's set up, and a question answered from the records.
+"""The Copilot's routes (X1 to X22): whether it's set up, and a question answered from the records.
 
 The answer is rounds of model requests and tool calls, at most MAX_REQUESTS, then the model's words.
 Nothing here reads or writes the database, or takes the write lock: the tools read the app's own
@@ -18,9 +18,9 @@ from accountable.copilot.instructions import instructions
 router = APIRouter(prefix="/copilot")
 
 MAX_REQUESTS = 8
-"""Requests to the model for one answer, one for each round of tools (J16, J20)."""
+"""Requests to the model for one answer, one for each round of tools (X16, X20)."""
 SENT_MESSAGES = 20
-"""The questions and answers the model sees, the newest of the conversation (J17)."""
+"""The questions and answers the model sees, the newest of the conversation (X17)."""
 
 NOT_SET_UP = {
     "local": "The Copilot isn't set up yet. Add OPENROUTER_API_KEY to .env, then restart Accountable.",

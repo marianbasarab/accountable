@@ -33,7 +33,7 @@ function conversation() {
   return within(screen.getByRole("log", { name: "Conversation" }));
 }
 
-describe("before the first question (J5)", () => {
+describe("before the first question (X5)", () => {
   it("says what it can do, with the model it uses and three examples", async () => {
     showPanel();
     expect(await screen.findByText("openrouter/free")).toBeTruthy();
@@ -50,7 +50,7 @@ describe("before the first question (J5)", () => {
   });
 });
 
-describe("asking (J3)", () => {
+describe("asking (X3)", () => {
   it("sends with Enter, and Shift+Enter starts a new line", async () => {
     const { calls } = showPanel();
     await user().type(box(), "Which deals{Shift>}{Enter}{/Shift}close this month?{Enter}");
@@ -125,7 +125,7 @@ describe("asking (J3)", () => {
   });
 });
 
-describe("a long conversation (J17)", () => {
+describe("a long conversation (X17)", () => {
   it("sends only the last 20 messages, ending with the question, and still shows all of it", async () => {
     const answers = Array.from({ length: 11 }, (_, index) => ({ body: { answer: `Answer ${index}`, looked_at: [] } }));
     const { calls } = showPanel(answers);
@@ -154,7 +154,7 @@ describe("a long conversation (J17)", () => {
   });
 });
 
-describe("answers (J9, J11)", () => {
+describe("answers (X9, X11)", () => {
   it("shows the answer with its line breaks and what it looked at", async () => {
     showPanel([{ body: { answer: "Profit is $4,250.00.\nInvoiced $5,000.00.", looked_at: ANSWER.looked_at } }]);
     await user().type(box(), "Profit?{Enter}");
@@ -182,7 +182,7 @@ describe("answers (J9, J11)", () => {
   });
 });
 
-describe("when it can't answer (J18 to J21)", () => {
+describe("when it can't answer (X18 to X21)", () => {
   it.each(["local", "shared"] as const)("says it isn't set up in the %s copy, in place of the box", async (copy) => {
     showPanel([], { ready: false, model: "openrouter/free", copy });
     expect(await screen.findByText(NOT_SET_UP[copy])).toBeTruthy();
@@ -233,7 +233,7 @@ describe("when it can't answer (J18 to J21)", () => {
   });
 });
 
-describe("New chat and the page beside it (J2, J4)", () => {
+describe("New chat and the page beside it (X2, X4)", () => {
   it("New chat clears the conversation and starts again", async () => {
     showPanel();
     await user().type(box(), "Profit?{Enter}");

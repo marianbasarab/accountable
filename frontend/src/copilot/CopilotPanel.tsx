@@ -28,10 +28,10 @@ export const NOT_SET_UP: Record<CopilotStatus["copy"], string> = {
 const TOO_LONG = `Keep the question to ${QUESTION_LIMIT.toLocaleString("en-US")} characters or fewer.`;
 const BUTTON = "h-8 rounded-control bg-page px-3 text-[13px] leading-[18px] font-semibold hover:bg-line/50";
 
-/** A question or an answer as the panel shows it, with what the answer looked at (J9). */
+/** A question or an answer as the panel shows it, with what the answer looked at (X9). */
 type Entry = Message & { lookedAt?: string[] };
 
-/** An answer that didn't come, with the words to show and the conversation to send again (J19, J20). */
+/** An answer that didn't come, with the words to show and the conversation to send again (X19, X20). */
 type Failure = { message: string; sent: Message[] };
 
 type Props = {
@@ -41,9 +41,9 @@ type Props = {
 };
 
 /**
- * The Copilot's panel (J1 to J22). It floats over the page beside the button without blocking it,
- * so it isn't a dialog. The conversation lives in its state, which goes when the session does (J4),
- * and every answer is shown as text, never as markup (J11).
+ * The Copilot's panel (X1 to X22). It floats over the page beside the button without blocking it,
+ * so it isn't a dialog. The conversation lives in its state, which goes when the session does (X4),
+ * and every answer is shown as text, never as markup (X11).
  */
 export function CopilotPanel({ open, onClose }: Props) {
   const status = useCopilotStatus(true);
@@ -60,7 +60,7 @@ export function CopilotPanel({ open, onClose }: Props) {
 
   // Focus goes into the box when the panel opens, or to Close when the Copilot isn't set up and
   // there's no box. The reply that says so comes after the panel opens and takes the box away, so
-  // focus moves to Close then too, and stays in the panel, where Escape closes it (J2, J18).
+  // focus moves to Close then too, and stays in the panel, where Escape closes it (X2, X18).
   useEffect(() => {
     if (open) (questionBox.current ?? closeButton.current)?.focus();
   }, [open, notSetUp]);
@@ -89,7 +89,7 @@ export function CopilotPanel({ open, onClose }: Props) {
         setEntries((shown) => [...shown, { role: "assistant", content: answer, lookedAt: looked_at }]),
       onError: (error) => {
         if (error instanceof ApiError && error.kind === "connection") {
-          // The backend can't be reached, so the question goes back in the box to send later (J21).
+          // The backend can't be reached, so the question goes back in the box to send later (X21).
           setEntries((shown) => shown.slice(0, -1));
           setQuestion(sent.at(-1)?.content ?? "");
           setProblem(error.message);

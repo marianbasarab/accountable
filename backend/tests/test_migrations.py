@@ -3,10 +3,16 @@ from datetime import date, datetime
 
 import pytest
 from accountable import db
+from accountable.bills import ledger as bill_ledger
 from accountable.bills.tables import bill_number_key, bills
+from accountable.books.accounts import CHART
+from accountable.books.posting import post, reverse
+from accountable.books.tables import accounts, journal_entries, journal_lines
 from accountable.company import documents
+from accountable.company import ledger as company_ledger
 from accountable.company.tables import company_logo, company_settings, number_counters
 from accountable.crm.tables import activities, contacts, deals, organizations, stage_changes
+from accountable.invoices import ledger as invoice_ledger
 from accountable.invoices.tables import invoice_lines, invoices, payments
 from accountable.products.tables import products
 from accountable.quotes.tables import quote_lines, quotes
@@ -16,9 +22,11 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
+from books_view import booked
 from conftest import insert_row
 from sqlalchemy import Date, DateTime, Integer, Text, column, delete, func, insert, inspect, select, table, update
 from sqlalchemy.exc import IntegrityError
+from test_books_checks import the_four_checks
 
 
 def live() -> dict:
@@ -606,7 +614,7 @@ def test_the_migrations_see_every_areas_tables():
     env = (db.MIGRATIONS / "env.py").read_text()
     areas = sorted(path.parent.name for path in db.MIGRATIONS.parent.glob("*/tables.py"))
     # The check is looking in the right place.
-    assert {"bills", "company", "crm", "products", "quotes"} <= set(areas)
+    assert {"bills", "books", "company", "crm", "products", "quotes"} <= set(areas)
     for area in areas:
         assert f"from accountable.{area} import tables" in env, area
 
@@ -875,3 +883,312 @@ def test_on_postgres_the_opening_balance_is_64_bit_and_kept_whole(postgres_sql):
         "ALTER TABLE company_settings ADD CONSTRAINT ck_company_settings_opening_balance_together "
         "CHECK ((opening_balance_cents IS NULL) = (opening_balance_on IS NULL));"
     ) in postgres_sql
+
+
+# The books (J2, J15)
+
+
+def test_a_new_database_has_the_twelve_accounts_and_no_entries(database):
+    with db.reading() as conn:
+        chart = conn.execute(select(accounts.c.code, accounts.c.name, accounts.c.type, accounts.c.normal_side)).all()
+        assert conn.scalar(select(func.count()).select_from(journal_entries)) == 0
+    assert [tuple(row) for row in chart] == [
+        ("1000", "Cash", "asset", "debit"),
+        ("1100", "Receivable", "asset", "debit"),
+        ("2000", "Payable", "liability", "credit"),
+        ("2100", "Tax payable", "liability", "credit"),
+        ("3000", "Owner's equity", "equity", "credit"),
+        ("4000", "Revenue", "revenue", "credit"),
+        ("5100", "Software", "expense", "debit"),
+        ("5200", "Contractors", "expense", "debit"),
+        ("5300", "Travel", "expense", "debit"),
+        ("5400", "Office", "expense", "debit"),
+        ("5500", "Marketing", "expense", "debit"),
+        ("5900", "Other", "expense", "debit"),
+    ]
+
+
+def test_the_chart_in_the_migration_is_the_one_the_app_uses(database):
+    with db.reading() as conn:
+        chart = conn.execute(select(accounts.c.code, accounts.c.name, accounts.c.type, accounts.c.normal_side)).all()
+    assert [tuple(row) for row in chart] == [
+        (account.code, account.name, account.type, account.normal_side) for account in CHART
+    ]
+
+
+def test_the_database_refuses_a_line_with_both_sides_or_neither_and_a_second_reversal(database):
+    with db.writing() as conn:
+        entry = conn.execute(
+            insert(journal_entries)
+            .values(entry_date=date(2026, 1, 1), kind="bill_added", source_type="bill", created_at=WHEN)
+            .returning(journal_entries.c.id)
+        ).scalar_one()
+    for both in ((5, 5), (0, 0), (-5, 0)):
+        with pytest.raises(IntegrityError), db.writing() as conn:
+            conn.execute(
+                insert(journal_lines).values(entry_id=entry, account_id=1, debit_cents=both[0], credit_cents=both[1])
+            )
+    with db.writing() as conn:
+        conn.execute(
+            insert(journal_entries).values(
+                entry_date=date(2026, 1, 1), kind="bill_deleted", source_type="bill", reverses_id=entry, created_at=WHEN
+            )
+        )
+    with pytest.raises(IntegrityError), db.writing() as conn:
+        conn.execute(
+            insert(journal_entries).values(
+                entry_date=date(2026, 1, 1), kind="bill_deleted", source_type="bill", reverses_id=entry, created_at=WHEN
+            )
+        )
+
+
+def test_on_postgres_the_books_have_64_bit_cents_row_level_security_and_one_reversal_per_entry(postgres_sql):
+    lines = created(postgres_sql, "journal_lines")
+    assert "debit_cents BIGINT NOT NULL" in lines
+    assert "credit_cents BIGINT NOT NULL" in lines
+    assert "CONSTRAINT ck_journal_lines_one_side CHECK" in lines
+    for name in ("accounts", "journal_entries", "journal_lines"):
+        assert f"ALTER TABLE {name} ENABLE ROW LEVEL SECURITY" in postgres_sql, name
+    assert "CREATE UNIQUE INDEX ix_journal_entries_reverses_id ON journal_entries (reverses_id)" in postgres_sql
+    assert "CREATE UNIQUE INDEX ix_accounts_code ON accounts (code)" in postgres_sql
+    assert "INSERT INTO accounts" in postgres_sql
+
+
+# The books' entries for records that exist already (J15, J16)
+
+ALEX, DANA = "teammate-alex", "teammate-dana"
+
+
+def add_records_of_every_kind(conn) -> None:
+    """Draft, issued (with and without tax), void and paid invoices, payments, bills and an opening balance."""
+    for person, name in ((ALEX, "Alex Rivera"), (DANA, "Dana Whitfield")):
+        conn.execute(insert(users).values(id=person, name=name, email=f"{person}@team.example"))
+    deal = conn.scalar(select(deals.c.id))
+    made = {"deal_id": deal, "created_at": WHEN, "updated_at": WHEN}
+    conn.execute(insert(invoices).values(**made, status="draft"))
+    issued = {"status": "issued", "issue_date": date(2026, 9, 1), "issued_by": ALEX}
+    conn.execute(
+        insert(invoices).values(
+            **made, **issued, number="INV-0001", subtotal_cents=100000, tax_cents=8875, total_cents=108875
+        )
+    )
+    conn.execute(
+        insert(invoices).values(
+            **made,
+            number="INV-0002",
+            status="issued",
+            issue_date=date(2026, 9, 3),
+            issued_by=DANA,
+            subtotal_cents=50000,
+            tax_cents=0,
+            total_cents=50000,
+        )
+    )
+    conn.execute(
+        insert(invoices).values(
+            **made,
+            number="INV-0003",
+            status="void",
+            issue_date=date(2026, 8, 10),
+            issued_by=ALEX,
+            voided_by=DANA,
+            subtotal_cents=20000,
+            tax_cents=1775,
+            total_cents=21775,
+        )
+    )
+    conn.execute(
+        insert(payments),
+        [
+            {
+                "invoice_id": 3,
+                "paid_on": date(2026, 9, 5),
+                "amount_cents": 50000,
+                "method": "card",
+                "created_at": WHEN,
+                "created_by": DANA,
+            },
+            {
+                "invoice_id": 2,
+                "paid_on": date(2026, 9, 9),
+                "amount_cents": 40000,
+                "method": "check",
+                "created_at": WHEN,
+                "created_by": None,
+            },
+        ],
+    )
+    organization = conn.scalar(select(organizations.c.id))
+    bill = {"organization_id": organization, "due_date": date(2026, 10, 30), "created_at": WHEN, "updated_at": WHEN}
+    conn.execute(
+        insert(bills),
+        [
+            {
+                **bill,
+                "bill_number": "A-1",
+                "bill_number_key": "a-1",
+                "bill_date": date(2026, 9, 2),
+                "amount_cents": 48000,
+                "tax_cents": 4260,
+                "category": "travel",
+                "paid_on": None,
+                "created_by": ALEX,
+                "updated_by": None,
+            },
+            {
+                **bill,
+                "bill_number": "A-2",
+                "bill_number_key": "a-2",
+                "bill_date": date(2026, 9, 3),
+                "amount_cents": 450000,
+                "tax_cents": 0,
+                "category": "office",
+                "paid_on": date(2026, 9, 20),
+                "created_by": ALEX,
+                "updated_by": DANA,
+            },
+            {
+                **bill,
+                "bill_number": "A-3",
+                "bill_number_key": "a-3",
+                "bill_date": date(2026, 9, 4),
+                "amount_cents": 0,
+                "tax_cents": 0,
+                "category": "other",
+                "paid_on": date(2026, 9, 5),
+                "created_by": None,
+                "updated_by": None,
+            },
+        ],
+    )
+    conn.execute(
+        update(company_settings).values(
+            opening_balance_cents=-300000, opening_balance_on=date(2026, 1, 1), updated_by=DANA
+        )
+    )
+
+
+def what_the_books_hold() -> list[tuple]:
+    """Each entry without its id, in a fixed order, with the ids of the entries it reverses turned into 'reversal'."""
+    return sorted(
+        (
+            (
+                entry.source_type,
+                entry.source_id or 0,
+                entry.kind,
+                entry.on,
+                entry.created_by or "",
+                entry.reverses_id is not None,
+                entry.lines,
+            )
+            for entry in booked()
+        ),
+        key=repr,
+    )
+
+
+@pytest.fixture
+def database_at_0011_with_records(tmp_path, monkeypatch):
+    path = tmp_path / "at-0011.db"
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
+    db.dispose()
+    fill_at(path, "0011")
+    with db.writing() as conn:
+        add_records_of_every_kind(conn)
+    db.dispose()
+    yield path
+    db.dispose()
+
+
+def test_upgrading_posts_an_entry_for_each_event_that_exists_dated_by_the_person_who_made_it(
+    database_at_0011_with_records,
+):
+    assert db.prepare_database(nothing) is False
+    held = {(kind, source_id): entry for entry in booked() for kind, source_id in [(entry.kind, entry.source_id)]}
+    assert held[("invoice_issued", 2)].lines == (("1100", 108875, 0), ("4000", 0, 100000), ("2100", 0, 8875))
+    assert held[("invoice_issued", 3)].lines == (("1100", 50000, 0), ("4000", 0, 50000))
+    assert (held[("invoice_issued", 2)].on, held[("invoice_issued", 2)].created_by) == (date(2026, 9, 1), ALEX)
+    [reversal] = [entry for entry in booked() if entry.kind == "invoice_voided"]
+    original = held[("invoice_issued", 4)]
+    assert (reversal.source_id, reversal.on, reversal.created_by, reversal.reverses_id) == (
+        4,
+        date(2026, 8, 10),
+        DANA,
+        original.id,
+    )
+    assert reversal.lines == tuple((code, credit, debit) for code, debit, credit in original.lines)
+    assert held[("payment_recorded", 1)].created_by == DANA
+    assert held[("payment_recorded", 2)].created_by is None
+    assert held[("payment_recorded", 2)].document_id == 2
+    assert held[("bill_added", 1)].lines == (("5300", 52260, 0), ("2000", 0, 52260))
+    assert (held[("bill_paid", 2)].on, held[("bill_paid", 2)].created_by) == (date(2026, 9, 20), DANA)
+    assert held[("opening_balance_set", None)].lines == (("3000", 300000, 0), ("1000", 0, 300000))
+    assert not [entry for entry in booked() if entry.source_type == "bill" and entry.source_id == 3]
+    # No draft, and nothing for a deleted record.
+    assert not [entry for entry in booked("invoice", 1)]
+    the_four_checks()
+
+
+def test_upgrading_gives_the_same_lines_as_posting_each_event_through_the_app(
+    database_at_0011_with_records, tmp_path, monkeypatch
+):
+    assert db.prepare_database(nothing) is False
+    migrated = what_the_books_hold()
+    db.dispose()
+
+    fresh = tmp_path / "posted.db"
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(fresh))
+    db.prepare_database(nothing)
+    with db.writing() as conn:
+        fill_records_then_post_each_event(conn)
+    assert what_the_books_hold() == migrated
+
+
+def fill_records_then_post_each_event(conn) -> None:
+    """The same records, put in at head, then each event posted by the app's own functions, as it would be."""
+    organization = insert_row(conn, organizations, name="Harbor & Pine")
+    insert_row(
+        conn, deals, name="Annual support", organization_id=organization, stage="proposal", value=36000,
+        probability=40, close_date=date(2026, 12, 18), position=0,
+    )  # fmt: skip
+    add_records_of_every_kind(conn)
+    written = [row for row in conn.execute(select(invoices)).all() if row.status != "draft"]
+    now = WHEN
+    for row in written:
+        entry = invoice_ledger.issued_entry(row.id, row.issue_date, row.subtotal_cents, row.tax_cents, row.total_cents)
+        entry_id = post(conn, entry, row.issued_by, now)
+        if row.status == "void":
+            assert entry_id is not None
+            reverse(conn, entry_id, "invoice_voided", row.voided_by, now)
+    for row in conn.execute(select(payments)).all():
+        post(
+            conn,
+            invoice_ledger.payment_entry(row.id, row.invoice_id, row.paid_on, row.amount_cents),
+            row.created_by,
+            now,
+        )
+    for row in conn.execute(select(bills)).all():
+        for entry in bill_ledger.sample_entries(row._mapping):
+            post(conn, entry, row.updated_by if entry.kind == "bill_paid" else row.created_by, now)
+    settings = conn.execute(select(company_settings)).one()
+    company_ledger.sync(conn, settings.opening_balance_cents, settings.opening_balance_on, settings.updated_by, now)
+
+
+def test_upgrading_a_database_with_no_records_posts_no_entries(database):
+    assert booked() == []
+    with db.reading() as conn:
+        assert conn.scalar(select(func.count()).select_from(accounts)) == 12
+
+
+def test_upgrading_and_then_downgrading_drops_the_three_tables_and_keeps_the_records(database_at_0011_with_records):
+    assert db.prepare_database(nothing) is False
+    config = Config()
+    config.set_main_option("script_location", str(db.MIGRATIONS))
+    with db.engine().begin() as connection:
+        config.attributes["connection"] = connection
+        command.downgrade(config, "0011")
+    db.dispose()
+    tables = set(live())
+    assert tables.isdisjoint({"accounts", "journal_entries", "journal_lines"})
+    with db.reading() as conn:
+        assert conn.scalar(select(func.count()).select_from(invoices)) == 4

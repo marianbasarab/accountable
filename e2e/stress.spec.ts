@@ -100,6 +100,21 @@ test("the Money section's data arrives in under 200ms", async ({ page, sessionTo
   expect(elapsed).toBeLessThan(200);
 });
 
+// A balance, a month-by-month reply and a page of entries, at the limits (Q1, J24).
+for (const [name, route] of [
+  ["A balance", "/api/books/balances"],
+  ["Month by month", "/api/books/monthly?from=2016-11&to=2026-10"],
+  ["A page of entries", "/api/books/entries?limit=200&offset=400"],
+]) {
+  test(`${name} from the books arrives in under 200ms`, async ({ page, sessionToken }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("revenue-this-month")).toBeVisible();
+    const elapsed = await medianRead(page, sessionToken, route);
+    console.log(`${name} from the books: ${elapsed.toFixed(1)}ms`);
+    expect(elapsed).toBeLessThan(200);
+  });
+}
+
 // The cash flow's figures and a month's list, this month's, from every payment and bill (Q1, Y22).
 for (const [name, route] of [
   ["The cash flow's", "/api/cash-flow"],
@@ -296,7 +311,7 @@ test("a month's profit arrives in under 200ms", async ({ page, sessionToken }) =
 });
 
 // The stand-in answers on this computer at once, so this is the Copilot's own work: reading every
-// deal through the app, trimming them to 50 rows and sending them back (J10).
+// deal through the app, trimming them to 50 rows and sending them back (X10).
 test("the Copilot reads and trims every deal in under 200ms", async ({ page, request, sessionToken }) => {
   const all = await (await request.get("/api/deals")).json();
   expect(all.length).toBeGreaterThanOrEqual(500);

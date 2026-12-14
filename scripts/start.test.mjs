@@ -108,7 +108,7 @@ describe("backendEnv", () => {
     expect(env.OPENROUTER_API_KEY).toBe("sk-or-v1-shell");
   });
 
-  it("starts without them, with the Copilot not set up (J18)", () => {
+  it("starts without them, with the Copilot not set up (X18)", () => {
     const env = backendEnv(ALL, { PATH: "/usr/bin" });
     expect(env).toEqual({ ...ALL, PATH: "/usr/bin" });
   });

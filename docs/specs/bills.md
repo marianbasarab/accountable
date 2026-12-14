@@ -15,8 +15,8 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 ## Paid, unpaid and overdue
 
 - **E8.** A bill is unpaid until it's marked paid, and a paid bill keeps the date it was paid. An unpaid bill is overdue once its due date is before today, so a bill due today isn't overdue yet, as with late deals. Overdue is worked out from today ([Terms](../spec.md#terms)), never saved, so a bill becomes overdue when the day changes, with nobody saving it.
-- **E9.** Mark paid, on each unpaid bill's row and page, opens a small dialog that asks for the date it was paid, with today filled in. The paid date can't be in the future, with "The paid date can't be in the future", or before the bill date, with "The paid date can't be before the bill date". It shows "Bill marked paid." and happens once, however quickly its button is pressed (F10).
-- **E10.** Mark unpaid, on each paid bill's row and page, undoes marking it paid, and clears its paid date. It doesn't ask first. It shows "Bill marked unpaid." with an Undo button that marks the bill paid again on the date it had, and the message stays for 10 seconds, as the archived message does ([G9](products.md#archiving)). One that fails says so and leaves the bill as it was.
+- **E9.** Mark paid, on each unpaid bill's row and page, opens a small dialog that asks for the date it was paid, with today filled in. The paid date can't be in the future, with "The paid date can't be in the future", or before the bill date, with "The paid date can't be before the bill date". It shows "Bill marked paid." and happens once, however quickly its button is pressed (F10). Marking it paid posts an entry to the books on the paid date ([J12](books.md#what-posts)).
+- **E10.** Mark unpaid, on each paid bill's row and page, undoes marking it paid, and clears its paid date. It doesn't ask first. It shows "Bill marked unpaid." with an Undo button that marks the bill paid again on the date it had, and the message stays for 10 seconds, as the archived message does ([G9](products.md#archiving)). One that fails says so and leaves the bill as it was. It reverses that entry, dated the day it was paid (J12).
 - **E11.** The form has a Paid on box too, blank while the bill is unpaid, so a bill that's already been paid can be added in one go and a paid date can be corrected. It has the same checks as E9, and clearing it marks the bill unpaid.
 - **E12.** Each bill records who added it and who last changed it, following U10. Marking it paid or unpaid counts as a change.
 
@@ -32,13 +32,13 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 ## Adding, editing and deleting
 
-- **E16.** Add and Edit open the same form in a dialog, following F1, F2 and F10. The supplier picker can be searched, but unlike the CRM's pickers (F3) it can't add an organization on the spot: with no match it says "No organizations match.", and a new supplier is added in Organizations first. That keeps the CRM's forms out of the bills area ([Layout rules](architecture.md#layout-rules)). The form shows the total as the amount and the tax are typed. Add bill on an organization's page fills in the supplier (F1). The checks apply to the bill as it would be after the save, so a paid date is checked against a bill date changed in the same save.
+- **E16.** Add and Edit open the same form in a dialog, following F1, F2 and F10. The supplier picker can be searched, but unlike the CRM's pickers (F3) it can't add an organization on the spot: with no match it says "No organizations match.", and a new supplier is added in Organizations first. That keeps the CRM's forms out of the bills area ([Layout rules](architecture.md#layout-rules)). The form shows the total as the amount and the tax are typed. Add bill on an organization's page fills in the supplier (F1). The checks apply to the bill as it would be after the save, so a paid date is checked against a bill date changed in the same save. Each save of a bill brings its entries in the books up to date in the same transaction, reversing and posting again whatever its total, category or dates changed (J11, J12).
 
 | Record | Required | Other fields | Defaults |
 |---|---|---|---|
 | Bill | Supplier, Bill number, Bill date, Due date, Amount, Category | Tax, Paid on, Notes | Bill date: today. Due date: 30 days after the bill date. Tax: $0.00. Paid on: blank, so unpaid. |
 
-- **E17.** Delete asks first (D1), in a dialog that names the bill and its supplier and says it can't be undone: "Delete bill INV-0042 from Northwind Software? It will leave the dashboard's Money section. This can't be undone." Nothing else is deleted with it. After a delete from the bill's page, the app returns to Bills (R4).
+- **E17.** Delete asks first (D1), in a dialog that names the bill and its supplier and says it can't be undone: "Delete bill INV-0042 from Northwind Software? It will leave the dashboard's Money section. This can't be undone." Nothing else is deleted with it. After a delete from the bill's page, the app returns to Bills (R4). Its entries in the books are reversed in the same transaction (J12).
 
 ## Bill page
 

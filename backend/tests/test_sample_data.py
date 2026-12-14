@@ -25,6 +25,7 @@ from accountable.products.tables import name_key, products
 from accountable.quotes import sample_data as quote_samples
 from accountable.quotes.tables import quote_lines, quotes
 from accountable.users import TEAMMATES, users
+from books_view import booked
 from sqlalchemy import select
 
 DAYS = [date(2027, 1, 1), date(2027, 3, 1), date(2028, 2, 29), date(2027, 1, 31), date(2026, 10, 31), date(2026, 7, 14)]
@@ -72,6 +73,7 @@ def seeded(request, rows_by_day, database):
                 "logo": rows_of(conn, company_logo),
                 "settings": conn.execute(select(company_settings)).one(),
             }
+        rows_by_day[today]["books"] = booked()
         # What the dashboard and its Money section show that day.
         rows_by_day[today]["dashboard"] = dashboard.dashboard(today, datetime.combine(today, time(12)))
         rows_by_day[today]["money"] = money.money(today)
@@ -825,3 +827,77 @@ def test_the_dashboard_agrees_with_the_invoices_and_the_accepted_quotes(seeded):
     money_shown = seeded["money"]
     issued = sum(row.total_cents for row in seeded["invoices"] if row.status == "issued")
     assert money_shown.owed.cents + sum(month.cents for month in money_shown.payments) == issued
+
+
+# The books (J17)
+
+
+def entries_of(seeded, source_type: str, source_id: int | None):
+    return [entry for entry in seeded["books"] if (entry.source_type, entry.source_id) == (source_type, source_id)]
+
+
+def test_every_issued_and_void_invoice_has_its_entry_on_its_issue_date(seeded):
+    issued = [row for row in seeded["invoices"] if row.status != "draft"]
+    assert any(row.status == "void" for row in issued)
+    for row in issued:
+        first, *rest = entries_of(seeded, "invoice", row.id)
+        assert first.lines == (
+            ("1100", row.total_cents, 0),
+            *((code, 0, cents) for code, cents in (("4000", row.subtotal_cents), ("2100", row.tax_cents)) if cents),
+        )
+        assert (first.on, first.kind, first.created_by) == (row.issue_date, "invoice_issued", row.issued_by)
+        assert [entry.kind for entry in rest] == (["invoice_voided"] if row.status == "void" else [])
+
+
+def test_the_void_invoices_reversal_cancels_its_entry_on_the_same_date_by_who_voided_it(seeded):
+    [void] = [row for row in seeded["invoices"] if row.status == "void"]
+    issued, reversal = entries_of(seeded, "invoice", void.id)
+    assert reversal.reverses_id == issued.id
+    assert (reversal.on, reversal.created_by) == (issued.on, void.voided_by)
+    assert reversal.lines == tuple((code, credit, debit) for code, debit, credit in issued.lines)
+
+
+def test_drafts_have_no_entries_and_every_payment_has_its_own(seeded):
+    for row in seeded["invoices"]:
+        if row.status == "draft":
+            assert entries_of(seeded, "invoice", row.id) == []
+    assert seeded["payments"]
+    for row in seeded["payments"]:
+        [entry] = entries_of(seeded, "payment", row.id)
+        assert entry.lines == (("1000", row.amount_cents, 0), ("1100", 0, row.amount_cents))
+        assert (entry.on, entry.created_by, entry.document_id) == (row.paid_on, row.created_by, row.invoice_id)
+
+
+def test_every_bill_has_its_entry_and_every_paid_one_its_payment(seeded):
+    paid = 0
+    for row in seeded["bills"]:
+        total = row.amount_cents + row.tax_cents
+        bill_entry, *payment = entries_of(seeded, "bill", row.id)
+        assert (
+            bill_entry.lines[0][0]
+            == {
+                "software": "5100",
+                "contractors": "5200",
+                "travel": "5300",
+                "office": "5400",
+                "marketing": "5500",
+                "other": "5900",
+            }[row.category]
+        )
+        assert (bill_entry.lines[0][1], bill_entry.on, bill_entry.created_by) == (total, row.bill_date, row.created_by)
+        assert [(entry.on, entry.created_by) for entry in payment] == (
+            [(row.paid_on, row.updated_by)] if row.paid_on else []
+        )
+        paid += bool(payment)
+    assert paid > 30
+
+
+def test_the_opening_balance_has_its_own_entry_and_the_books_balance_on_each_day(seeded):
+    settings = seeded["settings"]
+    [entry] = entries_of(seeded, "opening_balance", None)
+    cents = settings.opening_balance_cents
+    assert entry.lines == (("1000", cents, 0), ("3000", 0, cents))
+    assert entry.on == settings.opening_balance_on
+    assert sum(debit for booking in seeded["books"] for _, debit, _ in booking.lines) == sum(
+        credit for booking in seeded["books"] for _, _, credit in booking.lines
+    )

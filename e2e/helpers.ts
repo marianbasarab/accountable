@@ -155,6 +155,72 @@ export function addBill(request: APIRequestContext, values: BillFields) {
   });
 }
 
+/** A bill marked paid on a day, or unpaid for null, as the form's Mark paid and Mark unpaid do (E9, E10). */
+export async function markBillPaid(request: APIRequestContext, id: number, paid_on: string | null) {
+  const reply = await request.patch(`${API}/bills/${id}`, { data: { paid_on } });
+  if (!reply.ok()) throw new Error(`PATCH /bills/${id} failed: ${reply.status()} ${await reply.text()}`);
+}
+
+/** A payment against an issued invoice, dated today unless told otherwise (V15). */
+export async function recordPayment(
+  request: APIRequestContext,
+  invoice_id: number,
+  amount_cents: number,
+  paid_on = isoDay(),
+) {
+  const payment = { paid_on, amount_cents, method: "bank_transfer" };
+  const invoice = await post<{ payments: { id: number }[] }>(request, `/invoices/${invoice_id}/payments`, payment);
+  return invoice.payments.at(-1)!.id;
+}
+
+export async function deletePayment(request: APIRequestContext, invoice_id: number, payment_id: number) {
+  const reply = await request.delete(`${API}/invoices/${invoice_id}/payments/${payment_id}`);
+  if (!reply.ok()) throw new Error(`DELETE payment failed: ${reply.status()} ${await reply.text()}`);
+}
+
+export type BookAccount = {
+  code: string;
+  name: string;
+  debit_cents: string;
+  credit_cents: string;
+  balance_cents: string;
+};
+
+/** Every account's balance on a day, by code, from the books (J21). The sums come as digits, read here as numbers. */
+export async function booksBalances(request: APIRequestContext, on?: string) {
+  const reply = await request.get(`${API}/books/balances${on ? `?on=${on}` : ""}`);
+  if (!reply.ok()) throw new Error(`GET /books/balances failed: ${reply.status()} ${await reply.text()}`);
+  const { accounts }: { accounts: BookAccount[] } = await reply.json();
+  return Object.fromEntries(
+    accounts.map((account) => [
+      account.code,
+      {
+        name: account.name,
+        debit: Number(account.debit_cents),
+        credit: Number(account.credit_cents),
+        balance: Number(account.balance_cents),
+      },
+    ]),
+  );
+}
+
+export type BookEntry = {
+  id: number;
+  date: string;
+  kind: string;
+  reverses_id: number | null;
+  source_type: string;
+  link: string | null;
+  lines: { code: string; debit_cents: string; credit_cents: string }[];
+};
+
+/** The entries behind a figure, newest first, as the query asks (J23). */
+export async function booksEntries(request: APIRequestContext, query = "limit=200") {
+  const reply = await request.get(`${API}/books/entries?${query}`);
+  if (!reply.ok()) throw new Error(`GET /books/entries failed: ${reply.status()} ${await reply.text()}`);
+  return (await reply.json()) as { count: number; entries: BookEntry[] };
+}
+
 /** The opening balance the cash flow counts from, in whole cents, as of a yyyy-MM-dd day, or null for both to remove it (B23). */
 export async function setOpeningBalance(request: APIRequestContext, cents: number | null, on: string | null) {
   const reply = await request.patch(`${API}/settings`, {

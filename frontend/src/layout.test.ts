@@ -142,7 +142,7 @@ describe("the cash flow", () => {
 });
 
 describe("the Copilot", () => {
-  it("imports no area: it reads the records only through its own routes (J6)", () => {
+  it("imports no area: it reads the records only through its own routes (X6)", () => {
     const importing = appCode()
       .filter((file) => areaOf(file) === "copilot")
       .flatMap((file) => imported(file).map((target) => ({ file, target })));

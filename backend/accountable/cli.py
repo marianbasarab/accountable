@@ -24,6 +24,8 @@ from sqlalchemy import Connection, delete, func, select
 from accountable import db, users
 from accountable.bills import sample_data as bills_sample_data
 from accountable.bills import tables as bills_tables
+from accountable.books import tables as books_tables
+from accountable.company import ledger as company_ledger
 from accountable.company import sample_data as company_sample_data
 from accountable.company import tables as company_tables
 from accountable.crm import sample_data as crm_sample_data
@@ -46,7 +48,7 @@ RECORDS = (
 
 # What they leave: the people, so there's still someone to sign in as, and the company
 # settings and logo, which seed writes the sample company's over and empty leaves as they are (C4).
-KEPT = (users.users, company_tables.company_settings, company_tables.company_logo)
+KEPT = (users.users, company_tables.company_settings, company_tables.company_logo, books_tables.accounts)
 
 
 def fill_sample(conn: Connection) -> None:
@@ -88,6 +90,13 @@ def _wipe(conn: Connection) -> None:
     for table in reversed(db.metadata.sorted_tables):
         if table not in KEPT:
             conn.execute(delete(table))
+
+
+def _post_the_opening_balance_again(conn: Connection) -> None:
+    """Empty leaves the settings, and so the opening balance, as they were, so its entry is posted afresh (J18)."""
+    settings = company_tables.company_settings
+    row = conn.execute(select(settings)).one()
+    company_ledger.sync(conn, row.opening_balance_cents, row.opening_balance_on, row.updated_by, db.utc_now())
 
 
 def _confirmed() -> bool:
@@ -136,6 +145,8 @@ def main(arguments: list[str] | None = None) -> int:
         _wipe(conn)
         if seeding:
             fill_sample(conn)
+        else:
+            _post_the_opening_balance_again(conn)
 
     print("Sample data restored." if seeding else "Database emptied.")
     return 0

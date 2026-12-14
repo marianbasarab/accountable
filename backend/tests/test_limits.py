@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from accountable import db
 from accountable.bills.tables import bills
+from accountable.books.tables import journal_entries
 from accountable.company.tables import company_settings
 from accountable.crm.tables import activities, contacts, deals
 from accountable.invoices.tables import invoice_lines, invoices, payments
@@ -48,6 +49,7 @@ def median_ms(api, path: str) -> float:
 
 def test_the_data_really_is_at_the_limits(full):
     with db.reading() as conn:
+        assert conn.execute(select(func.count()).select_from(journal_entries)).scalar_one() > 3000
         opening_on = conn.execute(select(company_settings.c.opening_balance_on)).scalar_one()
         assert opening_on < conn.execute(select(func.min(payments.c.paid_on))).scalar_one()
         assert opening_on < conn.execute(select(func.min(bills.c.paid_on))).scalar_one()
@@ -73,8 +75,25 @@ def test_the_data_really_is_at_the_limits(full):
 CASH_FLOW_MONTH = "/api/cash-flow/expected?month=2026-11"
 
 
+# A balance, a month-by-month reply and the biggest page of entries (J24).
+BOOKS_READS = [
+    "/api/books/balances",
+    "/api/books/monthly?from=2016-11&to=2026-10",
+    "/api/books/entries?limit=200&offset=400",
+    "/api/books/entries?account=1100&from=2026-01-01&to=2026-10-31",
+]
+
+
 @pytest.mark.parametrize(
-    "path", ["/api/dashboard", "/api/invoices/money", "/api/bills/dashboard", "/api/cash-flow", CASH_FLOW_MONTH]
+    "path",
+    [
+        "/api/dashboard",
+        "/api/invoices/money",
+        "/api/bills/dashboard",
+        "/api/cash-flow",
+        CASH_FLOW_MONTH,
+        *BOOKS_READS,
+    ],
 )
 def test_the_dashboard_and_its_money_section_are_quick(full, path):
     elapsed = median_ms(full, path)
@@ -151,6 +170,14 @@ QUERIES = {
     "/api/cash-flow": 6,
     # The settings, the invoices, the unpaid bills and the open deals.
     CASH_FLOW_MONTH: 4,
+    # The chart.
+    "/api/books/accounts": 1,
+    # The accounts with their sums, in one grouped read.
+    "/api/books/balances": 1,
+    # The chart, then every account's sums by month, in one grouped read.
+    "/api/books/monthly": 2,
+    # The count, the page of entries and their lines.
+    "/api/books/entries": 3,
 }
 
 

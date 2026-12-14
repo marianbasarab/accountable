@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { api } from "../lib/api";
 
-/** Whether the Copilot is set up, and which model it uses. Never the key (J22). */
+/** Whether the Copilot is set up, and which model it uses. Never the key (X22). */
 export type CopilotStatus = { ready: boolean; model: string; copy: "local" | "shared" };
 
 /** A question or an answer, as the backend takes the conversation. */
@@ -10,9 +10,9 @@ export type Message = { role: "user" | "assistant"; content: string };
 
 export type Answer = { answer: string; looked_at: string[] };
 
-/** Characters in a question, once the spaces at its ends are gone, as the backend counts them (J3). */
+/** Characters in a question, once the spaces at its ends are gone, as the backend counts them (X3). */
 export const QUESTION_LIMIT = 2_000;
-/** The questions and answers the model sees, the newest of the conversation (J17). */
+/** The questions and answers the model sees, the newest of the conversation (X17). */
 export const SENT_MESSAGES = 20;
 /** Characters in each earlier question or answer the backend takes. */
 export const EARLIER_LIMIT = 20_000;
@@ -45,7 +45,7 @@ export function useAsk() {
  * The part of the conversation to send, ending with the question: the last 20 messages, which
  * are all the model sees, with any earlier one cut to the length the backend takes. So however
  * long the conversation grows, or however long an answer was, the next question can still be
- * sent, and the panel still shows all of it (J17).
+ * sent, and the panel still shows all of it (X17).
  */
 export function toSend(conversation: Message[]): Message[] {
   return conversation

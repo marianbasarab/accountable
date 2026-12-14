@@ -302,7 +302,35 @@ def _invoices(
             for place, (quantity, price) in enumerate(quantities, start=1)
         ],
     )
-    conn.execute(insert(payments), _payments(rows, invoice_ids, today, now))
+    paid = _payments(rows, invoice_ids, today, now)
+    payment_ids = conn.scalars(insert(payments).returning(payments.c.id, sort_by_parameter_order=True), paid).all()
+    _post_invoices(conn, rows, invoice_ids, paid, payment_ids, now)
+
+
+def _post_invoices(conn: Connection, rows: list[dict], invoice_ids, paid: list[dict], payment_ids, now) -> None:
+    """The entries the app would have posted: each issued or void invoice's, each payment's, and a void one's reversal."""
+    from accountable.books.posting import Entry, post_many, reverse
+    from accountable.invoices import ledger
+
+    entries: list[Entry] = []
+    by_person: dict[tuple[str, int | None], str] = {}
+    for invoice_id, row in zip(invoice_ids, rows, strict=True):
+        if row["status"] != "draft":
+            entry = ledger.issued_entry(
+                invoice_id, row["issue_date"], row["subtotal_cents"], row["tax_cents"], row["total_cents"]
+            )
+            entries.append(entry)
+            by_person[(entry.kind, invoice_id)] = row["issued_by"]
+    for payment_id, payment in zip(payment_ids, paid, strict=True):
+        entry = ledger.payment_entry(payment_id, payment["invoice_id"], payment["paid_on"], payment["amount_cents"])
+        entries.append(entry)
+        by_person[(entry.kind, payment_id)] = payment["created_by"]
+    ids = post_many(conn, entries, lambda entry: by_person[(entry.kind, entry.source_id)], now)
+    voided = {invoice_id for invoice_id, row in zip(invoice_ids, rows, strict=True) if row["status"] == "void"}
+    issued_by = {invoice_id: row["issued_by"] for invoice_id, row in zip(invoice_ids, rows, strict=True)}
+    for entry, entry_id in zip(entries, ids, strict=True):
+        if entry.kind == "invoice_issued" and entry.source_id in voided and entry_id is not None:
+            reverse(conn, entry_id, "invoice_voided", issued_by[entry.source_id], now)
 
 
 def _payments(rows: list[dict], invoice_ids, today: date, now) -> list[dict]:
@@ -367,18 +395,29 @@ def _bills(conn: Connection, today: date, now: datetime, organization_ids: Seque
                 **who.added(users.teammate(number), now),
             }
         )
-    conn.execute(insert(bills), bill_rows)
+    bill_ids = conn.scalars(insert(bills).returning(bills.c.id, sort_by_parameter_order=True), bill_rows).all()
+    _post_bills(conn, [{**row, "id": bill_id} for bill_id, row in zip(bill_ids, bill_rows, strict=True)], now)
+
+
+def _post_bills(conn: Connection, written: list[dict], now: datetime) -> None:
+    from accountable.bills import ledger
+    from accountable.books.posting import post_many
+
+    entries = [entry for bill in written for entry in ledger.sample_entries(bill)]
+    by_person = {
+        (entry.kind, entry.source_id): bill["created_by"] for bill in written for entry in ledger.sample_entries(bill)
+    }
+    post_many(conn, entries, lambda entry: by_person[(entry.kind, entry.source_id)], now)
 
 
 def _opening_balance(conn: Connection, today: date) -> None:
     """400 days back, before the oldest payment and paid bill, which are under a year old."""
+    from accountable.company import ledger
     from accountable.company.tables import company_settings
 
-    conn.execute(
-        update(company_settings).values(
-            opening_balance_cents=25_000_000, opening_balance_on=today - timedelta(days=400)
-        )
-    )
+    on = today - timedelta(days=400)
+    conn.execute(update(company_settings).values(opening_balance_cents=25_000_000, opening_balance_on=on))
+    ledger.sync(conn, 25_000_000, on, None, datetime.now())
 
 
 def main() -> int:

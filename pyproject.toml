@@ -6,7 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.162.0",
-    # The Copilot's calls to OpenRouter, and its tools' reads of the app's own routes (J6).
+    # The Copilot's calls to OpenRouter, and its tools' reads of the app's own routes (X6).
     "httpx>=0.28.1",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.7",

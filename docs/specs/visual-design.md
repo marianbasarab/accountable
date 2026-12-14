@@ -137,7 +137,7 @@ The fonts are bundled through Fontsource, so nothing loads from outside the app'
 | Probability and date on cards | JetBrains Mono | 12/18 | 400 |
 | Chart axis | JetBrains Mono | 12/16 | 400 |
 
-Numbers are always in JetBrains Mono, so columns of figures line up. Quotes and invoices set their own sizes, in points, in their designs ([V28](invoices.md#designs)). Instrument Serif appears in one place only: the dashboard's summary line. The Copilot's answers are the one exception to numbers in JetBrains Mono: they're plain text in the body style throughout, figures included ([J11](copilot.md#what-it-answers)).
+Numbers are always in JetBrains Mono, so columns of figures line up. Quotes and invoices set their own sizes, in points, in their designs ([V28](invoices.md#designs)). Instrument Serif appears in one place only: the dashboard's summary line. The Copilot's answers are the one exception to numbers in JetBrains Mono: they're plain text in the body style throughout, figures included ([X11](copilot.md#what-it-answers)).
 
 ### Shapes
 
@@ -221,7 +221,7 @@ Plain business English, short labels, no exclamation marks.
 | Cash flow tooltip | Money in. Money out. 3 payments. 2 bills. Cash at the end of October. So far. Still expected. Expected in. Expected out. 4 invoices. Expected cash at the end of December. Likely deals. 2 deals. With likely deals. |
 | Cash flow month | Expected in December 2026. Still expected in November 2026. Coming in. Going out. Likely deals. Due Oct 12, 2026. Expected Nov 6, 2026. Closes Dec 18, 2026. Pays 6 days late on average. Close. |
 | Cash flow, empty | No opening balance yet. Add one in Company settings to see the cash balance. Cash flow will show here once money comes in or goes out. Nothing expected in December 2026. |
-| Copilot | Copilot. Close Copilot. New chat. Close. Send. Ask a question. Looking things up. Looked at: deals, profit for December 2026. Try again. The rest is in [Copilot button and panel](copilot.md#copilot-button-and-panel), with J18's to J20's messages. |
+| Copilot | Copilot. Close Copilot. New chat. Close. Send. Ask a question. Looking things up. Looked at: deals, profit for December 2026. Try again. The rest is in [Copilot button and panel](copilot.md#copilot-button-and-panel), with X18's to X20's messages. |
 | Empty follow-ups | No follow-ups due. |
 | Connection lost, local copy | Can't reach Accountable. Check that it's still running. |
 | Connection lost, shared app | Can't reach Accountable. Check your internet connection. |

@@ -19,7 +19,7 @@ export const LOCKFILE_MARGIN_MS = 2000;
 /** The shared app's settings. With all three, the backend runs as the shared app, against Supabase. */
 export const SHARED_SETTINGS = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
 
-/** The Copilot's settings (J15), which npm run dev and npm start pass on to the backend, and nothing else does. */
+/** The Copilot's settings (X15), which npm run dev and npm start pass on to the backend, and nothing else does. */
 export const COPILOT_SETTINGS = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"];
 
 /** Where the backend sends the Copilot's questions in place of OpenRouter. Only the test runs set it. */

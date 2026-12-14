@@ -5,8 +5,8 @@ import { CopilotPanel } from "./CopilotPanel";
 
 /**
  * The round button in the bottom-right corner of every signed-in screen, which App.tsx hands the
- * shell (J1). Once opened, the panel stays mounted while it's closed, so its conversation is still
- * there when it opens again, until the session ends (J4).
+ * shell (X1). Once opened, the panel stays mounted while it's closed, so its conversation is still
+ * there when it opens again, until the session ends (X4).
  */
 export function CopilotButton() {
   const [open, setOpen] = useState(false);
@@ -23,7 +23,7 @@ export function CopilotButton() {
     button.current?.focus();
   }
 
-  // The button comes before the panel, so the keyboard reaches it first, then the panel's controls (J1).
+  // The button comes before the panel, so the keyboard reaches it first, then the panel's controls (X1).
   return (
     <>
       <button
