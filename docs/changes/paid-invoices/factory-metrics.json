@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "issue": 4,
+  "title": "Paid invoices",
+  "branch": "paid-invoices",
+  "runs": [
+    "https://github.com/marianbasarab/accountable/actions/runs/49290241372"
+  ],
+  "updated_at": "2026-12-14T12:56:12.470Z",
+  "outcome": "Working",
+  "max_cycles": 3,
+  "steps": [
+    {
+      "stage": "plan",
+      "started_at": "2026-12-14T12:51:53.658Z",
+      "duration_ms": 258812,
+      "tokens": {
+        "input": 8,
+        "output": 2324,
+        "cache_read": 113373,
+        "cache_write": 26347
+      },
+      "cost_usd": 0.139981,
+      "turns": 6,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  ]
+}
