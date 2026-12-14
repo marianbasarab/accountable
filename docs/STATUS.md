@@ -1073,6 +1073,19 @@ Built on the `books` branch from `docs/changes/books/plan.md`, following `docs/s
 
 The Copilot was built on this computer while the factory built the books on GitHub, so `main` here and on GitHub had each moved on. GitHub's `main` is merged into the `factory-metrics` branch, keeping both. Both had taken J for their spec rules, and the books were already on GitHub, so the Copilot's rules are now X1 to X22, in its spec, code, tests and docs. The conflicts were in the area list (`main.py`, `test_layout.py`, `test_every_route.py`), the shell, which now takes both the Accounting links and the Copilot's corner button, and the spec files. `npm run check:quick` passed on the merge.
 
+## Paid invoices
+
+Built on the `paid-invoices` branch from `docs/changes/paid-invoices/plan.md` (V32 to V39, N1). Reads only: no table, no migration.
+
+- **Backend:** `GET /invoices/paid` in `invoices/routers/paid.py`, one grouped query, added before the invoices' router so "paid" is never read as an id. The one rule for Paid is `figures.is_paid`, which `shows_as` also uses, and `figures.days_to_pay` gives Days to pay. Paid on is the latest payment's date. Totals are strings of digits.
+- **Frontend:** the page at `/invoices/paid`, the section after Invoices with lucide's `BadgeCheck`, and `usePaidInvoices` under `["invoices", "paid"]`, which every write's `invalidateQueries()` already reads again. `DataTable` got an optional `caption`, given the rows the search leaves, and its `onAdd` is now optional: without it the empty state has no button. The total line adds the digit strings as BigInt.
+- **The top bar:** below 1792px the links have 6px either side, the bar's gaps are 20px and the search box is 140px, with icons from 1792px. Measured with the widest date (Nov 30, 2026): **38px to spare at 1280px, 294px at 1536px and 134px at 1792px**, the same in light and dark mode, so the spec's figures stand and no spec figure changed. The 8px asked for is met even with a 15px scrollbar.
+- **One deviation from the plan:** the plan gave the sections an optional `end` for Invoices. A router link's `end` would also unmark Invoices on `/invoices/12`, which must stay marked, so `Shell.tsx` instead marks the one section with the longest address holding the page's. No option, and no change to `App.tsx` for it. `frontend.md` says so.
+- **Tests that count links** changed: `App.test.tsx`, `Shell.test.tsx`, `start`, `settings`, `menu` (its regex of headings too), `accounting`, `quality` (icons, Tab walk, the one-line test now at 1280, 1536 and 1792 in both modes, the sideways walk), `failures`, `stress` and `data`. In the one-line test dark mode is set through the saved theme, since the app starts in light whatever the device prefers.
+- **Tailwind's `max-[1792px]` is "below 1792px"**, so the icons hide up to 1791px wide and show at 1792px.
+
+How it was checked: `test_paid_invoices.py` (14 tests), the limits and every-route tests, the unit tests of the page and of `DataTable`'s caption, and `e2e/paid-invoices.spec.ts` (11). The Phase 3 step of watching the bar fail with ten links at the old padding was not done: the bar was measured only after the change.
+
 ## Factory metrics: build
 
 Built on the `factory-metrics` branch from `docs/changes/factory-metrics/plan.md`, following `docs/specs/factory.md` (Z1 to Z30). It's GitHub issue #3. It was built here, not by the factory, because the change edits `.github/workflows/factory.yml`, which GitHub won't let a workflow push.

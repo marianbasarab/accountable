@@ -89,6 +89,7 @@ BOOKS_READS = [
     [
         "/api/dashboard",
         "/api/invoices/money",
+        "/api/invoices/paid",
         "/api/bills/dashboard",
         "/api/cash-flow",
         CASH_FLOW_MONTH,
@@ -164,6 +165,8 @@ QUERIES = {
     # The invoices and their paid totals, then the rate for the drafts.
     "/api/invoices": 2,
     "/api/invoices/money": 2,
+    # The issued invoices with their payments summed and dated, in one grouped read.
+    "/api/invoices/paid": 2,
     # The invoice, its lines, its payments, and the settings a draft follows.
     "/api/invoices/{invoice}": 4,
     # The settings, the payments, the invoices, the paid bills, the unpaid bills and the open deals (Y22).

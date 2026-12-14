@@ -141,6 +141,7 @@ def test_the_routes_were_found():
     assert ("GET", "/api/copilot") in READS
     assert ("PATCH", "/api/products/{product_id}", "description") in BODY_TEXT
     assert ("GET", "/api/invoices/money") in READS
+    assert ("GET", "/api/invoices/paid") in READS
     assert ("PATCH", "/api/invoices/{invoice_id}", "bill_to") in BODY_TEXT
     assert ("POST", "/api/invoices/{invoice_id}/issue", "bill_to") in BODY_TEXT
     assert ("POST", "/api/invoices/{invoice_id}/void") in WRITES

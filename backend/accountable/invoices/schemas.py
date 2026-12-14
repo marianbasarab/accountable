@@ -163,6 +163,20 @@ class InvoiceRow(BaseModel):
     owed_cents: int
 
 
+class PaidInvoice(BaseModel):
+    """A row of Paid invoices (V34). The total is digits, as it can pass what a browser number holds."""
+
+    id: int
+    number: str
+    issue_order: int
+    organization: Named | None
+    deal: Named
+    issue_date: date
+    paid_on: date
+    days_to_pay: int
+    total_cents: api.CentsSum
+
+
 class Payment(BaseModel):
     id: int
     paid_on: date

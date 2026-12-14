@@ -770,3 +770,47 @@ describe("a filter that leaves rows out", () => {
     expect(screen.queryByText("No things yet. Add the first one.")).toBeNull();
   });
 });
+
+describe("caption", () => {
+  const caption = (matching: Row[]) => (
+    <p data-testid="caption">
+      {matching
+        .map((row) => row.name)
+        .sort()
+        .join(",")}
+    </p>
+  );
+
+  it("draws nothing when it isn't set", () => {
+    show(ROWS);
+    expect(screen.queryByTestId("caption")).toBeNull();
+  });
+
+  it("sits between the search box and the table", () => {
+    show(ROWS, "/", { caption });
+    const line = screen.getByTestId("caption");
+    expect(screen.getByRole("searchbox").compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("is given the rows the search leaves", async () => {
+    show(ROWS, "/", { caption });
+    expect(screen.getByTestId("caption").textContent).toBe("Bravo,Charlie,alpha");
+    await user().type(screen.getByRole("searchbox"), "o");
+    expect(screen.getByTestId("caption").textContent).toBe("Bravo");
+  });
+
+  it("is given every matching row, not only the page shown", () => {
+    show(many(75), "/?page=2", { caption });
+    expect(screen.getByTestId("caption").textContent?.split(",")).toHaveLength(75);
+    expect(names()).toHaveLength(25);
+  });
+});
+
+describe("a table that adds nothing", () => {
+  it("draws its empty words without a button when it has no onAdd", () => {
+    show([], "/", { onAdd: undefined, empty: { none: "No things at all." } });
+    expect(screen.getByText("No things at all.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

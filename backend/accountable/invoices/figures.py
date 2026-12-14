@@ -25,6 +25,17 @@ def owed(status: str, total_cents: int | None, paid_cents: int) -> int:
     return total_cents - paid_cents
 
 
+def is_paid(status: str, total_cents: int | None, paid_cents: int) -> bool:
+    """The one rule for Paid (V3, V33): issued, and its payments add up to its total. The Invoices
+    table's Paid filter and the Paid invoices page both go through it, so they list the same invoices."""
+    return status not in (DRAFT, VOID) and total_cents is not None and paid_cents >= total_cents
+
+
+def days_to_pay(issue_date: date, paid_on: date) -> int:
+    """Whole days from the issue date to the day it was paid, so an invoice paid the day it was issued is 0 (V34)."""
+    return (paid_on - issue_date).days
+
+
 def days_past_due(due_date: date, today: date) -> int:
     """How many days today is after the due date, so an invoice due yesterday is 1, and due today 0."""
     return max((today - due_date).days, 0)
@@ -36,7 +47,7 @@ def shows_as(status: str, total_cents: int | None, paid_cents: int, due_date: da
         return "draft"
     if status == VOID:
         return "void"
-    if paid_cents >= total_cents:
+    if is_paid(status, total_cents, paid_cents):
         return "paid"
     if today > due_date:
         return "overdue"
