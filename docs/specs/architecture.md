@@ -49,6 +49,17 @@ playwright.config.ts
 eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml   settings for npm run check
 lefthook.yml                      the git pre-commit hook
 .github/workflows/ci.yml          CI: gitleaks, then npm run check:quick, on every push
+.github/workflows/factory.yml     the software factory: an issue labeled factory taken through the stages to a pull
+                                  request, going back to Build while Test fails (Z1 to Z14)
+.github/workflows/merging-agent.yml   brings the factory's open pull requests up to date after each merge into main
+.github/workflows/review.yml      the review agent for each pull request a person opens
+.github/factory/
+  factory.mjs                     the factory's steps: the checklist, each stage with Claude Code, its commit, the Test
+                                  loop, the pull request, and the steps it records
+  flow.mjs                        what the factory decides and records, with no git, GitHub or Claude Code: a step's
+                                  tokens from Claude Code's output, Test's verdict, where to go after Test or Review,
+                                  and each ticket's hops, cycles and tokens by stage, which the dashboard reads too
+  1-plan.md to 7-review-fix.md, 4-fix.md, merge.md, review-pr.md   the prompts, one for each stage
 .claude/settings.json             the coding agent's permissions and hooks
 .claude/agents/                   reviewer.md and ui-check.md, the coding agent's two subagents
 .claude/skills/brand/SKILL.md     the brand skill: fonts, colors and tone
@@ -71,6 +82,10 @@ scripts/
   e2e.mjs                         npm run e2e: chosen end-to-end tests only
   checks.mjs                      runs the layers behind all three, side by side where it can, and prints one summary
   data.mjs                        npm run seed and npm run empty
+  factory-dashboard.mjs           npm run factory:dashboard: finds every factory-metrics.json in the working tree and
+                                  on git's branches and writes factory-dashboard/index.html, then opens it (Z23)
+  factory-dashboard-view.mjs      the dashboard page's own script, which the page carries inside it: the figures,
+                                  the chart, the sortable table and a ticket's path and steps (Z25 to Z30)
   test-plan.mjs                   how npm test shares out the machine, and which ports each run's slot, its workers and the turns use
   test-runs.mjs                   lets the test runs on one computer share it: slots, the two turns to go and their queue, who's busy, and the speed tests' turn
   test-servers.mjs                starts one backend and one Vite server for each Playwright worker, and the stand-in
@@ -86,7 +101,7 @@ scripts/
   agent-guard-playwright-folder.mjs   ui-check's hook that keeps the files it saves in .playwright-mcp/
   agent-hooks.mjs                 what those five hooks decide
   setup.test.mjs, start.test.mjs, test-plan.test.mjs, test-runs.test.mjs, test-report.test.mjs, agent-hooks.test.mjs,
-  vite-watch.test.mjs
+  vite-watch.test.mjs, factory-flow.test.mjs, factory-dashboard.test.mjs
 backend/accountable/
   main.py                         app, trusted hosts, the sign-in check, JSON-only check, startup, the list of areas
                                   with each one's routes, messages, search kinds, holds and cash, and the built

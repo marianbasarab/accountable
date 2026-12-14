@@ -47,6 +47,8 @@ Around them, a search box in the top bar finds any organization, contact, deal o
 
 **One set of company settings:** the business's own details for its quotes and invoices, shared by the whole team: its name, address, email and phone, a tax label and rate, the payment terms, the prefixes for quote and invoice numbers, and how quotes and invoices look, with one of three designs, an accent color and a logo. Quotes and invoices share the counter that numbers them and the sums for their totals ([B15 to B17](specs/settings.md#for-quotes-and-invoices)). Quotes use the settings for their numbers, their tax and the company's details on their PDFs, and keep the details and the tax as they were when each was sent. An invoice keeps them as they were when it was issued. Quotes and invoices both take their look from the settings as they are when the page shows them or the PDF is made, and share the code that saves their lines, adds them up and lays out their pages. Bills don't use the settings: a bill's tax is the supplier's, and its due date is 30 days after its bill date. The settings also hold the opening balance, the cash the business had at the start of a chosen day, which the dashboard's cash flow and the books count from, and the cash flow takes the payment terms for when the likely deals would be paid ([B23](specs/settings.md#cash), [Y13](specs/cash-flow.md#likely-deals)).
 
+**How changes are built:** a change starts as an intent and goes through the same stages every time: Plan, Design, Build, Test and Deploy. A person can take it through them with a coding agent on their own computer, or label a GitHub issue `factory` for the software factory to take it through them on GitHub's computers, up to a pull request for a person to merge. The factory sends the work back to Build when Test fails, at most three times, and records each stage's tokens in the change's folder. `npm run factory:dashboard` shows them for every ticket, with how often each went back ([factory.md](specs/factory.md#the-software-factory)).
+
 **Not in Accountable yet:**
 
 - Roles and permissions: everyone who can sign in can do everything
@@ -159,6 +161,9 @@ Around them, a search box in the top bar finds any organization, contact, deal o
 | Open invoice | An issued invoice, not void, with money owed on it, overdue or not |
 | Expected date | When the forecast expects an open invoice, an unpaid bill or a likely deal to be paid, never before tomorrow |
 | Days paid late | For a fully paid invoice, the days from its due date to its last payment. Paying on time or early counts as 0. Not to be confused with an overdue invoice's days late |
+| Factory step | One run of one of the factory's stages for a ticket. A Build after a failed Test is a step of its own (Z15) |
+| Hop | The factory moving from one step to the next. A ticket's hops are its steps less one (Z21) |
+| Cycle | A hop back to an earlier stage: Test → Build after a failed Test, or Review → Review fixes (Z21) |
 | Copilot | The chat in the bottom-right corner that answers questions about the records, reading them through the API as the signed-in teammate, and never changing anything ([copilot.md](specs/copilot.md#copilot)) |
 | Tool | One of the Copilot's ways to look something up, each reading one `GET` route of the API |
 | Invoiced | For a month, the subtotals before tax of the issued invoices dated in it, not void, paid or not (Y23) |
@@ -214,6 +219,7 @@ Each area of the product has a file in `docs/specs/` with its requirements and, 
 | [settings.md](specs/settings.md) | The company settings: the page, each field's rules, how quotes and invoices look, the opening balance, saving, who last changed them, the sample company and the defaults, the numbers and sums quotes and invoices share, and the page's screen | B1 to B24 |
 | [copilot.md](specs/copilot.md) | The Copilot: the button and panel, what it answers and how, read-only tools and untrusted text in the records, the model from OpenRouter, what it says when it can't answer, and its screen | X1 to X22 |
 | [deploy.md](specs/deploy.md) | The shared app on Render: `render.yaml`, building, starting, settings and the free plans' limits | W1 to W10 |
+| [factory.md](specs/factory.md) | The software factory: its stages, Test's return to Build, what it records for each step, and the dashboard of tokens, hops and cycles | Z1 to Z30 |
 
 **Across every area**
 
