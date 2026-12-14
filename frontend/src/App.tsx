@@ -1,4 +1,4 @@
-import { FileText, Package, Receipt, ReceiptText } from "lucide-react";
+import { BadgeCheck, FileText, Package, Receipt, ReceiptText } from "lucide-react";
 import { useEffect } from "react";
 import { Navigate, createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -36,6 +36,7 @@ import { SampleInvoice } from "./invoices/SampleInvoice";
 import { InvoicesMoney } from "./invoices/MoneySection";
 import { Invoice } from "./invoices/pages/Invoice";
 import { Invoices } from "./invoices/pages/Invoices";
+import { PaidInvoices } from "./invoices/pages/PaidInvoices";
 import { DealInvoices, OrganizationInvoices } from "./invoices/panels";
 import { applyTheme, savedTheme } from "./lib/theme";
 import { Product } from "./products/pages/Product";
@@ -48,7 +49,7 @@ import { dealQuotesPanel, organizationQuotesPanel } from "./quotes/panels";
 const ICON_SIZE = 17;
 
 // The top bar's sections, area by area. The design reference has icons for the CRM's.
-// Products, Quotes, Invoices and Bills take lucide's, drawn as Icon draws its own.
+// Products, Quotes, Invoices, Paid invoices and Bills take lucide's, drawn as Icon draws its own.
 const SECTIONS: Section[] = [
   { to: "/", label: "Dashboard", icon: <Icon name="dashboard" size={ICON_SIZE} /> },
   { to: "/organizations", label: "Organizations", icon: <Icon name="organizations" size={ICON_SIZE} /> },
@@ -69,6 +70,11 @@ const SECTIONS: Section[] = [
     to: "/invoices",
     label: "Invoices",
     icon: <ReceiptText size={ICON_SIZE} strokeWidth={1.75} className="flex-none" aria-hidden="true" />,
+  },
+  {
+    to: "/invoices/paid",
+    label: "Paid invoices",
+    icon: <BadgeCheck size={ICON_SIZE} strokeWidth={1.75} className="flex-none" aria-hidden="true" />,
   },
   {
     to: "/bills",
@@ -133,6 +139,7 @@ const router = createBrowserRouter([
       { path: "/quotes/new", element: <NewDraft /> },
       { path: "/quotes/:id", element: <Quote /> },
       { path: "/invoices", element: <Invoices /> },
+      { path: "/invoices/paid", element: <PaidInvoices /> },
       { path: "/invoices/:id", element: <Invoice /> },
       { path: "/bills", element: <Bills /> },
       { path: "/bills/:id", element: <Bill /> },

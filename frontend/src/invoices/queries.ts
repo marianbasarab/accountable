@@ -69,6 +69,20 @@ export type InvoiceDetail = InvoiceRow &
     voided_at: string | null;
   };
 
+/** A row of Paid invoices (V34). The total is digits, since the backend sends money that can pass 2^53 cents that way. */
+export type PaidInvoice = {
+  id: number;
+  number: string;
+  issue_order: number;
+  organization: Named | null;
+  deal: Named;
+  issue_date: string;
+  /** The latest date among its payments. */
+  paid_on: string;
+  days_to_pay: number;
+  total_cents: CentsSum;
+};
+
 export type MoneySum = { cents: CentsSum; count: number };
 export type LateGroup = "not_due" | "1_30" | "31_60" | "61_90" | "over_90";
 export type Money = {
@@ -134,6 +148,14 @@ export function useInvoice(id: number) {
 
 export function useMoney() {
   return useDaily<Money>(["invoices", "money"], "/invoices/money");
+}
+
+/**
+ * The invoices that show as Paid (V32). Under "invoices", so every write that reads the invoices
+ * again reads it too (V33). Not keyed by today: whether an invoice is paid doesn't change with the day.
+ */
+export function usePaidInvoices() {
+  return useQuery({ queryKey: ["invoices", "paid"], queryFn: () => api<PaidInvoice[]>("/invoices/paid") });
 }
 
 /** A write whose reply is the invoice, shown at once, before everything is read again. */

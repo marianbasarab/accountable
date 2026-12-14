@@ -4,7 +4,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 ## Invoices
 
-- **V1.** Invoices is where billing happens: what the business has charged its customers for won deals, what they've paid and what they still owe. It's the eighth section in the top bar, after Quotes ([N1](shell.md#app-shell)), at `/invoices`, and each invoice has its own page at `/invoices/<id>` (N2).
+- **V1.** Invoices is where billing happens: what the business has charged its customers for won deals, what they've paid and what they still owe. It's the eighth section in the top bar, after Quotes ([N1](shell.md#app-shell)), at `/invoices`, and each invoice has its own page at `/invoices/<id>` (N2). Paid invoices, the section after it, lists the paid ones ([V32](#paid-invoices)).
 - **V2.** An invoice is for one deal, and a deal can have several. Only a deal in Won can start a new one. A deal that moves out of Won later, on the board or in its form, keeps its invoices, and they carry on as usual: a draft can still be edited and issued, and payments can still be recorded.
 - **V3.** An invoice is a draft, issued or void, and an issued invoice is paid once nothing is owed on it. Its chip, its mark and the Invoices table show one of six, the first that fits:
 
@@ -108,6 +108,22 @@ All three set their words in Instrument Sans and their figures in JetBrains Mono
 
 The page is paper, white with its own ink, `#1F2A30`, and muted ink, `#5B6970`, in both of the app's modes. PAID is green, `#047A5B`, OVERDUE red, `#D23E62`, and VOID and DRAFT the muted ink. Every color on the page stands at least 4.5:1 against white, the accent color included (B20). These colors come from the designs' own description, which the previews and the PDFs of quotes and invoices all read, not from the app's tokens.
 
+## Paid invoices
+
+- **V32.** Paid invoices lists only the invoices that are paid, with when each was paid and how long the customer took. It's the ninth section in the top bar, straight after Invoices ([N1](shell.md#app-shell)), at `/invoices/paid` (N2). The address is matched before `/invoices/<id>`, so "paid" is never read as an invoice's id. It only reads: it adds no table and records nothing.
+- **V33.** An invoice is on the page when it shows as Paid (V3): issued, not void, with payments that add up to its total. No draft, part paid, overdue or void invoice is on it. The backend decides this in one place, the rule the Invoices table's Paid filter uses, so the page and the filter always list the same invoices, with the same count. Recording the payment that clears an invoice puts it on the page, and deleting that payment takes it off (V16, V17).
+- **V34.** Each row has the invoice's number, organization and deal, its issue date, Paid on, Days to pay and total. Paid on is the date of the payment that cleared the invoice: the latest date among its payments, since payments can be recorded out of date order. Days to pay is the whole days from the issue date to Paid on, so an invoice paid the day it was issued is 0 days. The backend works both out, from whole days, never through a float.
+- **V35.** The table follows T1 to T5, apart from what T1 says of Add, Edit and Delete, which it has none of. Every column sorts, ascending and then descending (T3), and it's sorted by Paid on, newest first, to start with. Number sorts in the order the invoices were issued (V22), and invoices with the same Paid on date come in the order of their numbers, the latest issued first, so the order never shifts. Search matches the number, the organization and the deal, updates as you type and ignores case (T2).
+
+| Table | Columns | Default sort |
+|---|---|---|
+| Paid invoices | Number, Organization, Deal, Issued, Paid on, Days to pay, Total | Paid on, newest first |
+
+- **V36.** One line above the table gives the total of the invoices listed and how many there are, such as "$48,250.00 paid across 12 invoices". The total is the invoices' totals with their tax, added to the cent however large they get, past the 2^53 cents a browser's numbers hold exactly, as on the dashboard (V29). The line follows the search: it counts only the rows the search leaves, and a search that leaves none gives "$0.00 paid across 0 invoices". One invoice reads "paid across 1 invoice". Sorting and the page it's on change nothing in it: it counts every row the search leaves, not only the page shown (T5).
+- **V37.** Choosing a row opens that invoice's own page (V19), and the row is a link, so it also opens by keyboard. Coming back returns to the same search and sort (T4). There's no New invoice, Edit, Delete or Record payment on the page: payments are recorded and deleted on the invoice's page.
+- **V38.** With no paid invoices at all, the table says "No paid invoices yet." and there's no total line. A search that leaves none says so and offers to clear the search (T7), above the total line of V36. A failed read says so and offers Try again, with the table as it was showing, as everywhere (N6).
+- **V39.** At the Q1 limits, 1,000 invoices and 1,500 payments, the page's data arrives in under 200ms and the page opens in under a second, from a fixed number of reads of the database, however many invoices there are.
+
 ## Money on the dashboard
 
 - **V29.** Invoices give the left side of the dashboard's Money section, below the cash flow's row and beside bills' side ([H10](dashboard.md#dashboard)). The row counts issued invoices only, never drafts or void ones, and money in it carries its cents, as on invoices. Every figure in it is exact to the cent however large it gets, past the 2^53 cents a browser's numbers hold exactly, as on bills' side (E20).
@@ -129,6 +145,24 @@ Invoices also give the cash flow at the top of the Money section its money in, t
 ### Invoices table
 
 Laid out like the other tables ([Screens](records.md#screens)): the page title with New invoice beside it, then the search box with the filter after it, then the table on a panel. Numbers, dates and money are in JetBrains Mono, like other money in tables, and money carries its cents. Status is a chip in its tone from [Stage, chip and chart colors](visual-design.md#stage-chip-and-chart-colors). Owed on a paid or void invoice shows $0.00 in muted ink.
+
+### Paid invoices
+
+Laid out like the other tables ([Screens](records.md#screens)), without an Add button: the page title "Paid invoices", then the search box, then the total line, then the table on a panel.
+
+```
+Paid invoices
+
+[ Search                ]
+$48,250.00 paid across 12 invoices
+
++------------------------------------------------------------------------+
+| Number   Organization  Deal      Issued   Paid on v  Days to pay  Total |
+| INV-0042 Acme Ltd      Rollout   Nov 2    Nov 30         28    $4,000.00 |
++------------------------------------------------------------------------+
+```
+
+The total line sits between the search box and the table, 12px under the search and 12px above the table, so it reads as the table's caption. It's in body size and ink, with the amount in JetBrains Mono and semibold, and "paid across 12 invoices" in muted ink, never the headline size, since the amount is a caption's figure, not the page's. Numbers, dates, Days to pay and money are in JetBrains Mono, like other money in tables, and money carries its cents, with the Days to pay and Total columns right-aligned. Days to pay reads "28 days", or "1 day" and "0 days", in muted ink for 0. There's no status chip, since every row is Paid. The default sort shows as an arrow on Paid on's heading, and the rows are links with the focus ring every control has (Q3). The empty state is the table's usual: "No paid invoices yet." centered on the panel in muted ink, with no button.
 
 ### Invoice page
 

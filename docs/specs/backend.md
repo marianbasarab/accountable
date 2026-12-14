@@ -406,6 +406,7 @@ All routes are under `/api` and use JSON. Every route needs a valid token in the
 | `POST /invoices/{id}/payments` | Body: `paid_on`, `amount_cents`, `method`, `reference`. Records a payment (V15, V16) |
 | `DELETE /invoices/{id}/payments/{payment_id}` | Delete a payment (V17) |
 | `GET /invoices/{id}/pdf` | The PDF, made now, as `application/pdf` named after the number (V24). A draft gets a 409 |
+| `GET /invoices/paid` | Every invoice that shows as Paid (V3), each with its id, number, `issue_order`, organization, deal, issue date, `paid_on`, `days_to_pay` and total, in one reply of one grouped query (V32 to V34, V39). It uses the same rule as the `status` of `GET /invoices`, from `invoices/figures.py`, so the two never differ (V33). Its totals are strings of digits, as Prices (above) says. Sorting, searching and the total line are the page's (V35, V36). Declared before `GET /invoices/{id}`, so "paid" is never read as an id |
 | `GET /invoices/money` | Invoices' side of the dashboard's Money section, in one reply (V29). Its sums are strings of digits (Prices, above); each count is a number |
 | `GET /bills` | Every bill, each with its supplier's id and name and its `total_cents`. `?organization_id=` gives one organization's, for its Bills panel (E19) |
 | `POST /bills` | Add. Without `due_date`, it's 30 days after `bill_date` (E5). With `paid_on`, it's added paid |

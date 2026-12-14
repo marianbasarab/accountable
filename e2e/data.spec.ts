@@ -32,6 +32,7 @@ const SCREENS = [
   "/products",
   "/quotes",
   "/invoices",
+  "/invoices/paid",
   "/bills",
 ];
 const TEAMMATES = ["Alex Rivera", "Dana Whitfield", "Theo Brandt", "robin@accountable.example"];
@@ -235,6 +236,8 @@ test("npm run empty with the app running keeps the teammates and leaves every sc
   await expect(page.getByText("No quotes yet. Add the first one from an open deal.")).toBeVisible();
   await goto(page, "/invoices");
   await expect(page.getByText("No invoices yet. Start one from a won deal.")).toBeVisible();
+  await goto(page, "/invoices/paid");
+  await expect(page.getByText("No paid invoices yet.")).toBeVisible();
   await goto(page, "/bills");
   await expect(page.getByText("No bills yet. Add the first one.")).toBeVisible();
   await goto(page, "/");

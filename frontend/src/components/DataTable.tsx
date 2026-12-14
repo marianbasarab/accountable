@@ -119,8 +119,8 @@ type RowButtons<T> =
 export type EmptyWords = {
   /** With no rows at all, such as "No quotes yet. Add the first one from an open deal." */
   none: string;
-  /** The Add button's label there, such as "New quote". */
-  add: string;
+  /** The Add button's label there, such as "New quote". A table with no onAdd has no button. */
+  add?: string;
   /** With only the filter narrowing them away, such as "No expired quotes.", and the button that shows them all. */
   filtered?: { message: string; showAll: string };
 };
@@ -137,11 +137,14 @@ type Props<T extends RowData> = RowButtons<T> & {
   rowId: (row: T) => number;
   rowName: (row: T) => string;
   rowHref: (row: T) => string;
-  onAdd: () => void;
+  /** Opens the Add form, from the empty state. A table that adds nothing, such as Paid invoices, leaves it out, and its empty state has no button. */
+  onAdd?: () => void;
   /** Filters that sit beside the search box, already applied to rows. */
   filters?: (update: (change: AddressChange) => void) => ReactNode;
   /** What sits above the search box, such as the Quotes table's figures, which also filter it (Q34). */
   summary?: (update: (change: AddressChange) => void) => ReactNode;
+  /** A line between the search row and the table, given every row the search and filters leave, not only the page shown (V36). */
+  caption?: (matching: T[]) => ReactNode;
   /** True when rows is narrowed by those filters. */
   filtered?: boolean;
   /** Address settings to clear along with the search. */
@@ -276,7 +279,7 @@ type NoRowsProps = {
   hiddenNote: HiddenNote | null;
   filteredNote: FilteredNote | null;
   empty?: EmptyWords;
-  onAdd: () => void;
+  onAdd?: () => void;
   onClear: () => void;
 };
 
@@ -316,9 +319,11 @@ function NoRows({ noun, rows, error, matching, hiddenNote, filteredNote, empty, 
   }
   return (
     <EmptyState message={empty?.none ?? `No ${noun}s yet. Add the first one.`}>
-      <button type="button" className="btn btn-primary" onClick={onAdd}>
-        {empty?.add ?? `Add ${noun}`}
-      </button>
+      {onAdd && (
+        <button type="button" className="btn btn-primary" onClick={onAdd}>
+          {empty?.add ?? `Add ${noun}`}
+        </button>
+      )}
     </EmptyState>
   );
 }
@@ -584,6 +589,17 @@ function HeadingRow<T extends RowData>({ headers, cells, buttonsWidth, onSort }:
   );
 }
 
+/** The table's caption, given the rows the search and filters leave. Nothing is drawn, or worked out, without one. */
+function CaptionLine<T extends RowData>({
+  caption,
+  matching,
+}: {
+  caption?: (matching: T[]) => ReactNode;
+  matching: Row<typeof features, T>[];
+}) {
+  return caption ? caption(matching.map((row) => row.original)) : null;
+}
+
 export function DataTable<T extends RowData>({
   noun,
   rows,
@@ -604,6 +620,7 @@ export function DataTable<T extends RowData>({
   hidden,
   empty,
   summary,
+  caption,
   filterNote,
   ref,
 }: Props<T>) {
@@ -758,6 +775,7 @@ export function DataTable<T extends RowData>({
         {hidden && <ShowHiddenBox label={hidden.label} count={hiddenCount} shown={shown} onChange={showHidden} />}
         {filters?.(update)}
       </div>
+      <CaptionLine caption={caption} matching={table.getFilteredRowModel().rows} />
 
       <div className="panel p-2">
         <LoadFailed keeping={rows !== undefined} error={error} onRetry={onRetry} />

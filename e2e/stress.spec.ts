@@ -53,6 +53,7 @@ for (const [name, path] of [
   ["Products", "/products"],
   ["Quotes", "/quotes"],
   ["Invoices", "/invoices"],
+  ["Paid invoices", "/invoices/paid"],
   ["Bills", "/bills"],
 ]) {
   test(`${name} opens in under a second`, async ({ page }) => {
@@ -61,7 +62,7 @@ for (const [name, path] of [
       await page.goto("/pipeline");
       await expect(page.locator("[data-deal]").first()).toBeVisible();
       const start = Date.now();
-      await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name }).click();
+      await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name, exact: true }).click();
       await expect(page.locator("tbody tr").first()).toBeVisible();
       readings.push(Date.now() - start);
     }

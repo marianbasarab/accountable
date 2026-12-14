@@ -14,6 +14,8 @@ import {
   dropAtEnd,
   emptyDatabase,
   isoDay,
+  issueInvoice,
+  recordPayment,
   startInvoice,
 } from "./helpers";
 
@@ -153,6 +155,12 @@ const SCREENS: Screen[] = [
     shown: (page) => page.locator("tbody tr").first(),
   },
   {
+    name: "Paid invoices",
+    address: () => "/invoices/paid",
+    read: () => "/api/invoices/paid",
+    shown: (page) => page.locator("tbody tr").first(),
+  },
+  {
     name: "an invoice's page",
     address: ({ invoice }) => `/invoices/${invoice}`,
     read: ({ invoice }) => `/api/invoices/${invoice}`,
@@ -219,6 +227,12 @@ async function solidRecords(request: APIRequestContext): Promise<Ids> {
   // Worth nothing, so the dashboard's revenue this month stays as the tests expect it.
   const win = await addLinkedDeal(request, "Solid win", { stage: "won", close_date: isoDay(), value: 0 });
   const invoice = await startInvoice(request, win.deal.id);
+  // One paid invoice, so Paid invoices has a row to show and to keep.
+  const paidDeal = await addLinkedDeal(request, "Solid paid", { stage: "won", close_date: isoDay(), value: 0 });
+  const paid = await issueInvoice(request, (await startInvoice(request, paidDeal.deal.id)).id, {
+    lines: [{ product_id: product.id }],
+  });
+  await recordPayment(request, paid.id, paid.total_cents);
   return {
     deal: deal.id,
     contact: contact.id,

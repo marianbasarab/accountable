@@ -8,8 +8,8 @@ import { ACCOUNTING_LINKS } from "../accounting/links";
 import { mockApi, user } from "../test-utils";
 import { Shell, type Section } from "./Shell";
 
-const PATHS = ["/", "/organizations", "/contacts", "/deals", "/pipeline", "/products"];
-const LABELS = ["Dashboard", "Organizations", "Contacts", "Deals", "Pipeline", "Products"];
+const PATHS = ["/", "/organizations", "/contacts", "/deals", "/pipeline", "/products", "/deals/won"];
+const LABELS = ["Dashboard", "Organizations", "Contacts", "Deals", "Pipeline", "Products", "Won deals"];
 const SECTIONS: Section[] = PATHS.map((to, place) => ({
   to,
   label: LABELS[place],
@@ -45,6 +45,7 @@ function openAt(path: string) {
             <Route path="/organizations" element={<p>The organizations page</p>} />
             <Route path="/contacts" element={<p>The contacts page</p>} />
             <Route path="/deals" element={<p>The deals page</p>} />
+            <Route path="/deals/won" element={<p>The won deals page</p>} />
             <Route path="/deals/:id" element={<p>One deal's page</p>} />
             <Route path="/pipeline" element={<p>The pipeline page</p>} />
             <Route path="/products" element={<p>The products page</p>} />
@@ -103,6 +104,12 @@ describe("the top bar", () => {
     openAt("/deals/7");
     expect(currentSections()).toEqual(["Deals"]);
     expect(screen.getByRole("main").textContent).toBe("One deal's page");
+  });
+
+  it("marks one section at a time when one's address starts with another's, the longer one", () => {
+    openAt("/deals/won");
+    expect(currentSections()).toEqual(["Won deals"]);
+    expect(screen.getByRole("main").textContent).toBe("The won deals page");
   });
 
   it("marks no section as current on the Company settings page, which isn't one of them", () => {

@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "issue": 4,
+  "title": "Paid invoices",
+  "branch": "paid-invoices",
+  "runs": [
+    "https://github.com/marianbasarab/accountable/actions/runs/49290241372"
+  ],
+  "updated_at": "2026-12-14T14:04:47.281Z",
+  "outcome": "Ready for review",
+  "max_cycles": 3,
+  "steps": [
+    {
+      "stage": "plan",
+      "started_at": "2026-12-14T12:51:53.658Z",
+      "duration_ms": 258812,
+      "tokens": {
+        "input": 8,
+        "output": 2324,
+        "cache_read": 113373,
+        "cache_write": 26347
+      },
+      "cost_usd": 0.139981,
+      "turns": 6,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "design",
+      "started_at": "2026-12-14T12:56:13.219Z",
+      "duration_ms": 386564,
+      "tokens": {
+        "input": 37,
+        "output": 18680,
+        "cache_read": 1408810,
+        "cache_write": 52823
+      },
+      "cost_usd": 0.539047,
+      "turns": 53,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "build-plan",
+      "started_at": "2026-12-14T13:02:40.547Z",
+      "duration_ms": 328376,
+      "tokens": {
+        "input": 19,
+        "output": 12470,
+        "cache_read": 1051471,
+        "cache_write": 34104
+      },
+      "cost_usd": 0.366301,
+      "turns": 10,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "build",
+      "started_at": "2026-12-14T13:08:08.978Z",
+      "duration_ms": 2403939,
+      "tokens": {
+        "input": 167,
+        "output": 57333,
+        "cache_read": 11481506,
+        "cache_write": 192017
+      },
+      "cost_usd": 2.489883,
+      "turns": 91,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "stage": "test",
+      "started_at": "2026-12-14T13:48:14.102Z",
+      "duration_ms": 615962,
+      "tokens": {
+        "input": 63,
+        "output": 13649,
+        "cache_read": 2437266,
+        "cache_write": 74389
+      },
+      "cost_usd": 0.580631,
+      "turns": 7,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "verdict": "passed"
+    },
+    {
+      "stage": "pull-request",
+      "started_at": "2026-12-14T13:58:30.800Z",
+      "duration_ms": 5599,
+      "turns": 0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "cost_usd": 0,
+      "models": []
+    },
+    {
+      "stage": "review",
+      "started_at": "2026-12-14T13:58:37.076Z",
+      "duration_ms": 367086,
+      "tokens": {
+        "input": 50,
+        "output": 19839,
+        "cache_read": 1026975,
+        "cache_write": 161824
+      },
+      "cost_usd": 0.733591,
+      "turns": 4,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  ]
+}

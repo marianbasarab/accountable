@@ -45,7 +45,7 @@ from accountable.holds import Hold
 from accountable.invoices import cash as invoices_cash
 from accountable.invoices import schemas as invoices_schemas
 from accountable.invoices import tables as invoices_tables
-from accountable.invoices.routers import invoices, money, payments, pdf
+from accountable.invoices.routers import invoices, money, paid, payments, pdf
 from accountable.products import router as products
 from accountable.products import schemas as products_schemas
 from accountable.products import search as products_search
@@ -100,9 +100,9 @@ AREAS = [
         holds=quotes_tables.HOLDS,
         numbered=quotes_tables.NUMBERED,
     ),
-    # Money's route comes first, so /invoices/money is never read as an invoice's id.
+    # Money's and Paid's routes come first, so /invoices/money and /invoices/paid are never read as an invoice's id.
     Area(
-        routers=[money.router, invoices.router, payments.router, pdf.router],
+        routers=[money.router, paid.router, invoices.router, payments.router, pdf.router],
         messages=invoices_schemas.FIELD_MESSAGES,
         holds=invoices_tables.HOLDS,
         cash=invoices_cash.CASH,

@@ -195,12 +195,14 @@ backend/accountable/
                                   and copying, and the PDF's route
     document.py                   a quote as its page and its PDF show it, and as the layout takes it for the PDF
     sample_data.py                the sample quotes, built from the sample products and deals, dated from a given day
-  invoices/                       invoices and payments (V1 to V31), which imports crm/tables.py, products/tables.py
+  invoices/                       invoices and payments (V1 to V39), which imports crm/tables.py, products/tables.py
                                   and company/
     tables.py                     the invoices, invoice_lines and payments tables, RECORDS, and HOLDS for main.py
     schemas.py                    request and reply models, and the messages for their fields
-    figures.py                    what an invoice shows as, its days late and what's owed (V3), with today passed in
-    routers/                      invoices (with drafts, issuing and voiding), payments, pdf and money
+    figures.py                    what an invoice shows as, its days late and what's owed (V3), with today passed in, and
+                                  the one rule for Paid with an invoice's Paid on and Days to pay (V33, V34), which the
+                                  invoices list and the paid route both use
+    routers/                      invoices (with drafts, issuing and voiding), payments, pdf, money and paid
     cash.py                       the payments, and the open invoices with their customers' average days paid late,
                                   for the cash flow (Y2, Y5, Y6), and the issued invoices' subtotals, for profit (Y23)
     sample_data.py                the sample invoices and payments, dated from a given day
@@ -296,7 +298,7 @@ frontend/src/
     SampleInvoice.tsx             the made-up invoice the Company settings page shows, through App.tsx
     MoneySection.tsx              InvoicesMoney, invoices' side of the dashboard's Money section, left of bills'
     charts/                       HowLate and PaymentsChart
-    pages/                        Invoices and Invoice
+    pages/                        Invoices, PaidInvoices and Invoice
   bills/                          the bills from suppliers, a later area
     queries.ts                    its types, reads and saves, the Money figures, and marking a bill paid and unpaid
     categories.tsx                the six categories in order, with their labels, colors and round swatch

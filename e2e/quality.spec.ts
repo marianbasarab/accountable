@@ -31,6 +31,7 @@ const SECTIONS = [
   "/products",
   "/quotes",
   "/invoices",
+  "/invoices/paid",
   "/bills",
 ];
 const SIZES = [
@@ -91,14 +92,14 @@ for (const size of SIZES) {
   });
 }
 
-test("the top bar's sections show their icons from 1536px wide, and only their labels below", async ({ page }) => {
-  await page.setViewportSize({ width: 1536, height: 900 });
+test("the top bar's sections show their icons from 1792px wide, and only their labels below", async ({ page }) => {
+  await page.setViewportSize({ width: 1792, height: 900 });
   await page.goto("/");
   const links = page.getByRole("navigation", { name: "Sections" }).getByRole("link");
-  await expect(links).toHaveCount(9);
+  await expect(links).toHaveCount(10);
   for (const link of await links.all()) await expect(link.locator("svg")).toBeVisible();
 
-  for (const width of [1535, 1440, 1280]) {
+  for (const width of [1791, 1536, 1440, 1280]) {
     await page.setViewportSize({ width, height: 720 });
     for (const link of await links.all()) await expect(link.locator("svg"), `${width}px`).toBeHidden();
   }
@@ -229,8 +230,8 @@ async function tabThrough(page: Page, presses: number) {
 test("every control can be reached by Tab and shows a focus ring", async ({ page }) => {
   await page.goto("/organizations");
   await expect(page.locator("tbody tr").first()).toBeVisible();
-  // Past the nine sections, the search box, the menu, Add, the table's search and its headings.
-  const table = await tabThrough(page, 24);
+  // Past the ten sections, the search box, the menu, Add, the table's search and its headings.
+  const table = await tabThrough(page, 25);
   for (const name of [
     "A Dashboard",
     "A Deals",
@@ -345,33 +346,52 @@ function linesOf(elements: Locator) {
   );
 }
 
-test("the top bar stays on one line at 1280 by 720, even with the widest date", async ({ page }) => {
-  await page.clock.install({ time: new Date(2026, 10, 30, 12, 0) });
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/products");
-  const bar = page.getByRole("banner");
-  await expect(bar).toContainText("Nov 30, 2026");
-  await expect(bar.getByRole("button", { name: `Menu for ${SIGNED_IN.name}` })).toBeVisible();
+/** The room the bar's parts leave, measured at each width and mode and written into testing.md (N1). */
+const BAR_WIDTHS = [1280, 1536, 1792];
 
-  expect((await bar.boundingBox())!.height).toBe(56);
-  expect(await linesOf(bar.getByRole("navigation", { name: "Sections" }).getByRole("link"))).toEqual([
-    1, 1, 1, 1, 1, 1, 1, 1, 1,
-  ]);
-  const date = bar.getByText("Nov 30, 2026");
-  expect(await linesOf(date)).toEqual([1]);
-  for (const part of [
-    bar.getByRole("navigation", { name: "Sections" }),
-    bar.getByRole("combobox"),
-    date,
-    bar.getByRole("button", { name: `Menu for ${SIGNED_IN.name}` }),
-  ]) {
-    const box = (await part.boundingBox())!;
-    const barBox = (await bar.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(barBox.y);
-    expect(box.y + box.height).toBeLessThanOrEqual(barBox.y + barBox.height);
-    expect(box.x + box.width).toBeLessThanOrEqual(barBox.x + barBox.width);
+for (const width of BAR_WIDTHS) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`the top bar stays on one line at ${width} wide in ${scheme} mode, even with the widest date`, async ({
+      page,
+    }) => {
+      await page.clock.install({ time: new Date(2026, 10, 30, 12, 0) });
+      await page.addInitScript((mode) => localStorage.setItem("accountable-mode", mode), scheme);
+      await page.setViewportSize({ width, height: 720 });
+      await page.goto("/products");
+      const bar = page.getByRole("banner");
+      await expect(bar).toContainText("Nov 30, 2026");
+      await expect(page.locator("html")).toHaveAttribute("data-mode", scheme);
+      await expect(bar.getByRole("button", { name: `Menu for ${SIGNED_IN.name}` })).toBeVisible();
+
+      expect((await bar.boundingBox())!.height).toBe(56);
+      expect(await linesOf(bar.getByRole("navigation", { name: "Sections" }).getByRole("link"))).toEqual([
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+      ]);
+      const date = bar.getByText("Nov 30, 2026");
+      expect(await linesOf(date)).toEqual([1]);
+      for (const part of [
+        bar.getByRole("navigation", { name: "Sections" }),
+        bar.getByRole("combobox"),
+        date,
+        bar.getByRole("button", { name: `Menu for ${SIGNED_IN.name}` }),
+      ]) {
+        const box = (await part.boundingBox())!;
+        const barBox = (await bar.boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(barBox.y);
+        expect(box.y + box.height).toBeLessThanOrEqual(barBox.y + barBox.height);
+        expect(box.x + box.width).toBeLessThanOrEqual(barBox.x + barBox.width);
+      }
+      // The room the bar has to spare: what lies between the sections and the search box beyond the bar's own
+      // gap, 20px below 1792px and 28px from there. At least 8px, with the scrollbar's room taken off (N1).
+      const sections = (await bar.getByRole("navigation", { name: "Sections" }).boundingBox())!;
+      const search = (await bar.getByRole("combobox").boundingBox())!;
+      const gap = width >= 1792 ? 28 : 20;
+      const spare = search.x - (sections.x + sections.width) - gap;
+      console.log(`top bar ${width}px ${scheme}: ${Math.round(spare)}px to spare`);
+      expect(spare, "room to spare").toBeGreaterThanOrEqual(8);
+    });
   }
-});
+}
 
 test("the Company settings form can be tabbed through in order, with a focus ring on each box", async ({ page }) => {
   await openSettings(page);

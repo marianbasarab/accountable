@@ -282,7 +282,7 @@ describe("the app, signed out", () => {
 
     expect((await heading()).textContent).toBe("Deals");
     expect(window.location.pathname).toBe("/deals");
-    expect(topBar().getAllByRole("link")).toHaveLength(9);
+    expect(topBar().getAllByRole("link")).toHaveLength(10);
   });
 });
 
@@ -293,7 +293,7 @@ describe("the app, signed in", () => {
     visit("/");
     render(<App />);
     expect((await heading()).textContent).toBe("Dashboard");
-    expect(topBar().getAllByRole("link")).toHaveLength(9);
+    expect(topBar().getAllByRole("link")).toHaveLength(10);
     const bar = within(screen.getByRole("banner"));
     expect(bar.getByLabelText(SEARCH_BOX)).toBeTruthy();
     expect(await bar.findByRole("button", { name: "Menu for Alex Rivera" })).toBeTruthy();
@@ -311,7 +311,7 @@ describe("the app, signed in", () => {
     },
   );
 
-  it("links the top bar to the nine sections, in order, Quotes, Invoices and Bills last", async () => {
+  it("links the top bar to the ten sections, in order, Invoices, Paid invoices and Bills last", async () => {
     visit("/");
     render(<App />);
     await heading();
@@ -325,6 +325,7 @@ describe("the app, signed in", () => {
       ["Products", "/products"],
       ["Quotes", "/quotes"],
       ["Invoices", "/invoices"],
+      ["Paid invoices", "/invoices/paid"],
       ["Bills", "/bills"],
     ]);
   });
@@ -347,6 +348,7 @@ describe("the app, signed in", () => {
     ["/products", "Products"],
     ["/quotes", "Quotes"],
     ["/invoices", "Invoices"],
+    ["/invoices/paid", "Paid invoices"],
     ["/bills", "Bills"],
   ])("gives %s its own address", async (path, title) => {
     render(<App />);
@@ -507,6 +509,37 @@ describe("the app, signed in", () => {
     expect((await bills.findByRole("link", { name: "INV-0042" })).getAttribute("href")).toBe("/bills/9");
   });
 
+  it("marks only Paid invoices at /invoices/paid and only Invoices at an invoice's page, and never reads paid as an id", async () => {
+    const calls = mockApi({
+      "GET /me": ALEX,
+      "GET /meta": META,
+      "GET /settings": SETTINGS,
+      "GET /invoices/paid": [],
+      "GET /invoices/7": INVOICE,
+    });
+    render(<App />);
+    visit("/invoices/paid");
+    expect((await heading()).textContent).toBe("Paid invoices");
+    expect(await screen.findByText("No paid invoices yet.")).toBeTruthy();
+    expect(screen.queryByText("This invoice no longer exists")).toBeNull();
+    expect(
+      topBar()
+        .getAllByRole("link", { current: "page" })
+        .map((link) => link.textContent),
+    ).toEqual(["Paid invoices"]);
+    expect(calls.filter((call) => call.path.startsWith("/invoices/") && call.path !== "/invoices/money")).toEqual([
+      { method: "GET", path: "/invoices/paid", body: undefined },
+    ]);
+
+    visit("/invoices/7");
+    expect((await heading()).textContent).toBe("INV-0042");
+    expect(
+      topBar()
+        .getAllByRole("link", { current: "page" })
+        .map((link) => link.textContent),
+    ).toEqual(["Invoices"]);
+  });
+
   it("opens an invoice's page at its address, and says when one no longer exists", async () => {
     mockApi({
       "GET /me": ALEX,
@@ -549,7 +582,7 @@ describe("the app, signed in", () => {
     render(<App />);
     visit("/no/such/page");
     expect((await heading()).textContent).toBe("This page no longer exists");
-    expect(topBar().getAllByRole("link")).toHaveLength(9);
+    expect(topBar().getAllByRole("link")).toHaveLength(10);
 
     await user().click(screen.getByRole("link", { name: "Back to Dashboard" }));
 
@@ -563,7 +596,7 @@ describe("the app, signed in", () => {
     visit("/settings");
     expect((await heading()).textContent).toBe("Company settings");
     expect(window.location.pathname).toBe("/settings");
-    expect(topBar().getAllByRole("link")).toHaveLength(9);
+    expect(topBar().getAllByRole("link")).toHaveLength(10);
     expect(topBar().queryByRole("link", { current: "page" })).toBeNull();
     expect(await screen.findByLabelText("Company name")).toBeTruthy();
   });
@@ -579,7 +612,7 @@ describe("the app, signed in", () => {
     expect((await heading()).textContent).toBe(title);
     expect(screen.getByText("Coming soon")).toBeTruthy();
     expect(window.location.pathname).toBe(address);
-    expect(topBar().getAllByRole("link")).toHaveLength(9);
+    expect(topBar().getAllByRole("link")).toHaveLength(10);
     expect(topBar().queryByRole("link", { current: "page" })).toBeNull();
     expect(calls.filter((call) => call.path.includes("books"))).toEqual([]);
   });

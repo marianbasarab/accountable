@@ -16,7 +16,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 
 **Two ways to run it:** the **shared app** is the team's, on Render, with its data in Postgres on Supabase. The **local copy** runs on one computer with `npm run dev`, with the sample data and made-up teammates to sign in as, and needs neither Supabase nor the internet. It's where the app is built and tried out, and nothing done in it reaches the team's data. [running.md](specs/running.md) has both.
 
-**Nine sections:**
+**Ten sections:**
 
 | Section | What it's for |
 |---|---|
@@ -28,6 +28,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 | Products | The price list: what the business sells, and at what price |
 | Quotes | The prices offered to customers, each quote on its deal, with its status and a PDF to send |
 | Invoices | What customers have been billed for won deals, what they've paid and what they still owe |
+| Paid invoices | Only the invoices that are fully paid, with when each was paid and how many days the customer took, and what they came to |
 | Bills | The bills the business receives from suppliers: what's unpaid, what's overdue and what's been paid |
 
 Around them, a search box in the top bar finds any organization, contact, deal or active product, and a menu under your initials holds the theme, the Accounting pages, Company settings and Sign out. The four Accounting pages, Profit and loss, Balance sheet, Journal and Aged balances, say for now that their reports are coming soon ([books.md](specs/books.md#the-accounting-pages)). A round button in the bottom-right corner of every screen opens the Copilot: a chat where a teammate asks about the records, such as this month's profit or which invoices are overdue, and gets an answer from them. The Copilot only looks things up, through Accountable's own API as the signed-in teammate, and its model comes from OpenRouter. Below the dashboard's own part, a Money section shows the cash flow first: the money in and out in each of the last 12 months and the cash balance at each month's end, carried on as a forecast for the next three from the open invoices and unpaid bills, with the likely deals on top if wanted. Under it, it puts what customers owe us beside what the business owes its suppliers. One side shows what customers owe, how late it is, and the payments received each month. The other shows what the business owes, what's overdue, the bills due in the next 30 days, and spending by category.
@@ -134,7 +135,9 @@ Around them, a search box in the top bar finds any organization, contact, deal o
 | Bill to | Who an invoice is for, as typed on the draft, filled in to start with from the deal's organization and main contact |
 | Issue date, due date | The day an invoice was issued, and that day plus the payment terms as they were then |
 | Balance, owed | An issued invoice's total less its payments. Nothing is owed on a draft or a void invoice |
-| Paid invoice | An issued invoice with nothing owed |
+| Paid invoice | An issued invoice with nothing owed. The Paid invoices section and the Invoices table's Paid filter list the same ones ([V33](specs/invoices.md#paid-invoices)) |
+| Paid on | The date of the payment that cleared a paid invoice: the latest date among its payments |
+| Days to pay | The whole days from a paid invoice's issue date to its Paid on date. Not to be confused with days paid late, which counts from the due date |
 | Part paid | An issued invoice with some but not all of it paid, not yet past its due date |
 | Overdue invoice | An issued invoice with money owed after its due date. One due today isn't overdue. Not to be confused with an overdue follow-up |
 | Days late | How many days an overdue invoice is past its due date |
@@ -210,7 +213,7 @@ Each area of the product has a file in `docs/specs/` with its requirements and, 
 | [activities.md](specs/activities.md) | Activities, follow-ups and timelines | A1 to A7 |
 | [products.md](specs/products.md) | The price list: unit prices in dollars and cents, unique names, archiving and restoring, the product page, and their screens | G1 to G12 |
 | [quotes.md](specs/quotes.md) | Quotes: statuses, lines, amounts and tax, Prepared for, sending, accepting and declining, copying, the PDF, the Quotes section, the panels on deals and organizations, and their screens, with a quote's own words in the invoice designs | Q5 to Q37 |
-| [invoices.md](specs/invoices.md) | Invoices and payments: drafts, issuing, voiding, payments, the invoice page, the panels on deals and organizations, the Invoices table, the PDF, the three designs quotes share, invoices' side of the dashboard's Money section, and their screens | V1 to V31 |
+| [invoices.md](specs/invoices.md) | Invoices and payments: drafts, issuing, voiding, payments, the invoice page, the panels on deals and organizations, the Invoices table, the PDF, the three designs quotes share, the Paid invoices section, invoices' side of the dashboard's Money section, and their screens | V1 to V39 |
 | [bills.md](specs/bills.md) | Bills from suppliers: amounts in cents, unique bill numbers, due dates, categories, paid, unpaid and overdue, the table, the form, the bill page, an organization's bills, bills' side of the dashboard's Money section, and their screens | E1 to E24 |
 | [cash-flow.md](specs/cash-flow.md) | The cash flow: money in and out by month, the cash balance from the opening balance, the forecast from open invoices and unpaid bills, likely deals, the cash flow's row at the top of the dashboard's Money section and its month dialog, and a month's profit, for the Copilot | Y1 to Y26 |
 | [books.md](specs/books.md) | The double-entry books: the fixed chart of accounts, what posts for each event, reversals, the four checks, what the books give the reports to come, and the Accounting pages | J1 to J27 |

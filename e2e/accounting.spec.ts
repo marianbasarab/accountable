@@ -57,8 +57,8 @@ async function chooseTheme(page: Page, theme: "Light" | "Dark") {
 test.describe("the Accounting pages", () => {
   test("the menu holds Accounting between the theme and Company settings, with its four links", async ({ page }) => {
     await page.goto("/");
-    // Not a tenth section of the top bar. Counted first, because an open menu hides the rest of the page.
-    await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveCount(9);
+    // Not an eleventh section of the top bar. Counted first, because an open menu hides the rest of the page.
+    await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveCount(10);
     await menuButton(page).click();
     const menu = page.getByRole("menu");
     await expect(menu.getByRole("group", { name: "Accounting" }).getByRole("menuitem")).toHaveText(

@@ -64,7 +64,7 @@ test("which invoices are overdue is one click away", async ({ page }) => {
 });
 
 test("who has paid is two clicks away", async ({ page }) => {
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Invoices" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Invoices", exact: true }).click();
   await page.getByRole("group", { name: "Filter by status" }).getByRole("button", { name: /^Paid/ }).click();
   const rows = page.locator("tbody tr");
   await expect(rows.first()).toContainText("Paid");
