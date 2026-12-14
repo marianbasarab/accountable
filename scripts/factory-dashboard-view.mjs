@@ -294,7 +294,8 @@ function stepsTable(ticket, stages) {
 }
 
 function detail(ticket, stages) {
-  const lastRun = ticket.runs?.at(-1);
+  // Only a GitHub address becomes a link, since metrics come from any branch git has fetched.
+  const lastRun = (ticket.runs ?? []).filter((run) => String(run).startsWith("https://")).at(-1);
   return el(
     "section",
     { class: "detail", "aria-label": `Ticket #${ticket.issue}` },

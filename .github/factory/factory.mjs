@@ -24,6 +24,7 @@ import {
   addStep,
   afterTest,
   emptyMetrics,
+  lastTestVerdict,
   MAX_CYCLES,
   needsReviewFixes,
   noTokens,
@@ -119,7 +120,6 @@ const STAGES = {
     prompt: "7-review-fix.md",
     session: "build",
     commit: "Deploy: review fixes",
-    done: 7,
   },
   "review-pr": { prompt: "review-pr.md", session: "review-pr", fresh: true },
   merge: {
@@ -286,13 +286,29 @@ function claude(stageName, vars = {}) {
   });
   writeFileSync(log, result.stdout ?? "");
   printSummary(result.stdout ?? "");
-  const usage = stepUsage(result.stdout);
+  const usage = readUsage(stageName, result.stdout);
   if (result.status !== 0) {
-    if (branch()) record({ stage: stage.records ?? stageName, ...timed(started), ...usage, stopped: true });
+    if (isOwnStage(stageName))
+      record({ stage: stage.records ?? stageName, ...timed(started), ...usage, stopped: true });
     console.error(`::error::Claude Code stopped with exit code ${result.status} in ${stageName}.`);
     process.exit(result.status ?? 1);
   }
   return usage;
+}
+
+function readUsage(stageName, output) {
+  const { unread, ...usage } = stepUsage(output);
+  if (unread > 0) {
+    console.log(
+      `::warning::${unread} of ${stageName}'s results had no model_usage_since_last_result, so its tokens are short.`,
+    );
+  }
+  return usage;
+}
+
+// Only a ticket's own stages are recorded, never the merging agent's or the review agent's.
+function isOwnStage(stageName) {
+  return Boolean(env.ISSUE_NUMBER && branch() && (ORDER.includes(stageName) || STAGES[stageName].records));
 }
 
 function promptFor(stage, vars) {
@@ -408,8 +424,13 @@ function testLoop(atStage) {
   }
 }
 
+// Gave up in this run, or in an earlier one whose last Test failed (Z9).
+function hasGivenUp() {
+  return Boolean(loadState().gaveUp) || lastTestVerdict(loadMetrics()) === "failed";
+}
+
 function gaveUp() {
-  if (!loadState().gaveUp) return false;
+  if (!hasGivenUp()) return false;
   console.log(`Skipped: ${GAVE_UP}`);
   return true;
 }
@@ -448,12 +469,13 @@ if (command === "start") {
   if (skipped("review-fix") || gaveUp()) process.exit(0);
   const reviewPath = `docs/changes/${branch()}/review.md`;
   if (!needsReviewFixes(existsSync(reviewPath) ? readFileSync(reviewPath, "utf8") : "")) {
+    // finish marks the checklist done, once the pull request is ready (Z13).
     console.log("Skipped: the review found no Important findings (Z12).");
-    checklist(CHECKLIST.length);
     process.exit(0);
   }
+  checklist(AT_REVIEW_FIXES);
   runStage("review-fix");
-  if (testLoop(AT_REVIEW_FIXES)) checklist(CHECKLIST.length);
+  testLoop(AT_REVIEW_FIXES);
 } else if (command === "pull-request") {
   if (skipped("pull-request")) process.exit(0);
   const started = Date.now();
@@ -463,7 +485,7 @@ if (command === "start") {
   saveState(state);
   const intentPath = `docs/changes/${branch()}/intent.md`;
   const intent = existsSync(intentPath) ? readFileSync(intentPath, "utf8") : "";
-  const next = loadState().gaveUp ? GAVE_UP : "A review by a second agent and its fixes follow.";
+  const next = hasGivenUp() ? GAVE_UP : "A review by a second agent and its fixes follow.";
   const body = `Built by the factory from #${env.ISSUE_NUMBER}. ${next}\n\n${intent}`;
   gh(
     [
@@ -485,14 +507,14 @@ if (command === "start") {
   );
   // Committed with the next step, or by finish.
   record({ stage: "pull-request", ...timed(started), turns: 0, tokens: noTokens(), cost_usd: 0, models: [] });
-  if (!loadState().gaveUp) checklist(5);
+  if (!hasGivenUp()) checklist(5);
 } else if (command === "post-review") {
   if (skipped("review") || gaveUp()) process.exit(0);
   const reviewPath = `docs/changes/${branch()}/review.md`;
   const review = existsSync(reviewPath) ? readFileSync(reviewPath, "utf8") : "The reviewer wrote no report.";
   gh(["pr", "comment", branch(), "--body-file", "-"], `**Review by a second agent, in a fresh session:**\n\n${review}`);
 } else if (command === "finish") {
-  if (loadState().gaveUp) {
+  if (hasGivenUp()) {
     // Left as a draft with no passing status, for a person to look at (Z9).
     setOutcome(OUTCOMES.testsFailing);
     commitMetrics("Factory: tests still failing");

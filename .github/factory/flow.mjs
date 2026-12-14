@@ -47,16 +47,19 @@ function parseEvent(line) {
 
 // A stage's own share, from Claude Code's stream-json output (Z18). Each result event's
 // model_usage_since_last_result is what was used since the one before, subagents included, whereas
-// modelUsage and total_cost_usd add up the whole session, which a resumed stage shares.
+// modelUsage and total_cost_usd add up the whole session, which a resumed stage shares. A result
+// event without it is counted in unread, so a change in Claude Code's output can't pass as zero.
 export function stepUsage(streamJson) {
   const tokens = noTokens();
   const models = new Set();
   let cost = 0;
   let turns = 0;
+  let unread = 0;
   for (const line of (streamJson ?? "").split("\n")) {
     const event = parseEvent(line.trim());
     if (event?.type !== "result") continue;
     turns += event.num_turns ?? 0;
+    if (!event.model_usage_since_last_result) unread += 1;
     for (const [model, usage] of Object.entries(event.model_usage_since_last_result ?? {})) {
       models.add(model);
       tokens.input += usage.inputTokens ?? 0;
@@ -66,7 +69,7 @@ export function stepUsage(streamJson) {
       cost += usage.costUSD ?? 0;
     }
   }
-  return { tokens, cost_usd: Math.round(cost * 1e6) / 1e6, turns, models: [...models].sort() };
+  return { tokens, cost_usd: Math.round(cost * 1e6) / 1e6, turns, models: [...models].sort(), unread };
 }
 
 function firstLine(text) {
@@ -104,6 +107,11 @@ export function isCycle(from, to) {
 export function testCycles(metrics) {
   return metrics.steps.filter((step, i) => i > 0 && step.stage === "build" && metrics.steps[i - 1].stage === "test")
     .length;
+}
+
+// The last Test's verdict, which says whether the ticket gave up, even in a run started again (Z9).
+export function lastTestVerdict(metrics) {
+  return metrics.steps.findLast((step) => step.stage === "test")?.verdict ?? null;
 }
 
 export function emptyMetrics({ issue, title, branch }) {

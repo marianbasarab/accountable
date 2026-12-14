@@ -4,6 +4,7 @@ import {
   afterTest,
   emptyMetrics,
   importantFindings,
+  lastTestVerdict,
   needsReviewFixes,
   readVerdict,
   stepUsage,
@@ -73,10 +74,11 @@ describe("a step's tokens (Z18)", () => {
       cost_usd: 0.875,
       turns: 7,
       models: ["claude-haiku-5-5", "claude-sonnet-5-5"],
+      unread: 0,
     });
   });
 
-  it("counts a subagent's tokens, which the result's own usage leaves out", () => {
+  it("reads the model usage, which counts subagents, not the result's own usage, which leaves them out", () => {
     const review = JSON.stringify({
       type: "result",
       num_turns: 4,
@@ -92,8 +94,17 @@ describe("a step's tokens (Z18)", () => {
       cost_usd: 0,
       turns: 0,
       models: [],
+      unread: 0,
     });
     expect(stepUsage(undefined).turns).toBe(0);
+  });
+
+  it("counts a result event without its usage as unread, so missing tokens can be warned about", () => {
+    const output = [
+      result({ since: { "claude-sonnet-5-5": usage(1, 10, 100, 10, 0.01) } }),
+      JSON.stringify({ type: "result", num_turns: 2, modelUsage: { "claude-sonnet-5-5": usage(9, 9, 9, 9, 9) } }),
+    ].join("\n");
+    expect(stepUsage(output)).toMatchObject({ unread: 1, turns: 5, tokens: { output: 10 } });
   });
 });
 
@@ -113,6 +124,19 @@ describe("Test's verdict and Review's count (Z6, Z11, Z12)", () => {
     expect(needsReviewFixes("Important findings: 1")).toBe(true);
     expect(needsReviewFixes("## Review\nImportant findings: 0")).toBe(true);
     expect(needsReviewFixes(undefined)).toBe(true);
+  });
+});
+
+describe("whether a ticket gave up (Z9)", () => {
+  it("goes by the last Test's verdict", () => {
+    expect(lastTestVerdict(ticket("build"))).toBeNull();
+    const failedThenPassed = addStep(
+      addStep(emptyMetrics({}), step("test", 0, { verdict: "failed" }), "t1"),
+      step("test", 0, { verdict: "passed" }),
+      "t2",
+    );
+    expect(lastTestVerdict(failedThenPassed)).toBe("passed");
+    expect(lastTestVerdict(addStep(failedThenPassed, step("test", 0, { verdict: "failed" }), "t3"))).toBe("failed");
   });
 });
 

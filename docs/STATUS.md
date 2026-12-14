@@ -1091,6 +1091,17 @@ How it was checked: `scripts/factory-flow.test.mjs` and `scripts/factory-dashboa
 
 Not proven here: a real run on GitHub, which comes with the Paid invoices ticket (#4).
 
+## Factory metrics: review fixes
+
+The reviewer read the change in two parts, the merge and the factory, and found four Important problems, now fixed:
+
+- **A Copilot rule left as J4** in `sign-in.md`'s U5, now X4. The rest of the rename was right, and the full `npm run check` on the merged tree passed every test: 4,869 backend, 1,847 frontend, 364 end to end and 24 speed. Its one failure was ESLint on the dashboard's test, fixed before the review.
+- **The issue said finished too soon.** Review fixes still marked the checklist done, so during the Test after it, or after a stop there, the issue said the pull request was ready. Now only Finish marks it done, after the outcome is committed.
+- **The factory's own steps had no committed test.** `scripts/factory-run.test.mjs` now runs `factory.mjs` with stand-ins, as the dry runs did, for a cycle and a pass, a clean review, giving up, starting again from Finish and a stopped stage. Putting the early "finished" back fails it.
+- **Missing token figures would have read as zero.** A result event without `model_usage_since_last_result` now warns in the run's log.
+
+The nits fixed too: a merging agent's failure no longer writes into a ticket's metrics, the dashboard links only `https://` addresses, a stopped step is in the spec, and whether a ticket gave up now goes by its last Test, so a run started again from Finish can't mark it ready. Left as they are: the route test checks the merged query lists with `in` rather than in full, and the Copilot has no tool for the books, since no page shows them yet.
+
 ## Running Accountable
 
 Accountable runs two ways:

@@ -15,7 +15,7 @@ New:
 - `scripts/factory-dashboard.mjs`: finds the metrics files in the working tree and on every branch, keeps the newest for each issue, and writes and opens `factory-dashboard/index.html` (Z23, Z24)
 - `scripts/factory-dashboard-view.mjs`: `renderDashboard(root, tickets)`, the page's own script, inlined into the page (Z25 to Z30)
 - `scripts/factory-dashboard.css`: the page's look, inlined into it
-- `scripts/factory-flow.test.mjs` and `scripts/factory-dashboard.test.mjs`
+- `scripts/factory-flow.test.mjs`, `scripts/factory-run.test.mjs` (added after the review) and `scripts/factory-dashboard.test.mjs`
 - `docs/changes/books/factory-metrics.json`: made once from the Books run's saved transcripts (Z22)
 
 Changed:
